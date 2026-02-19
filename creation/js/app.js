@@ -249,13 +249,20 @@
     }
   });
 
-  Hardware.bind("longPressStart", () => {
+  Hardware.bind("longPressStart", async () => {
     pttIndicator.classList.remove("hidden");
+    pttIndicator.textContent = "Testing mic...";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      pttIndicator.textContent = "Mic: YES";
+      stream.getTracks().forEach((t) => t.stop());
+    } catch (err) {
+      pttIndicator.textContent = "Mic: NO (" + err.name + ")";
+    }
   });
 
   Hardware.bind("longPressEnd", () => {
-    pttIndicator.classList.add("hidden");
-    // R1 STT result would come via creation.onSpeechResult
+    setTimeout(() => pttIndicator.classList.add("hidden"), 2000);
   });
 
   // -- Button Handlers --
