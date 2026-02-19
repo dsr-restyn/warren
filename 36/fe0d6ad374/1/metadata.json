@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "36fe0d6ad374",
+  "session_id": "8d49cd95-abff-417c-a32c-8a158cafcf16",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T12:52:59.213610085Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "server/src/warren/app.py",
+    "server/src/warren/claude_runner.py",
+    "server/src/warren/db.py",
+    "server/tests/test_claude_runner.py"
+  ],
+  "agent": "Claude Code",
+  "token_usage": {
+    "input_tokens": 34,
+    "cache_creation_tokens": 52665,
+    "cache_read_tokens": 1307348,
+    "output_tokens": 3453,
+    "api_call_count": 30
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T12:52:59.19497901Z",
+    "agent_lines": 44,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 44,
+    "agent_percentage": 100
+  }
+}

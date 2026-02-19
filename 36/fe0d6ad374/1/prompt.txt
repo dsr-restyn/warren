@@ -1,0 +1,68 @@
+Implement the following plan:
+
+# Fix: Claude session resume — don't `--resume` on first run, store Claude's session ID
+
+## Context
+
+Warren creates sessions with `--resume <warren-uuid>` on the very first Claude CLI invocation. Claude can't resume a session that doesn't exist → "config is messed up" error. On subsequent messages, it still uses Warren's UUID (not Claude's actual session ID) → exit code 1.
+
+## Root Cause
+
+1. `_build_command()` always adds `--resume session_id` when session_id is truthy
+2. `create_session` passes Warren's UUID as session_id on first run
+3. Claude's returned `session_id` (from `result` event) is parsed but never stored
+4. `send_message` tries `--resume` with Warren's UUID, not Claude's
+
+## Fix
+
+### 1. DB: Add `claude_session_id` column
+
+**File:** `server/src/warren/db.py`
+
+- Add `claude_session_id TEXT` column to sessions schema (ALTER TABLE for existing DBs)
+- Add `update_claude_session_id(session_id, claude_session_id)` method
+- Include `claude_session_id` in `get_session` results (already returned via `SELECT *`)
+
+### 2. Runner: Separate resume_id from run tracking
+
+**File:** `server/src/warren/claude_runner.py`
+
+- Rename `session_id` param to `resume_session_id` in `_build_command` and `run`
+- Only add `--resume` when `resume_session_id` is not None
+- Keep `run_id` for `_active` dict tracking (unchanged)
+
+### 3. App: Fix create_session — no resume, capture Claude session ID
+
+**File:** `server/src/warren/app.py`
+
+- `create_session._run()`: Don't pass `resume_session_id` (new session)
+- In `_run()`, watch for `result` events with `session_id` field, call `db.update_claude_session_id()` to store it
+
+### 4. App: Fix send_message — use stored Claude session ID
+
+**File:** `server/src/warren/app.py`
+
+- `send_message`: Read `session["claude_session_id"]` from DB
+- Pass it as `resume_session_id` to `runner.run()`
+
+### 5. Tests: Update for renamed params
+
+**File:** `server/tests/test_claude_runner.py`
+
+- Update `_build_command` tests to use `resume_session_id` param name
+- Verify no `--resume` when `resume_session_id` is None
+- Verify `--resume` present when `resume_session_id` is set
+
+## Verification
+
+```bash
+cd server && uv run ruff check src/ tests/
+cd server && uv run pytest tests/ -v
+```
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+commit this and push, will this require me to download the creation again?
