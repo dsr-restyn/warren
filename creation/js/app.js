@@ -60,7 +60,7 @@
       sessionList.textContent = "";
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "Cannot connect to server";
+      empty.textContent = "CONNECTION FAILED";
       sessionList.appendChild(empty);
     }
   }
@@ -71,7 +71,7 @@
     if (sessions.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "No sessions yet. Create one to start.";
+      empty.textContent = "NO SESSIONS. CREATE ONE TO BEGIN.";
       sessionList.appendChild(empty);
       return;
     }
@@ -80,6 +80,15 @@
       const dotClass = s.status === "active" ? "dot-green"
         : s.status === "idle" ? "dot-yellow" : "dot-gray";
       const selected = i === selectedIndex ? " selected" : "";
+
+      // Wrapper for swipe
+      const wrapper = document.createElement("div");
+      wrapper.className = "session-item-wrapper";
+
+      // Delete button (hidden behind item)
+      const delBtn = document.createElement("div");
+      delBtn.className = "session-item-delete";
+      delBtn.textContent = "DEL";
 
       const item = document.createElement("div");
       item.className = "session-item" + selected;
@@ -103,13 +112,71 @@
       info.appendChild(repoEl);
       item.appendChild(dot);
       item.appendChild(info);
+      wrapper.appendChild(delBtn);
+      wrapper.appendChild(item);
 
+      // Swipe tracking
+      let startX = 0;
+      let swiped = false;
+
+      item.addEventListener("touchstart", (e) => {
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+
+      item.addEventListener("touchmove", (e) => {
+        const dx = e.touches[0].clientX - startX;
+        if (dx < -10) {
+          const offset = Math.max(-60, dx);
+          item.style.transform = `translateX(${offset}px)`;
+          item.style.transition = "none";
+        }
+      }, { passive: true });
+
+      item.addEventListener("touchend", (e) => {
+        const dx = (e.changedTouches[0]?.clientX || startX) - startX;
+        item.style.transition = "transform 0.2s ease-out";
+        if (dx < -40) {
+          item.classList.add("swiped");
+          item.style.transform = "";
+          swiped = true;
+        } else {
+          item.classList.remove("swiped");
+          item.style.transform = "";
+          swiped = false;
+        }
+      });
+
+      // Tap to open (only if not swiped)
       item.addEventListener("click", () => {
+        if (swiped) {
+          item.classList.remove("swiped");
+          swiped = false;
+          return;
+        }
         selectedIndex = i;
         openSession(s);
       });
 
-      sessionList.appendChild(item);
+      // Delete button tap
+      delBtn.addEventListener("click", async () => {
+        try {
+          await Warren.deleteSession(s.id);
+          wrapper.style.transition = "opacity 0.2s, max-height 0.2s";
+          wrapper.style.opacity = "0";
+          wrapper.style.maxHeight = "0";
+          wrapper.style.overflow = "hidden";
+          setTimeout(() => {
+            wrapper.remove();
+            sessions.splice(i, 1);
+            if (sessions.length === 0) renderSessionList();
+          }, 200);
+        } catch (err) {
+          item.classList.remove("swiped");
+          swiped = false;
+        }
+      });
+
+      sessionList.appendChild(wrapper);
     });
   }
 
@@ -136,7 +203,7 @@
         const label = event.file
           ? event.action + " " + event.file
           : event.cmd
-          ? "Running: " + event.cmd
+          ? "$ " + event.cmd
           : event.action;
         appendMsg("msg-tool", label);
         break;
@@ -289,7 +356,7 @@
     sessionList.textContent = "";
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "Not connected: " + result.reason;
+    empty.textContent = "ERR: " + result.reason;
     sessionList.appendChild(empty);
 
     const debug = document.createElement("div");

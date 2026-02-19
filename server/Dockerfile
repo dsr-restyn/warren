@@ -11,6 +11,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN curl -fsSL https://claude.ai/install.sh | bash \
     && cp /root/.local/bin/claude /usr/local/bin/claude
 
+# Install Entire CLI (installs to /root/.local/bin)
+# then copy to /usr/local/bin so non-root appuser can run it
+RUN curl -fsSL https://entire.io/install.sh | bash \
+    && cp /root/.local/bin/entire /usr/local/bin/entire
+
 # Add GitHub SSH host key
 RUN mkdir -p /root/.ssh && ssh-keyscan github.com >> /root/.ssh/known_hosts
 

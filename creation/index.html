@@ -4,54 +4,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=240, height=282, initial-scale=1.0, user-scalable=no">
   <title>Warren</title>
-  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
 </head>
 <body>
   <!-- Sessions List View -->
   <div id="view-sessions" class="view active">
     <div class="header">
-      <span class="title">Warren</span>
+      <span class="title">WARREN://</span>
       <span id="connection-dot" class="dot dot-gray"></span>
     </div>
     <div id="session-list" class="scroll-area"></div>
     <div class="footer">
-      <button id="btn-new-session" class="btn-primary">+ New Session</button>
+      <button id="btn-new-session" class="btn-primary">[ + NEW ]</button>
     </div>
   </div>
 
   <!-- Chat View -->
   <div id="view-chat" class="view">
     <div class="header">
-      <button id="btn-back" class="btn-back">&lt;</button>
+      <button id="btn-back" class="btn-back">&lt;-</button>
       <span id="chat-title" class="title"></span>
       <span id="chat-status" class="dot dot-green"></span>
     </div>
     <div id="chat-messages" class="scroll-area"></div>
     <div class="footer">
       <div id="ptt-indicator" class="ptt hidden">Listening...</div>
-      <input id="msg-input" type="text" placeholder="Message..." class="msg-input">
+      <input id="msg-input" type="text" placeholder="> _" class="msg-input">
     </div>
   </div>
 
   <!-- New Session View -->
   <div id="view-new" class="view">
     <div class="header">
-      <button id="btn-back-new" class="btn-back">&lt;</button>
-      <span class="title">New Session</span>
+      <button id="btn-back-new" class="btn-back">&lt;-</button>
+      <span class="title">NEW SESSION</span>
     </div>
     <div class="form-area">
-      <label for="repo-select">Repository</label>
+      <label for="repo-select">REPO</label>
       <select id="repo-select" class="input"></select>
-      <label for="session-name">Name (optional)</label>
-      <input id="session-name" type="text" placeholder="Session name" class="input">
-      <label for="initial-msg">First message</label>
-      <input id="initial-msg" type="text" placeholder="What should Claude do?" class="input">
-      <button id="btn-start" class="btn-primary">Start</button>
+      <label for="session-name">NAME (OPT)</label>
+      <input id="session-name" type="text" placeholder="session_name" class="input">
+      <label for="initial-msg">PROMPT</label>
+      <input id="initial-msg" type="text" placeholder="enter command..." class="input">
+      <button id="btn-start" class="btn-primary">[ EXEC ]</button>
     </div>
   </div>
 
-  <script src="js/api.js?v=5"></script>
-  <script src="js/hardware.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/api.js?v=6"></script>
+  <script src="js/hardware.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>
