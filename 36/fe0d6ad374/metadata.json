@@ -10,6 +10,7 @@
     "creation/js/api.js",
     "creation/js/app.js",
     "creation/js/hardware.js",
+    "creation/js/notify.js",
     "docs/plans/2026-02-19-command-palette-notifications-stt-design.md",
     "docs/plans/2026-02-19-command-palette-notifications-stt-plan.md",
     "server/Dockerfile",
@@ -35,10 +36,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 67,
-    "cache_creation_tokens": 117339,
-    "cache_read_tokens": 3387921,
-    "output_tokens": 6416,
-    "api_call_count": 56
+    "input_tokens": 83,
+    "cache_creation_tokens": 111980,
+    "cache_read_tokens": 7369016,
+    "output_tokens": 11584,
+    "api_call_count": 72
   }
 }
