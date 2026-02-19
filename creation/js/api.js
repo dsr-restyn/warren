@@ -76,16 +76,29 @@ const Warren = (() => {
   function streamSession(sessionId, onEvent) {
     const url = `${_serverUrl}/sessions/${sessionId}/stream?token=${_token}`;
     const es = new EventSource(url);
+    let expectClose = false;
 
     es.addEventListener("text", (e) => onEvent(JSON.parse(e.data)));
     es.addEventListener("tool", (e) => onEvent(JSON.parse(e.data)));
-    es.addEventListener("status", (e) => onEvent(JSON.parse(e.data)));
+    es.addEventListener("status", (e) => {
+      const data = JSON.parse(e.data);
+      if (data.state === "waiting") expectClose = true;
+      onEvent(data);
+    });
     es.addEventListener("result", (e) => onEvent(JSON.parse(e.data)));
-    es.addEventListener("error", (e) => onEvent(JSON.parse(e.data)));
+    es.addEventListener("error", (e) => {
+      if (e.data) {
+        try { onEvent(JSON.parse(e.data)); } catch (_) {}
+      }
+    });
     es.addEventListener("ping", () => {}); // keepalive
 
+    es.onopen = () => { expectClose = false; };
     es.onerror = () => {
-      onEvent({ type: "error", message: "Connection lost" });
+      if (!expectClose) {
+        onEvent({ type: "error", message: "Connection lost" });
+      }
+      expectClose = false;
     };
 
     return es;

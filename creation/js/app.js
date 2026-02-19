@@ -248,6 +248,11 @@
     appendMsg("msg-text", "> " + text);
     try {
       await Warren.sendMessage(currentSessionId, text);
+      updateChatStatus("working");
+      // Reconnect SSE if connection was permanently closed
+      if (!eventSource || eventSource.readyState === EventSource.CLOSED) {
+        eventSource = Warren.streamSession(currentSessionId, handleEvent);
+      }
     } catch (err) {
       appendMsg("msg-error", "Failed to send");
     }
@@ -316,20 +321,10 @@
     }
   });
 
-  Hardware.bind("longPressStart", async () => {
-    pttIndicator.classList.remove("hidden");
-    pttIndicator.textContent = "Testing mic...";
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      pttIndicator.textContent = "Mic: YES";
-      stream.getTracks().forEach((t) => t.stop());
-    } catch (err) {
-      pttIndicator.textContent = "Mic: NO (" + err.name + ")";
+  Hardware.bind("longPressStart", () => {
+    if (currentView === "chat") {
+      msgInput.focus();
     }
-  });
-
-  Hardware.bind("longPressEnd", () => {
-    setTimeout(() => pttIndicator.classList.add("hidden"), 2000);
   });
 
   // -- Button Handlers --
