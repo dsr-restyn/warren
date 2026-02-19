@@ -74,7 +74,7 @@ const Warren = (() => {
 
   /** Connect to SSE stream for a session. Returns EventSource. */
   function streamSession(sessionId, onEvent) {
-    const url = `${_serverUrl}/sessions/${sessionId}/stream`;
+    const url = `${_serverUrl}/sessions/${sessionId}/stream?token=${_token}`;
     const es = new EventSource(url);
 
     es.addEventListener("text", (e) => onEvent(JSON.parse(e.data)));

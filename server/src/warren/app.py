@@ -93,14 +93,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     async def require_auth(
         request: Request,
-        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+        credentials: Annotated[
+            HTTPAuthorizationCredentials | None, Depends(security)
+        ],
     ) -> str:
-        if not credentials:
+        # Accept Bearer header or ?token= query param (for EventSource)
+        token = None
+        if credentials:
+            token = credentials.credentials
+        else:
+            token = request.query_params.get("token")
+        if not token:
             raise HTTPException(status_code=401, detail="Missing authorization")
         db: Database = request.app.state.db
-        if not await db.validate_device_token(credentials.credentials):
+        if not await db.validate_device_token(token):
             raise HTTPException(status_code=401, detail="Invalid token")
-        return credentials.credentials
+        return token
 
     # -- Health --
 
