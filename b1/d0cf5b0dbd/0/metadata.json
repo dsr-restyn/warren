@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "b1d0cf5b0dbd",
+  "session_id": "0842fba0-b51c-45e6-96c2-3f9d0ab5702a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T04:37:08.963497966Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".gitignore",
+    "LICENSE",
+    "creation/index.html",
+    "creation/js/api.js",
+    "creation/js/app.js",
+    "docker-compose.yml",
+    "docs/plans/2026-02-18-warren-implementation-plan.md",
+    "server/Dockerfile",
+    "server/config.yaml.example",
+    "server/entrypoint.sh",
+    "server/src/warren/__main__.py",
+    "server/src/warren/app.py",
+    "server/src/warren/auth.py",
+    "server/src/warren/config.py",
+    "server/tests/test_app.py",
+    "server/tests/test_config.py",
+    "server/tests/test_integration.py",
+    "server/tests/test_streaming.py"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "f31d672a-ba6f-45a2-ac00-6a6234c7ab55",
+  "checkpoint_transcript_start": 4240,
+  "transcript_lines_at_start": 4240,
+  "token_usage": {
+    "input_tokens": 13,
+    "cache_creation_tokens": 4359,
+    "cache_read_tokens": 948247,
+    "output_tokens": 215,
+    "api_call_count": 7
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T04:37:07.948245536Z",
+    "agent_lines": 0,
+    "human_added": 19,
+    "human_modified": 7,
+    "human_removed": 0,
+    "total_committed": 19,
+    "agent_percentage": 0
+  }
+}
