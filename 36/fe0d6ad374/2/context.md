@@ -215,3 +215,66 @@ make the entrypoint resilient to force pushes, but can we somehow not make it si
 
 yes, commit and push
 
+### Prompt 32
+
+Alright, one issue I'm having is that whenever I update the actual creation I have to go pair it again. Is there a way to avoid that?
+
+### Prompt 33
+
+[Request interrupted by user]
+
+### Prompt 34
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/brainstorming
+
+# Brainstorming Ideas Into Designs
+
+## Overview
+
+Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+
+<HARD-GATE>
+Do NOT invoke any implemen...
+
+### Prompt 35
+
+I think the UX could do with some improvement, but im terrible at UX design and can't place a finger on what feels bad, just that there is non-zero friction in actual use.
+
+### Prompt 36
+
+A sounds right, lets do it
+
+### Prompt 37
+
+yes that looks correct
+
+### Prompt 38
+
+yes
+
+### Prompt 39
+
+Can we figure out a way to format the outputs better so they it isn't all smooshed together?
+
+### Prompt 40
+
+yes
+
+### Prompt 41
+
+yes
+
+### Prompt 42
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+...
+
