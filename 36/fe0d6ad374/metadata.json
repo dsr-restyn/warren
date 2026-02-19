@@ -3,16 +3,12 @@
   "checkpoint_id": "36fe0d6ad374",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 2,
+  "checkpoints_count": 1,
   "files_touched": [
     "creation/css/styles.css",
     "creation/index.html",
     "creation/js/app.js",
-    "server/Dockerfile",
-    "server/src/warren/app.py",
-    "server/src/warren/claude_runner.py",
-    "server/src/warren/db.py",
-    "server/tests/test_claude_runner.py"
+    "server/Dockerfile"
   ],
   "sessions": [
     {
@@ -21,20 +17,13 @@
       "context": "/36/fe0d6ad374/0/context.md",
       "content_hash": "/36/fe0d6ad374/0/content_hash.txt",
       "prompt": "/36/fe0d6ad374/0/prompt.txt"
-    },
-    {
-      "metadata": "/36/fe0d6ad374/1/metadata.json",
-      "transcript": "/36/fe0d6ad374/1/full.jsonl",
-      "context": "/36/fe0d6ad374/1/context.md",
-      "content_hash": "/36/fe0d6ad374/1/content_hash.txt",
-      "prompt": "/36/fe0d6ad374/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 68,
-    "cache_creation_tokens": 104951,
-    "cache_read_tokens": 2841224,
-    "output_tokens": 7268,
-    "api_call_count": 57
+    "input_tokens": 34,
+    "cache_creation_tokens": 52286,
+    "cache_read_tokens": 1533876,
+    "output_tokens": 3815,
+    "api_call_count": 27
   }
 }
