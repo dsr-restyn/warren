@@ -13,12 +13,17 @@
     "creation/js/notify.js",
     "docs/plans/2026-02-19-command-palette-notifications-stt-design.md",
     "docs/plans/2026-02-19-command-palette-notifications-stt-plan.md",
+    "docs/plans/2026-02-19-public-release-readiness-design.md",
+    "docs/plans/2026-02-19-public-release-readiness-plan.md",
     "scripts/update-commands.sh",
     "server/Dockerfile",
     "server/src/warren/app.py",
     "server/src/warren/claude_runner.py",
+    "server/src/warren/config.py",
     "server/src/warren/db.py",
-    "server/tests/test_claude_runner.py"
+    "server/tests/test_app.py",
+    "server/tests/test_claude_runner.py",
+    "server/tests/test_config.py"
   ],
   "sessions": [
     {
@@ -44,10 +49,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 113,
-    "cache_creation_tokens": 118116,
-    "cache_read_tokens": 8299784,
-    "output_tokens": 12382,
-    "api_call_count": 88
+    "input_tokens": 137,
+    "cache_creation_tokens": 196270,
+    "cache_read_tokens": 10454889,
+    "output_tokens": 17672,
+    "api_call_count": 114
   }
 }
