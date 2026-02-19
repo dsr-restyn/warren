@@ -1,11 +1,9 @@
 #!/bin/bash
 set -e
 
-# Ensure GitHub host key is present (volume mount may overwrite .ssh)
-mkdir -p ~/.ssh
-if ! grep -q github.com ~/.ssh/known_hosts 2>/dev/null; then
-    ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
-fi
+# .ssh is mounted read-only from host — write known_hosts to /tmp instead
+ssh-keyscan github.com > /tmp/known_hosts 2>/dev/null
+export GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=/tmp/known_hosts"
 
 CONFIG="${WARREN_CONFIG:-config.yaml}"
 
