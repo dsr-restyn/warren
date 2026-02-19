@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.4.5",
+  "checkpoint_id": "87ce67612dac",
+  "session_id": "a2c2fea4-102d-49d8-abc8-11ff3a76a160",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T21:52:56.448706884Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "creation/js/app.js",
+    "creation/index.html"
+  ],
+  "agent": "Claude Code",
+  "turn_id": "010a194c7459",
+  "token_usage": {
+    "input_tokens": 20,
+    "cache_creation_tokens": 10274,
+    "cache_read_tokens": 415408,
+    "output_tokens": 255,
+    "api_call_count": 18
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T21:52:56.370374772Z",
+    "agent_lines": 0,
+    "human_added": 363,
+    "human_modified": 6,
+    "human_removed": 0,
+    "total_committed": 363,
+    "agent_percentage": 0
+  },
+  "transcript_path": ".claude/projects/-home-deploy-repos-warren/a2c2fea4-102d-49d8-abc8-11ff3a76a160.jsonl"
+}
