@@ -78,15 +78,16 @@ const Warren = (() => {
     const hash = window.location.hash.substring(1);
     if (!hash) return false;
     const params = new URLSearchParams(hash);
-    const server = params.get("server");
     const pairToken = params.get("pair");
-    if (!server || !pairToken) return false;
+    if (!pairToken) return false;
+    // Use own origin as server URL (always correct behind proxy)
+    const server = window.location.origin;
     try {
       await pair(server, pairToken);
-      // Clear hash so token isn't reused
       window.location.hash = "";
       return true;
-    } catch {
+    } catch (err) {
+      console.error("Auto-pair failed:", err);
       return false;
     }
   }

@@ -127,7 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/install/qr", dependencies=[Depends(require_admin)])
     async def install_qr(request: Request, db: Database = Depends(get_db)):
         server_url = str(request.base_url).rstrip("/")
-        pairing_token = await generate_pairing_token(db)
+        pairing_token = await generate_pairing_token(db, expires_seconds=1800)
         png = generate_creation_qr_png(server_url, pairing_token)
         return Response(content=png, media_type="image/png")
 
