@@ -1,5 +1,7 @@
 """Tests for FastAPI endpoints."""
 
+from unittest.mock import patch
+
 import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
@@ -15,7 +17,11 @@ async def client(tmp_path):
 
     config_file = tmp_path / "config.yaml"
     config_file.write_text(yaml.dump({
-        "repos": {"test-repo": {"path": str(tmp_path)}},
+        "repos": {"test-repo": {
+            "path": str(tmp_path),
+            "model": "opus",
+            "append_system_prompt": "test system prompt",
+        }},
         "max_concurrent_sessions": 2,
         "commands": {
             "actions": [
@@ -301,3 +307,41 @@ class TestHistory:
         headers = await self._auth_header(client)
         resp = await client.get("/history?limit=5", headers=headers)
         assert resp.status_code == 200
+
+
+ADMIN_HEADERS_FOR_AUTHED = {"X-Admin-Token": "test-admin"}
+
+
+@pytest.fixture
+async def authed_client(client):
+    """Test client pre-authenticated with a device token."""
+    pair = await client.get("/pair", headers=ADMIN_HEADERS_FOR_AUTHED)
+    token = pair.json()["pairing_token"]
+    confirm = await client.post("/pair/confirm", json={
+        "pairing_token": token, "device_name": "test"
+    })
+    device_token = confirm.json()["device_token"]
+    client.headers.update({"Authorization": f"Bearer {device_token}"})
+    return client
+
+
+class TestRepoConfig:
+    async def test_create_session_passes_model_to_runner(self, authed_client):
+        """Session creation passes repo model config to ClaudeRunner."""
+        captured = {}
+
+        async def mock_run(*args, **kwargs):
+            captured.update(kwargs)
+            yield {"type": "status", "state": "working"}
+            yield {"type": "result", "session_id": "mock-123", "summary": "Done"}
+            yield {"type": "status", "state": "waiting"}
+
+        with patch("warren.app.ClaudeRunner.run", side_effect=mock_run):
+            resp = await authed_client.post("/sessions", json={
+                "repo": "test-repo",
+                "message": "hello",
+            })
+            assert resp.status_code == 200
+
+        assert captured.get("model") == "opus"
+        assert "test system prompt" in captured.get("append_system_prompt", "")

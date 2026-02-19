@@ -7,6 +7,14 @@ repos:
   my-project:
     path: /home/user/projects/my-project
     git_url: git@github.com:user/my-project.git
+    # Optional: override the Claude model (default: sonnet).
+    # Values: opus, sonnet, haiku, or a full model ID.
+    model: opus
+    # Optional: extra context appended to Claude's system prompt.
+    # Use this to describe the project, constraints, or conventions.
+    append_system_prompt: |
+      This is a FastAPI web application.
+      Always run tests after making changes.
 
 # Command palette entries shown in the R1 UI.
 # Actions send their prompt immediately. Templates prompt for user input.

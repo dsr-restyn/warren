@@ -270,7 +270,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         if body.repo not in config.repos:
             raise HTTPException(status_code=404, detail=f"Unknown repo: {body.repo}")
 
-        repo_path = config.repos[body.repo].path
+        repo_config = config.repos[body.repo]
+        repo_path = repo_config.path
         runner: ClaudeRunner = request.app.state.runner
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
@@ -288,6 +289,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                 async for event in runner.run(
                     message=body.message,
                     repo_path=repo_path,
+                    model=repo_config.model,
+                    append_system_prompt=repo_config.append_system_prompt,
                 ):
                     await queue.put(event)
                     if (
@@ -327,7 +330,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             raise HTTPException(status_code=404, detail="Session not found")
 
         config = request.app.state.config
-        repo_path = config.repos[session["repo"]].path
+        repo_config = config.repos[session["repo"]]
+        repo_path = repo_config.path
         runner: ClaudeRunner = request.app.state.runner
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
@@ -349,6 +353,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                     message=body.message,
                     repo_path=repo_path,
                     resume_session_id=claude_sid,
+                    model=repo_config.model,
+                    append_system_prompt=repo_config.append_system_prompt,
                 ):
                     await queue.put(event)
                     if (
