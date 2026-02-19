@@ -9,7 +9,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -125,9 +126,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=503,
                 detail="Pairing not configured (set WARREN_ADMIN_TOKEN)",
             )
-        provided = request.query_params.get("admin_token", "")
+        provided = request.headers.get("x-admin-token", "")
+        if not provided:
+            provided = request.cookies.get("warren_admin", "")
         if not provided or provided != admin_token:
             raise HTTPException(status_code=403, detail="Invalid admin token")
+
+    @app.get("/admin", response_class=HTMLResponse)
+    async def admin_page():
+        return HTMLResponse(content="""<!DOCTYPE html>
+<html>
+<head><title>Warren Admin</title>
+<style>
+body { background: #000; color: #0f0; font-family: monospace; display: flex;
+       justify-content: center; align-items: center; height: 100vh; margin: 0; }
+form { display: flex; flex-direction: column; gap: 1rem; }
+input { background: #111; color: #0f0; border: 1px solid #0f0; padding: .5rem;
+        font-family: monospace; font-size: 1rem; }
+button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
+         font-family: monospace; font-size: 1rem; cursor: pointer; }
+</style></head>
+<body><form method="POST" action="/admin/login">
+<label>ADMIN TOKEN</label>
+<input type="password" name="token" required>
+<button type="submit">LOGIN</button>
+</form></body></html>""")
+
+    @app.post("/admin/login")
+    async def admin_login(request: Request, token: str = Form(...)):
+        admin_token = request.app.state.settings.admin_token
+        if not admin_token or token != admin_token:
+            raise HTTPException(status_code=403, detail="Invalid admin token")
+        response = RedirectResponse(url="/pair/qr", status_code=303)
+        response.set_cookie(
+            key="warren_admin",
+            value=token,
+            httponly=True,
+            samesite="strict",
+            max_age=86400,
+        )
+        return response
 
     @app.get("/pair", dependencies=[Depends(require_admin)])
     async def pair(db: Database = Depends(get_db)):

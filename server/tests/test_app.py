@@ -50,12 +50,56 @@ async def client(tmp_path):
     await db.close()
 
 
+ADMIN_HEADERS = {"X-Admin-Token": "test-admin"}
+
+
 class TestHealth:
     async def test_health_endpoint(self, client):
         resp = await client.get("/health")
         assert resp.status_code == 200
         data = resp.json()
         assert data["status"] == "ok"
+
+
+class TestAdminAuth:
+    async def test_admin_rejects_no_credentials(self, client):
+        resp = await client.get("/pair")
+        assert resp.status_code == 403
+
+    async def test_admin_accepts_header(self, client):
+        resp = await client.get("/pair", headers=ADMIN_HEADERS)
+        assert resp.status_code == 200
+
+    async def test_admin_accepts_cookie(self, client):
+        client.cookies.set("warren_admin", "test-admin")
+        resp = await client.get("/pair")
+        assert resp.status_code == 200
+
+    async def test_admin_rejects_wrong_header(self, client):
+        resp = await client.get("/pair", headers={"X-Admin-Token": "wrong"})
+        assert resp.status_code == 403
+
+    async def test_admin_login_sets_cookie(self, client):
+        resp = await client.post(
+            "/admin/login",
+            data={"token": "test-admin"},
+            follow_redirects=False,
+        )
+        assert resp.status_code == 303
+        assert "warren_admin" in resp.cookies
+
+    async def test_admin_login_rejects_wrong_token(self, client):
+        resp = await client.post(
+            "/admin/login",
+            data={"token": "wrong"},
+            follow_redirects=False,
+        )
+        assert resp.status_code == 403
+
+    async def test_admin_page_returns_html(self, client):
+        resp = await client.get("/admin")
+        assert resp.status_code == 200
+        assert "text/html" in resp.headers["content-type"]
 
 
 class TestRepos:
@@ -65,7 +109,7 @@ class TestRepos:
 
     async def test_list_repos_with_auth(self, client):
         # Pair first
-        pair_resp = await client.get("/pair?admin_token=test-admin")
+        pair_resp = await client.get("/pair", headers=ADMIN_HEADERS)
         assert pair_resp.status_code == 200
         token_data = pair_resp.json()
 
@@ -88,13 +132,13 @@ class TestRepos:
 
 class TestPairing:
     async def test_pair_returns_token(self, client):
-        resp = await client.get("/pair?admin_token=test-admin")
+        resp = await client.get("/pair", headers=ADMIN_HEADERS)
         assert resp.status_code == 200
         data = resp.json()
         assert "pairing_token" in data
 
     async def test_confirm_pairing(self, client):
-        pair_resp = await client.get("/pair?admin_token=test-admin")
+        pair_resp = await client.get("/pair", headers=ADMIN_HEADERS)
         token = pair_resp.json()["pairing_token"]
 
         resp = await client.post("/pair/confirm", json={
@@ -115,7 +159,7 @@ class TestPairing:
 class TestSessions:
     async def _auth_header(self, client) -> dict:
         """Helper: pair and return auth headers."""
-        pair = await client.get("/pair?admin_token=test-admin")
+        pair = await client.get("/pair", headers=ADMIN_HEADERS)
         token = pair.json()["pairing_token"]
         confirm = await client.post("/pair/confirm", json={
             "pairing_token": token, "device_name": "test"
@@ -141,7 +185,7 @@ class TestSessions:
 
 class TestCommands:
     async def _auth_header(self, client) -> dict:
-        pair = await client.get("/pair?admin_token=test-admin")
+        pair = await client.get("/pair", headers=ADMIN_HEADERS)
         token = pair.json()["pairing_token"]
         confirm = await client.post("/pair/confirm", json={
             "pairing_token": token, "device_name": "test"
@@ -166,7 +210,7 @@ class TestCommands:
 
 class TestUpdateCommands:
     async def _auth_header(self, client) -> dict:
-        pair = await client.get("/pair?admin_token=test-admin")
+        pair = await client.get("/pair", headers=ADMIN_HEADERS)
         token = pair.json()["pairing_token"]
         confirm = await client.post("/pair/confirm", json={
             "pairing_token": token, "device_name": "test"
@@ -182,7 +226,8 @@ class TestUpdateCommands:
 
     async def test_update_commands_returns_new_values(self, client):
         resp = await client.put(
-            "/config/commands?admin_token=test-admin",
+            "/config/commands",
+            headers=ADMIN_HEADERS,
             json={
                 "actions": [{"label": "DEPLOY", "prompt": "deploy to prod"}],
                 "templates": [{"label": "REVIEW", "prompt": "review {pr}"}],
@@ -201,7 +246,8 @@ class TestUpdateCommands:
 
         # Update via admin endpoint
         await client.put(
-            "/config/commands?admin_token=test-admin",
+            "/config/commands",
+            headers=ADMIN_HEADERS,
             json={
                 "actions": [{"label": "LINT", "prompt": "run linter"}],
                 "templates": [],
@@ -219,7 +265,7 @@ class TestUpdateCommands:
 
 class TestHistory:
     async def _auth_header(self, client) -> dict:
-        pair = await client.get("/pair?admin_token=test-admin")
+        pair = await client.get("/pair", headers=ADMIN_HEADERS)
         token = pair.json()["pairing_token"]
         confirm = await client.post("/pair/confirm", json={
             "pairing_token": token, "device_name": "test"

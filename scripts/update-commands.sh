@@ -4,7 +4,8 @@ set -euo pipefail
 BASE_URL="${1:?Usage: $0 <base_url> <admin_token>}"
 ADMIN_TOKEN="${2:?Usage: $0 <base_url> <admin_token>}"
 
-curl -s -X PUT "${BASE_URL}/config/commands?admin_token=${ADMIN_TOKEN}" \
+curl -s -X PUT "${BASE_URL}/config/commands" \
+  -H "X-Admin-Token: ${ADMIN_TOKEN}" \
   -H 'Content-Type: application/json' \
   -d '{
     "actions": [
