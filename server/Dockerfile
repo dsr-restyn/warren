@@ -9,8 +9,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install Claude Code standalone binary
 RUN curl -fsSL https://claude.ai/install.sh | bash
 
+# Add GitHub SSH host key
+RUN mkdir -p /root/.ssh && ssh-keyscan github.com >> /root/.ssh/known_hosts
+
 # Create non-root user
 RUN useradd -m -s /bin/bash appuser
+RUN mkdir -p /home/appuser/.ssh && cp /root/.ssh/known_hosts /home/appuser/.ssh/known_hosts && chown -R appuser:appuser /home/appuser/.ssh
 
 WORKDIR /app
 
