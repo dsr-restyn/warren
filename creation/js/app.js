@@ -195,10 +195,69 @@
 
   // -- Chat View --
 
+  let toolBuffer = [];
+  let toolFlushTimer = null;
+
+  function flushToolBuffer() {
+    if (toolBuffer.length === 0) return;
+    if (toolBuffer.length === 1) {
+      appendRawMsg("msg-tool", toolBuffer[0]);
+    } else {
+      const names = toolBuffer.map((t) => t.split(" ")[0]);
+      const unique = [...new Set(names)];
+      const summary = toolBuffer.length + " tools: " + unique.join(", ");
+      const group = document.createElement("div");
+      group.className = "msg msg-tool-group";
+      group.textContent = summary;
+      const details = toolBuffer.slice();
+      group.addEventListener("click", () => {
+        if (group.nextElementSibling && group.nextElementSibling.classList.contains("msg-tool")) return;
+        details.forEach((t) => {
+          const el = document.createElement("div");
+          el.className = "msg msg-tool";
+          el.textContent = t;
+          group.after(el);
+        });
+      });
+      chatMessages.appendChild(group);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    toolBuffer = [];
+  }
+
+  function appendRawMsg(cls, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+    div.textContent = text;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function appendTruncatedMsg(cls, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls + " truncated";
+    div.textContent = text;
+    div.addEventListener("click", () => {
+      div.classList.toggle("truncated");
+      div.classList.toggle("expanded");
+    });
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function appendUserMsg(text) {
+    const div = document.createElement("div");
+    div.className = "msg msg-user";
+    div.textContent = text;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
   function handleEvent(event) {
     switch (event.type) {
       case "text":
-        appendMsg("msg-text", event.content);
+        flushToolBuffer();
+        appendTruncatedMsg("msg-text", event.content);
         break;
       case "tool": {
         const label = event.file
@@ -206,30 +265,32 @@
           : event.cmd
           ? "$ " + event.cmd
           : event.action;
-        appendMsg("msg-tool", label);
+        toolBuffer.push(label);
+        clearTimeout(toolFlushTimer);
+        toolFlushTimer = setTimeout(flushToolBuffer, 300);
         break;
       }
       case "result":
-        if (event.summary) appendMsg("msg-result", event.summary);
+        flushToolBuffer();
+        if (event.summary) appendRawMsg("msg-result", event.summary);
         updateChatStatus("waiting");
         Notify.fire();
+        setTimeout(() => {
+          const results = chatMessages.querySelectorAll(".msg-result");
+          const last = results[results.length - 1];
+          if (last) last.scrollIntoView({ block: "start" });
+        }, 50);
         break;
       case "status":
+        flushToolBuffer();
         updateChatStatus(event.state);
         break;
       case "error":
-        appendMsg("msg-error", event.message || "Unknown error");
+        flushToolBuffer();
+        appendRawMsg("msg-error", event.message || "Unknown error");
         updateChatStatus("error");
         break;
     }
-  }
-
-  function appendMsg(cls, text) {
-    const div = document.createElement("div");
-    div.className = "msg " + cls;
-    div.textContent = text;
-    chatMessages.appendChild(div);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
   function updateChatStatus(state) {
@@ -321,7 +382,7 @@
       paletteOverlay.classList.add("active");
     } catch (err) {
       paletteOpen = false;
-      appendMsg("msg-error", "Commands unavailable");
+      appendRawMsg("msg-error", "Commands unavailable");
     }
   }
 
@@ -370,7 +431,7 @@
     if (!text || !currentSessionId) return;
     Notify.markActivity();
     msgInput.value = "";
-    appendMsg("msg-text", "> " + text);
+    appendUserMsg(text);
     try {
       await Warren.sendMessage(currentSessionId, text);
       updateChatStatus("working");
@@ -379,7 +440,7 @@
         eventSource = Warren.streamSession(currentSessionId, handleEvent);
       }
     } catch (err) {
-      appendMsg("msg-error", "Failed to send");
+      appendRawMsg("msg-error", "Failed to send");
     }
   }
 
@@ -425,7 +486,7 @@
       initialMsg.value = "";
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
     } catch (err) {
-      appendMsg("msg-error", "Failed to create session");
+      appendRawMsg("msg-error", "Failed to create session");
     }
   }
 
@@ -472,13 +533,13 @@
 
     // STT spike: test if R1 WebView grants mic access
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      appendMsg("msg-error", "MediaDevices API not available");
+      appendRawMsg("msg-error", "MediaDevices API not available");
       return;
     }
 
     navigator.mediaDevices.getUserMedia({ audio: true })
       .then((stream) => {
-        appendMsg("msg-result", "MIC ACCESS GRANTED");
+        appendRawMsg("msg-result", "MIC ACCESS GRANTED");
         // Record audio
         const recorder = new MediaRecorder(stream);
         const chunks = [];
@@ -486,7 +547,7 @@
         recorder.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
           const blob = new Blob(chunks, { type: recorder.mimeType });
-          appendMsg("msg-tool", "Recorded " + Math.round(blob.size / 1024) + "KB audio");
+          appendRawMsg("msg-tool", "Recorded " + Math.round(blob.size / 1024) + "KB audio");
           // TODO: send to /transcribe when endpoint exists
         };
         recorder.start();
@@ -496,7 +557,7 @@
         sttRecorder = recorder;
       })
       .catch((err) => {
-        appendMsg("msg-error", "MIC DENIED: " + err.message);
+        appendRawMsg("msg-error", "MIC DENIED: " + err.message);
       });
   });
 
