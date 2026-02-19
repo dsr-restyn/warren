@@ -35,6 +35,12 @@ class Database:
                 expires_at TEXT NOT NULL,
                 consumed INTEGER DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
         """)
         # Migrate existing DBs: add claude_session_id if missing
         try:
@@ -126,6 +132,25 @@ class Database:
     async def revoke_device_token(self, token: str) -> None:
         await self._db.execute("DELETE FROM device_tokens WHERE token = ?", (token,))
         await self._db.commit()
+
+    # -- Messages --
+
+    async def save_message(self, session_id: str, content: str) -> None:
+        await self._db.execute(
+            "INSERT INTO messages (session_id, content, created_at) VALUES (?, ?, ?)",
+            (session_id, content, self._now()),
+        )
+        await self._db.commit()
+
+    async def list_recent_messages(self, limit: int = 20) -> list[dict]:
+        cursor = await self._db.execute(
+            "SELECT content, MAX(created_at) as created_at "
+            "FROM messages GROUP BY content "
+            "ORDER BY MAX(created_at) DESC LIMIT ?",
+            (limit,),
+        )
+        rows = await cursor.fetchall()
+        return [dict(r) for r in rows]
 
     # -- Pairing Tokens --
 

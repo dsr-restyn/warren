@@ -97,3 +97,32 @@ class TestPairingTokens:
     async def test_expired_token_rejected(self, db):
         await db.store_pairing_token("pair123", expires_seconds=-1)
         assert await db.consume_pairing_token("pair123") is False
+
+
+class TestMessages:
+    async def test_save_and_list_messages(self, db):
+        await db.save_message("s1", "run tests")
+        await db.save_message("s1", "fix the bug")
+        messages = await db.list_recent_messages(limit=10)
+        assert len(messages) == 2
+        assert messages[0]["content"] == "fix the bug"  # most recent first
+        assert messages[1]["content"] == "run tests"
+
+    async def test_list_messages_respects_limit(self, db):
+        for i in range(5):
+            await db.save_message("s1", f"msg {i}")
+        messages = await db.list_recent_messages(limit=3)
+        assert len(messages) == 3
+
+    async def test_list_messages_cross_session(self, db):
+        await db.save_message("s1", "from session 1")
+        await db.save_message("s2", "from session 2")
+        messages = await db.list_recent_messages(limit=10)
+        assert len(messages) == 2
+
+    async def test_list_messages_deduplicates(self, db):
+        await db.save_message("s1", "run tests")
+        await db.save_message("s2", "run tests")
+        messages = await db.list_recent_messages(limit=10)
+        assert len(messages) == 1
+        assert messages[0]["content"] == "run tests"
