@@ -11,6 +11,10 @@ config.yaml
 warren.db
 .env
 
+# Dev tooling
+.claude/
+.entire/
+
 # IDE
 .idea/
 .vscode/
