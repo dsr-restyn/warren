@@ -10,12 +10,17 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
-from warren.auth import confirm_pairing, generate_creation_qr_png, generate_pairing_token, generate_qr_png
+from warren.auth import (
+    confirm_pairing,
+    generate_creation_qr_png,
+    generate_pairing_token,
+    generate_qr_png,
+)
 from warren.claude_runner import ClaudeRunner
 from warren.config import Settings, load_config
 from warren.db import Database
@@ -108,7 +113,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def require_admin(request: Request):
         admin_token = request.app.state.settings.admin_token
         if not admin_token:
-            raise HTTPException(status_code=503, detail="Pairing not configured (set WARREN_ADMIN_TOKEN)")
+            raise HTTPException(
+                status_code=503,
+                detail="Pairing not configured (set WARREN_ADMIN_TOKEN)",
+            )
         provided = request.query_params.get("admin_token", "")
         if not provided or provided != admin_token:
             raise HTTPException(status_code=403, detail="Invalid admin token")
@@ -284,9 +292,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     # Serve R1 Creation static files at /creation
-    for candidate in [Path("/app/creation"), Path(__file__).parent.parent.parent.parent / "creation"]:
+    creation_candidates = [
+        Path("/app/creation"),
+        Path(__file__).parent.parent.parent.parent / "creation",
+    ]
+    for candidate in creation_candidates:
         if candidate.is_dir():
-            app.mount("/creation", StaticFiles(directory=str(candidate), html=True), name="creation")
+            app.mount(
+                "/creation",
+                StaticFiles(directory=str(candidate), html=True),
+                name="creation",
+            )
             break
 
     return app
