@@ -182,6 +182,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ],
         }
 
+    # -- History --
+
+    @app.get("/history")
+    async def list_history(
+        limit: int = 20,
+        db: Database = Depends(get_db),
+        _token: str = Depends(require_auth),
+    ):
+        messages = await db.list_recent_messages(limit=limit)
+        return messages
+
     # -- Sessions --
 
     @app.get("/sessions")
@@ -207,6 +218,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session_id = uuid.uuid4().hex
         name = body.name or f"{body.repo} session"
         await db.create_session(session_id, name, body.repo)
+        await db.save_message(session_id, body.message)
 
         # Create event queue and run Claude in background (non-blocking)
         queue: asyncio.Queue = asyncio.Queue()
@@ -266,6 +278,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         queue = queues[session_id]
 
         await db.touch(session_id)
+        await db.save_message(session_id, body.message)
         await db.update_status(session_id, "active")
 
         # Run in background task so we can return immediately

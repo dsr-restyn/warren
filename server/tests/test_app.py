@@ -42,6 +42,7 @@ async def client(tmp_path):
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
     app.state.runner = ClaudeRunner(claude_bin="claude", max_concurrent=2)
+    app.state.event_queues = {}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
@@ -161,3 +162,43 @@ class TestCommands:
         assert data["actions"][0]["label"] == "RUN TESTS"
         assert len(data["templates"]) == 1
         assert data["templates"][0]["label"] == "FIX BUG"
+
+
+class TestHistory:
+    async def _auth_header(self, client) -> dict:
+        pair = await client.get("/pair?admin_token=test-admin")
+        token = pair.json()["pairing_token"]
+        confirm = await client.post("/pair/confirm", json={
+            "pairing_token": token, "device_name": "test"
+        })
+        device_token = confirm.json()["device_token"]
+        return {"Authorization": f"Bearer {device_token}"}
+
+    async def test_history_requires_auth(self, client):
+        resp = await client.get("/history")
+        assert resp.status_code == 401
+
+    async def test_history_empty(self, client):
+        headers = await self._auth_header(client)
+        resp = await client.get("/history", headers=headers)
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    async def test_history_returns_messages(self, client):
+        headers = await self._auth_header(client)
+        # Create a session (stores initial message)
+        await client.post(
+            "/sessions",
+            json={"repo": "test-repo", "message": "hello world"},
+            headers=headers,
+        )
+        resp = await client.get("/history", headers=headers)
+        assert resp.status_code == 200
+        messages = resp.json()
+        assert len(messages) == 1
+        assert messages[0]["content"] == "hello world"
+
+    async def test_history_respects_limit(self, client):
+        headers = await self._auth_header(client)
+        resp = await client.get("/history?limit=5", headers=headers)
+        assert resp.status_code == 200
