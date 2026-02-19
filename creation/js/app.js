@@ -450,6 +450,8 @@
       selectPaletteItem(paletteIndex);
     } else if (currentView === "sessions" && sessions[selectedIndex]) {
       openSession(sessions[selectedIndex]);
+    } else if (currentView === "new") {
+      startSession();
     } else if (currentView === "chat") {
       sendMsg();
     }
