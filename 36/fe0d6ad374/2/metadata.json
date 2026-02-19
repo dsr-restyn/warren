@@ -3,30 +3,30 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "a40eba89-3020-4678-8093-52613598c44c",
   "strategy": "manual-commit",
-  "created_at": "2026-02-19T16:46:58.674918044Z",
+  "created_at": "2026-02-19T17:29:26.63549339Z",
   "branch": "main",
   "checkpoints_count": 1,
   "files_touched": [
-    "server/src/warren/app.py",
-    "server/src/warren/config.py",
-    "server/tests/test_app.py",
-    "server/tests/test_config.py"
+    "scripts/update-commands.sh"
   ],
   "agent": "Claude Code",
+  "transcript_identifier_at_start": "e694692b-3926-4587-863a-e9510b1e3a31",
+  "checkpoint_transcript_start": 195,
+  "transcript_lines_at_start": 195,
   "token_usage": {
-    "input_tokens": 16,
-    "cache_creation_tokens": 31435,
-    "cache_read_tokens": 515891,
-    "output_tokens": 1993,
-    "api_call_count": 12
+    "input_tokens": 30,
+    "cache_creation_tokens": 6136,
+    "cache_read_tokens": 930768,
+    "output_tokens": 798,
+    "api_call_count": 16
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-19T16:46:58.645494417Z",
-    "agent_lines": 111,
-    "human_added": 0,
+    "calculated_at": "2026-02-19T17:29:26.601612754Z",
+    "agent_lines": 20,
+    "human_added": 12,
     "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 111,
-    "agent_percentage": 100
+    "total_committed": 32,
+    "agent_percentage": 62.5
   }
 }
