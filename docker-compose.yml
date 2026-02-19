@@ -13,4 +13,5 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - WARREN_CONFIG=/data/config.yaml
       - WARREN_DB=/data/warren.db
+      - WARREN_CLAUDE_BIN=/root/.local/bin/claude
     restart: unless-stopped
