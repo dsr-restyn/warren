@@ -32,6 +32,45 @@ class TestBuildCommand:
         assert "--resume" in cmd
         assert "abc123" in cmd
 
+    async def test_model_flag(self):
+        from warren.claude_runner import ClaudeRunner
+
+        runner = ClaudeRunner(claude_bin="claude")
+        cmd = runner._build_command(
+            message="hello",
+            repo_path="/home/user/project",
+            model="opus",
+        )
+        assert "--model" in cmd
+        idx = cmd.index("--model")
+        assert cmd[idx + 1] == "opus"
+
+    async def test_append_system_prompt_flag(self):
+        from warren.claude_runner import ClaudeRunner
+
+        runner = ClaudeRunner(claude_bin="claude")
+        cmd = runner._build_command(
+            message="hello",
+            repo_path="/home/user/project",
+            append_system_prompt="You are a Python expert.",
+        )
+        assert "--append-system-prompt" in cmd
+        idx = cmd.index("--append-system-prompt")
+        assert cmd[idx + 1] == "You are a Python expert."
+
+    async def test_no_flags_when_empty(self):
+        from warren.claude_runner import ClaudeRunner
+
+        runner = ClaudeRunner(claude_bin="claude")
+        cmd = runner._build_command(
+            message="hello",
+            repo_path="/home/user/project",
+            model="",
+            append_system_prompt="",
+        )
+        assert "--model" not in cmd
+        assert "--append-system-prompt" not in cmd
+
 
 class TestParseStreamLine:
     async def test_text_content(self):

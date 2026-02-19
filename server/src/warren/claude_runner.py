@@ -65,6 +65,8 @@ class ClaudeRunner:
         message: str,
         repo_path: str,
         resume_session_id: str | None = None,
+        model: str = "",
+        append_system_prompt: str = "",
     ) -> list[str]:
         """Build the claude CLI command."""
         cmd = [
@@ -76,6 +78,10 @@ class ClaudeRunner:
         ]
         if resume_session_id is not None:
             cmd.extend(["--resume", resume_session_id])
+        if model:
+            cmd.extend(["--model", model])
+        if append_system_prompt:
+            cmd.extend(["--append-system-prompt", append_system_prompt])
         return cmd
 
     async def run(
@@ -84,13 +90,18 @@ class ClaudeRunner:
         repo_path: str,
         resume_session_id: str | None = None,
         run_id: str | None = None,
+        model: str = "",
+        append_system_prompt: str = "",
     ) -> AsyncGenerator[dict, None]:
         """Run a claude command and yield parsed events.
 
         Uses create_subprocess_exec (not shell) for safe process spawning.
         """
         async with self._semaphore:
-            cmd = self._build_command(message, repo_path, resume_session_id)
+            cmd = self._build_command(
+                message, repo_path, resume_session_id,
+                model=model, append_system_prompt=append_system_prompt,
+            )
             logger.info("Spawning claude: %s (cwd=%s)", " ".join(cmd[:4]) + "...", repo_path)
 
             proc = await asyncio.create_subprocess_exec(
