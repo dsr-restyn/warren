@@ -1,17 +1,23 @@
 """FastAPI app, endpoints, SSE, auth middleware."""
 
+import asyncio
+import json
+import logging
+import uuid
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
+from sse_starlette.sse import EventSourceResponse
 
 from warren.auth import confirm_pairing, generate_pairing_token, generate_qr_png
 from warren.claude_runner import ClaudeRunner
 from warren.config import Settings, load_config
 from warren.db import Database
 
+logger = logging.getLogger(__name__)
 security = HTTPBearer(auto_error=False)
 
 
@@ -51,6 +57,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             claude_bin=settings.claude_bin,
             max_concurrent=config.max_concurrent_sessions,
         )
+
+        # session_id -> asyncio.Queue for SSE events
+        app.state.event_queues: dict[str, asyncio.Queue] = {}
 
         yield
 
@@ -125,17 +134,77 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config = request.app.state.config
         if body.repo not in config.repos:
             raise HTTPException(status_code=404, detail=f"Unknown repo: {body.repo}")
-        # Stub — implemented in Task 6
-        raise HTTPException(status_code=501, detail="Not yet implemented")
+
+        repo_path = config.repos[body.repo].path
+        runner: ClaudeRunner = request.app.state.runner
+        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
+
+        # Run claude and collect events to find session_id
+        run_id = uuid.uuid4().hex
+        session_id = None
+        events = []
+
+        async for event in runner.run(
+            message=body.message,
+            repo_path=repo_path,
+            session_id=None,
+            run_id=run_id,
+        ):
+            events.append(event)
+            if event.get("type") == "result" and event.get("session_id"):
+                session_id = event["session_id"]
+
+        # Use the session_id from claude, or generate one
+        if not session_id:
+            session_id = uuid.uuid4().hex
+
+        name = body.name or f"{body.repo} session"
+        await db.create_session(session_id, name, body.repo)
+
+        # Create event queue and push collected events
+        queue: asyncio.Queue = asyncio.Queue()
+        queues[session_id] = queue
+        for event in events:
+            await queue.put(event)
+
+        return {"session_id": session_id, "name": name, "repo": body.repo}
 
     @app.post("/sessions/{session_id}/msg")
     async def send_message(
         session_id: str,
+        body: SendMessageRequest,
+        request: Request,
         db: Database = Depends(get_db),
         _token: str = Depends(require_auth),
     ):
-        # Stub — implemented in Task 6
-        raise HTTPException(status_code=501, detail="Not yet implemented")
+        session = await db.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+
+        config = request.app.state.config
+        repo_path = config.repos[session["repo"]].path
+        runner: ClaudeRunner = request.app.state.runner
+        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
+
+        # Ensure queue exists
+        if session_id not in queues:
+            queues[session_id] = asyncio.Queue()
+        queue = queues[session_id]
+
+        await db.touch(session_id)
+        await db.update_status(session_id, "active")
+
+        # Run in background task so we can return immediately
+        async def _run():
+            async for event in runner.run(
+                message=body.message,
+                repo_path=repo_path,
+                session_id=session_id,
+            ):
+                await queue.put(event)
+
+        asyncio.create_task(_run())
+        return {"status": "streaming", "session_id": session_id}
 
     @app.get("/sessions/{session_id}/stream")
     async def stream_session(
@@ -143,8 +212,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db: Database = Depends(get_db),
         _token: str = Depends(require_auth),
     ):
-        # Stub — implemented in Task 6
-        raise HTTPException(status_code=501, detail="Not yet implemented")
+        session = await db.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+
+        queues: dict[str, asyncio.Queue] = app.state.event_queues
+        if session_id not in queues:
+            queues[session_id] = asyncio.Queue()
+        queue = queues[session_id]
+
+        async def event_generator():
+            while True:
+                try:
+                    event = await asyncio.wait_for(queue.get(), timeout=30.0)
+                    yield {
+                        "event": event.get("type", "message"),
+                        "data": json.dumps(event),
+                    }
+                    # Stop streaming after final status
+                    if event.get("type") == "status" and event.get("state") == "waiting":
+                        break
+                except asyncio.TimeoutError:
+                    # Send keepalive
+                    yield {"event": "ping", "data": ""}
+
+        return EventSourceResponse(event_generator())
 
     @app.delete("/sessions/{session_id}")
     async def delete_session(
@@ -156,6 +248,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
         await db.update_status(session_id, "terminated")
+        # Clean up queue
+        queues: dict[str, asyncio.Queue] = app.state.event_queues
+        queues.pop(session_id, None)
         return {"status": "terminated"}
 
     return app
