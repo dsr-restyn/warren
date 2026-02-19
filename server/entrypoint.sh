@@ -14,7 +14,9 @@ for name, repo in cfg.get('repos', {}).items():
     git_url = repo.get('git_url', '')
     if not os.path.isdir(path) and git_url:
         print(f'Cloning {name} -> {path}')
-        subprocess.run(['git', 'clone', git_url, path], check=True)
+        result = subprocess.run(['git', 'clone', git_url, path])
+        if result.returncode != 0:
+            print(f'Warning: failed to clone {name}, skipping')
     elif os.path.isdir(os.path.join(path, '.git')):
         print(f'Pulling {name}')
         subprocess.run(['git', '-C', path, 'pull', '--ff-only'], check=False)
