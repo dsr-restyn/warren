@@ -1,6 +1,7 @@
 """Entry point: python -m warren"""
 
 import uvicorn
+
 from warren.config import Settings
 
 

@@ -30,7 +30,7 @@ class TestGeneratePairingToken:
 
 class TestConfirmPairing:
     async def test_valid_token_returns_device_token(self, db):
-        from warren.auth import generate_pairing_token, confirm_pairing
+        from warren.auth import confirm_pairing, generate_pairing_token
 
         pairing_token = await generate_pairing_token(db)
         result = await confirm_pairing(db, pairing_token, device_name="My R1")
@@ -44,7 +44,7 @@ class TestConfirmPairing:
         assert result is None
 
     async def test_reused_token_returns_none(self, db):
-        from warren.auth import generate_pairing_token, confirm_pairing
+        from warren.auth import confirm_pairing, generate_pairing_token
 
         pairing_token = await generate_pairing_token(db)
         await confirm_pairing(db, pairing_token, device_name="R1")

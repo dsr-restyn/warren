@@ -1,7 +1,6 @@
 """Tests for Claude CLI subprocess management."""
 
 import json
-import pytest
 
 
 class TestBuildCommand:

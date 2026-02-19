@@ -1,8 +1,9 @@
 """Tests for SSE streaming and session creation."""
 
+from unittest.mock import patch
+
 import pytest
 import yaml
-from unittest.mock import patch
 from httpx import ASGITransport, AsyncClient
 
 

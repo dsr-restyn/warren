@@ -1,7 +1,8 @@
 """Tests for session lifecycle management."""
 
-import pytest
 from datetime import datetime, timedelta, timezone
+
+import pytest
 
 
 @pytest.fixture
