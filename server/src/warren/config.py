@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     db: str = "warren.db"
     config: str = "config.yaml"
     anthropic_api_key: str = ""
+    admin_token: str = ""
 
 
 def load_config(path: str) -> WarrenConfig:

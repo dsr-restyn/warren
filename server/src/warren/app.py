@@ -5,9 +5,11 @@ import json
 import logging
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
@@ -100,14 +102,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def health():
         return {"status": "ok"}
 
-    # -- Pairing --
+    # -- Pairing (admin-gated) --
 
-    @app.get("/pair")
+    async def require_admin(request: Request):
+        admin_token = request.app.state.settings.admin_token
+        if not admin_token:
+            raise HTTPException(status_code=503, detail="Pairing not configured (set WARREN_ADMIN_TOKEN)")
+        provided = request.query_params.get("admin_token", "")
+        if not provided or provided != admin_token:
+            raise HTTPException(status_code=403, detail="Invalid admin token")
+
+    @app.get("/pair", dependencies=[Depends(require_admin)])
     async def pair(db: Database = Depends(get_db)):
         token = await generate_pairing_token(db)
         return {"pairing_token": token}
 
-    @app.get("/pair/qr")
+    @app.get("/pair/qr", dependencies=[Depends(require_admin)])
     async def pair_qr(request: Request, db: Database = Depends(get_db)):
         token = await generate_pairing_token(db)
         server_url = str(request.base_url).rstrip("/")
@@ -263,6 +273,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         queues: dict[str, asyncio.Queue] = app.state.event_queues
         queues.pop(session_id, None)
         return {"status": "terminated"}
+
+    # Serve R1 Creation static files at /creation
+    for candidate in [Path("/app/creation"), Path(__file__).parent.parent.parent.parent / "creation"]:
+        if candidate.is_dir():
+            app.mount("/creation", StaticFiles(directory=str(candidate), html=True), name="creation")
+            break
 
     return app
 

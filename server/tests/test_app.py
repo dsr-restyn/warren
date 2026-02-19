@@ -23,6 +23,7 @@ async def client(tmp_path):
         anthropic_api_key="sk-test",
         db=str(tmp_path / "test.db"),
         config=str(config_file),
+        admin_token="test-admin",
     )
     app = create_app(settings)
 
@@ -55,7 +56,7 @@ class TestRepos:
 
     async def test_list_repos_with_auth(self, client):
         # Pair first
-        pair_resp = await client.get("/pair")
+        pair_resp = await client.get("/pair?admin_token=test-admin")
         assert pair_resp.status_code == 200
         token_data = pair_resp.json()
 
@@ -78,13 +79,13 @@ class TestRepos:
 
 class TestPairing:
     async def test_pair_returns_token(self, client):
-        resp = await client.get("/pair")
+        resp = await client.get("/pair?admin_token=test-admin")
         assert resp.status_code == 200
         data = resp.json()
         assert "pairing_token" in data
 
     async def test_confirm_pairing(self, client):
-        pair_resp = await client.get("/pair")
+        pair_resp = await client.get("/pair?admin_token=test-admin")
         token = pair_resp.json()["pairing_token"]
 
         resp = await client.post("/pair/confirm", json={
@@ -105,7 +106,7 @@ class TestPairing:
 class TestSessions:
     async def _auth_header(self, client) -> dict:
         """Helper: pair and return auth headers."""
-        pair = await client.get("/pair")
+        pair = await client.get("/pair?admin_token=test-admin")
         token = pair.json()["pairing_token"]
         confirm = await client.post("/pair/confirm", json={
             "pairing_token": token, "device_name": "test"

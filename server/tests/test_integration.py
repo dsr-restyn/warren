@@ -25,6 +25,7 @@ async def client(tmp_path):
         anthropic_api_key="sk-test",
         db=str(tmp_path / "test.db"),
         config=str(config_file),
+        admin_token="test-admin",
     )
     app = create_app(settings)
 
@@ -44,7 +45,7 @@ async def client(tmp_path):
 
 async def _pair(client) -> dict:
     """Helper: complete pairing flow and return auth headers."""
-    pair_resp = await client.get("/pair")
+    pair_resp = await client.get("/pair?admin_token=test-admin")
     assert pair_resp.status_code == 200
     token = pair_resp.json()["pairing_token"]
 
@@ -151,7 +152,7 @@ class TestAuthGuard:
 
 class TestPairingEdgeCases:
     async def test_double_consume_fails(self, client):
-        pair_resp = await client.get("/pair")
+        pair_resp = await client.get("/pair?admin_token=test-admin")
         token = pair_resp.json()["pairing_token"]
 
         # First use succeeds

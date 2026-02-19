@@ -24,6 +24,7 @@ async def authed_client(tmp_path):
         anthropic_api_key="sk-test",
         db=str(tmp_path / "test.db"),
         config=str(config_file),
+        admin_token="test-admin",
     )
     app = create_app(settings)
 
@@ -38,7 +39,7 @@ async def authed_client(tmp_path):
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         # Pair to get auth
-        pair = await c.get("/pair")
+        pair = await c.get("/pair?admin_token=test-admin")
         token = pair.json()["pairing_token"]
         confirm = await c.post("/pair/confirm", json={
             "pairing_token": token, "device_name": "test",

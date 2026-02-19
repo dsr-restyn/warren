@@ -1,6 +1,8 @@
 services:
   warren:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     ports:
       - "4030:4030"
     volumes:

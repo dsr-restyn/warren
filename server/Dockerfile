@@ -18,9 +18,10 @@ RUN mkdir -p /home/appuser/.ssh && cp /root/.ssh/known_hosts /home/appuser/.ssh/
 
 WORKDIR /app
 
-COPY pyproject.toml .
-COPY src/ src/
-COPY entrypoint.sh .
+COPY server/pyproject.toml .
+COPY server/src/ src/
+COPY server/entrypoint.sh .
+COPY creation/ creation/
 
 RUN pip install --no-cache-dir .
 
