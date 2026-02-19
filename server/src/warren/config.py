@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings
 
 class RepoConfig(BaseModel):
     path: str
+    git_url: str = ""
 
 
 class WarrenConfig(BaseModel):

@@ -15,6 +15,7 @@ WORKDIR /app
 
 COPY pyproject.toml .
 COPY src/ src/
+COPY entrypoint.sh .
 
 RUN pip install --no-cache-dir .
 
@@ -22,4 +23,4 @@ USER appuser
 
 EXPOSE 4030
 
-CMD ["python", "-m", "warren"]
+ENTRYPOINT ["./entrypoint.sh"]

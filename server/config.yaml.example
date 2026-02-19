@@ -1,6 +1,7 @@
 repos:
   my-project:
     path: /home/user/projects/my-project
+    git_url: git@github.com:user/my-project.git
 
 max_concurrent_sessions: 4
 idle_timeout_minutes: 10

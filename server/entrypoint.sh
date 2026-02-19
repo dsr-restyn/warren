@@ -1,0 +1,26 @@
+#!/bin/bash
+set -e
+
+CONFIG="${WARREN_CONFIG:-config.yaml}"
+
+if [ -f "$CONFIG" ]; then
+    # Parse repos from config.yaml — clone missing, pull existing
+    python3 -c "
+import yaml, subprocess, os
+with open('$CONFIG') as f:
+    cfg = yaml.safe_load(f) or {}
+for name, repo in cfg.get('repos', {}).items():
+    path = repo['path']
+    git_url = repo.get('git_url', '')
+    if not os.path.isdir(path) and git_url:
+        print(f'Cloning {name} -> {path}')
+        subprocess.run(['git', 'clone', git_url, path], check=True)
+    elif os.path.isdir(os.path.join(path, '.git')):
+        print(f'Pulling {name}')
+        subprocess.run(['git', '-C', path, 'pull', '--ff-only'], check=False)
+    else:
+        print(f'Skipping {name} (exists={os.path.isdir(path)}, git_url={bool(git_url)})')
+"
+fi
+
+exec python -m warren "$@"
