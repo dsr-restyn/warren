@@ -166,6 +166,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config = request.app.state.config
         return {name: {"path": repo.path} for name, repo in config.repos.items()}
 
+    # -- Commands --
+
+    @app.get("/commands")
+    async def list_commands(request: Request, _token: str = Depends(require_auth)):
+        config = request.app.state.config
+        return {
+            "actions": [
+                {"label": a.label, "prompt": a.prompt}
+                for a in config.commands.actions
+            ],
+            "templates": [
+                {"label": t.label, "prompt": t.prompt}
+                for t in config.commands.templates
+            ],
+        }
+
     # -- Sessions --
 
     @app.get("/sessions")

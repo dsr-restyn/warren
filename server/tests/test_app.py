@@ -17,6 +17,14 @@ async def client(tmp_path):
     config_file.write_text(yaml.dump({
         "repos": {"test-repo": {"path": str(tmp_path)}},
         "max_concurrent_sessions": 2,
+        "commands": {
+            "actions": [
+                {"label": "RUN TESTS", "prompt": "run the test suite"},
+            ],
+            "templates": [
+                {"label": "FIX BUG", "prompt": "fix the bug in {description}"},
+            ],
+        },
     }))
 
     settings = Settings(
@@ -128,3 +136,28 @@ class TestSessions:
             headers=headers,
         )
         assert resp.status_code == 404
+
+
+class TestCommands:
+    async def _auth_header(self, client) -> dict:
+        pair = await client.get("/pair?admin_token=test-admin")
+        token = pair.json()["pairing_token"]
+        confirm = await client.post("/pair/confirm", json={
+            "pairing_token": token, "device_name": "test"
+        })
+        device_token = confirm.json()["device_token"]
+        return {"Authorization": f"Bearer {device_token}"}
+
+    async def test_commands_requires_auth(self, client):
+        resp = await client.get("/commands")
+        assert resp.status_code == 401
+
+    async def test_commands_returns_actions_and_templates(self, client):
+        headers = await self._auth_header(client)
+        resp = await client.get("/commands", headers=headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["actions"]) == 1
+        assert data["actions"][0]["label"] == "RUN TESTS"
+        assert len(data["templates"]) == 1
+        assert data["templates"][0]["label"] == "FIX BUG"
