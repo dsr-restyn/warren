@@ -1,6 +1,10 @@
 /**
  * Warren API client.
  * Communicates with the Warren server via fetch() and SSE.
+ *
+ * Auth: device token is embedded in the creation URL (?token=...).
+ * The R1 WebView clears localStorage between launches, so we
+ * read the token from the URL every time — no pairing exchange.
  */
 const Warren = (() => {
   let _serverUrl = "";
@@ -30,70 +34,16 @@ const Warren = (() => {
     return resp.json();
   }
 
-  /** Exchange pairing token for device token. */
-  async function pair(serverUrl, pairingToken) {
-    const resp = await fetch(`${serverUrl}/pair/confirm`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        pairing_token: pairingToken,
-        device_name: "Rabbit R1",
-      }),
-    });
-    if (!resp.ok) throw new Error("Pairing failed");
-    const data = await resp.json();
-    init(serverUrl, data.device_token);
-
-    // Persist credentials
-    if (typeof creationStorage !== "undefined" && creationStorage.secure) {
-      creationStorage.secure.setItem("warren_server", serverUrl);
-      creationStorage.secure.setItem("warren_token", data.device_token);
-    } else {
-      localStorage.setItem("warren_server", serverUrl);
-      localStorage.setItem("warren_token", data.device_token);
-    }
-
-    return data;
-  }
-
-  /** Load saved credentials. Returns true if found. */
-  function loadCredentials() {
-    let server, token;
-    if (typeof creationStorage !== "undefined" && creationStorage.secure) {
-      server = creationStorage.secure.getItem("warren_server");
-      token = creationStorage.secure.getItem("warren_token");
-    } else {
-      server = localStorage.getItem("warren_server");
-      token = localStorage.getItem("warren_token");
-    }
-    if (server && token) {
-      init(server, token);
-      return true;
-    }
-    return false;
-  }
-
-  /** Auto-pair from URL query param or hash fragment (set during install QR). */
-  async function autoPair() {
-    // Try query param first (?pair=TOKEN), then hash (#pair=TOKEN)
-    let pairToken = new URLSearchParams(window.location.search).get("pair");
-    if (!pairToken) {
-      const hash = window.location.hash.substring(1);
-      if (hash) pairToken = new URLSearchParams(hash).get("pair");
-    }
-    if (!pairToken) return { ok: false, reason: "no token in URL" };
+  /**
+   * Initialize from URL token (?token=DEVICE_TOKEN).
+   * Returns { ok, reason } for debugging on screen.
+   */
+  function initFromUrl() {
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) return { ok: false, reason: "no ?token= in URL" };
     const server = window.location.origin;
-    try {
-      await pair(server, pairToken);
-      // Clear token from URL so it isn't reused
-      window.location.hash = "";
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, "", window.location.pathname);
-      }
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, reason: String(err) };
-    }
+    init(server, token);
+    return { ok: true };
   }
 
   async function fetchRepos() {
@@ -127,10 +77,6 @@ const Warren = (() => {
     const url = `${_serverUrl}/sessions/${sessionId}/stream`;
     const es = new EventSource(url);
 
-    // Custom headers not supported by EventSource natively.
-    // For auth, the server should also accept token as query param.
-    // Fallback: use fetch-based SSE if needed.
-
     es.addEventListener("text", (e) => onEvent(JSON.parse(e.data)));
     es.addEventListener("tool", (e) => onEvent(JSON.parse(e.data)));
     es.addEventListener("status", (e) => onEvent(JSON.parse(e.data)));
@@ -147,8 +93,7 @@ const Warren = (() => {
 
   return {
     init,
-    pair,
-    loadCredentials,
+    initFromUrl,
     fetchRepos,
     listSessions,
     createSession,
@@ -156,7 +101,6 @@ const Warren = (() => {
     deleteSession,
     streamSession,
     get serverUrl() { return _serverUrl; },
-    autoPair,
     get connected() { return !!_token; },
   };
 })();

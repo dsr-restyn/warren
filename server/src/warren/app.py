@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import secrets
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -127,8 +128,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/install/qr", dependencies=[Depends(require_admin)])
     async def install_qr(request: Request, db: Database = Depends(get_db)):
         server_url = str(request.base_url).rstrip("/")
-        pairing_token = await generate_pairing_token(db, expires_seconds=1800)
-        png = generate_creation_qr_png(server_url, pairing_token)
+        # Create a permanent device token — no pairing exchange needed.
+        # R1 WebView clears localStorage between launches, so the token
+        # lives in the URL and works every time.
+        device_token = secrets.token_hex(32)
+        await db.store_device_token(device_token, "Rabbit R1")
+        png = generate_creation_qr_png(server_url, device_token)
         return Response(content=png, media_type="image/png")
 
     @app.post("/pair/confirm")
@@ -167,34 +172,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runner: ClaudeRunner = request.app.state.runner
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
-        # Run claude and collect events to find session_id
-        run_id = uuid.uuid4().hex
-        session_id = None
-        events = []
-
-        async for event in runner.run(
-            message=body.message,
-            repo_path=repo_path,
-            session_id=None,
-            run_id=run_id,
-        ):
-            events.append(event)
-            if event.get("type") == "result" and event.get("session_id"):
-                session_id = event["session_id"]
-
-        # Use the session_id from claude, or generate one
-        if not session_id:
-            session_id = uuid.uuid4().hex
-
+        session_id = uuid.uuid4().hex
         name = body.name or f"{body.repo} session"
         await db.create_session(session_id, name, body.repo)
 
-        # Create event queue and push collected events
+        # Create event queue and run Claude in background (non-blocking)
         queue: asyncio.Queue = asyncio.Queue()
         queues[session_id] = queue
-        for event in events:
-            await queue.put(event)
 
+        async def _run():
+            async for event in runner.run(
+                message=body.message,
+                repo_path=repo_path,
+                session_id=session_id,
+            ):
+                await queue.put(event)
+
+        asyncio.create_task(_run())
         return {"session_id": session_id, "name": name, "repo": body.repo}
 
     @app.post("/sessions/{session_id}/msg")

@@ -273,12 +273,8 @@
 
   // -- Init --
 
-  async function initialize() {
-    if (Warren.loadCredentials()) {
-      showView("sessions");
-      return;
-    }
-    const result = await Warren.autoPair();
+  function initialize() {
+    const result = Warren.initFromUrl();
     if (result.ok) {
       showView("sessions");
       return;
@@ -286,7 +282,7 @@
     sessionList.textContent = "";
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "Not paired: " + result.reason;
+    empty.textContent = "Not connected: " + result.reason;
     sessionList.appendChild(empty);
 
     const debug = document.createElement("div");

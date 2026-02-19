@@ -43,13 +43,14 @@ def generate_qr_png(server_url: str, pairing_token: str) -> bytes:
     return buf.getvalue()
 
 
-def generate_creation_qr_png(server_url: str, pairing_token: str) -> bytes:
-    """Generate R1 Creation install QR code (JSON with title, url, description).
+def generate_creation_qr_png(server_url: str, device_token: str) -> bytes:
+    """Generate R1 Creation install QR code.
 
-    Embeds server URL and one-time pairing token in the creation URL hash fragment
-    so the creation auto-pairs on first load.
+    Embeds a permanent device token in the creation URL query param.
+    The R1 WebView clears localStorage between launches, so the token
+    must be in the URL itself — no pairing exchange needed.
     """
-    creation_url = f"{server_url}/creation/?pair={pairing_token}"
+    creation_url = f"{server_url}/creation/?token={device_token}"
     payload = json.dumps({
         "title": "Warren",
         "url": creation_url,
