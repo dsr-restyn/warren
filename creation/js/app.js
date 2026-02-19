@@ -10,6 +10,7 @@
   let sessions = [];
   let eventSource = null;
   let sttRecorder = null;
+  const sttEnabled = new URLSearchParams(window.location.search).has("stt");
 
   // DOM refs
   const views = {
@@ -455,7 +456,7 @@
   });
 
   Hardware.bind("longPressStart", () => {
-    if (currentView !== "chat") return;
+    if (currentView !== "chat" || !sttEnabled) return;
 
     // STT spike: test if R1 WebView grants mic access
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
