@@ -9,7 +9,7 @@ CONFIG="${WARREN_CONFIG:-config.yaml}"
 
 if [ -f "$CONFIG" ]; then
     # Parse repos from config.yaml — clone missing, pull existing
-    python3 -c "
+    uv run python3 -c "
 import yaml, subprocess, os
 with open('$CONFIG') as f:
     cfg = yaml.safe_load(f) or {}
@@ -29,4 +29,4 @@ for name, repo in cfg.get('repos', {}).items():
 "
 fi
 
-exec python -m warren "$@"
+exec uv run python -m warren "$@"
