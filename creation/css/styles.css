@@ -1,0 +1,265 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 240px;
+  height: 282px;
+  overflow: hidden;
+  background: #1a1a1a;
+  color: #e0e0e0;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.view {
+  display: none;
+  flex-direction: column;
+  height: 282px;
+  width: 240px;
+}
+
+.view.active {
+  display: flex;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  background: #222;
+  border-bottom: 1px solid #333;
+  min-height: 28px;
+  gap: 6px;
+}
+
+.title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-back {
+  background: none;
+  border: none;
+  color: #7aa2f7;
+  font-size: 16px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+/* Status dots */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-green { background: #9ece6a; }
+.dot-yellow { background: #e0af68; }
+.dot-gray { background: #565f89; }
+.dot-red { background: #f7768e; }
+
+/* Scroll areas */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 0;
+}
+
+/* Session list items */
+.session-item {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  gap: 8px;
+  border-bottom: 1px solid #2a2a2a;
+  cursor: pointer;
+}
+
+.session-item:hover,
+.session-item.selected {
+  background: #2a2a3a;
+}
+
+.session-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.session-name {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-repo {
+  font-size: 11px;
+  color: #565f89;
+}
+
+.empty-state {
+  text-align: center;
+  color: #565f89;
+  padding: 40px 16px;
+  font-size: 12px;
+}
+
+/* Footer */
+.footer {
+  padding: 6px 8px;
+  background: #222;
+  border-top: 1px solid #333;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 8px;
+  background: #7aa2f7;
+  color: #1a1a2e;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:active {
+  background: #5d87e0;
+}
+
+/* Chat messages */
+.msg {
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.msg-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg-tool {
+  color: #7aa2f7;
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.msg-error {
+  color: #f7768e;
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.msg-result {
+  color: #9ece6a;
+  font-size: 11px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+
+.msg-status {
+  color: #565f89;
+  font-size: 11px;
+  text-align: center;
+  padding: 4px;
+}
+
+/* Input */
+.msg-input {
+  width: 100%;
+  padding: 6px 8px;
+  background: #2a2a2a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #e0e0e0;
+  font-size: 12px;
+  outline: none;
+}
+
+.msg-input:focus {
+  border-color: #7aa2f7;
+}
+
+/* PTT indicator */
+.ptt {
+  text-align: center;
+  color: #f7768e;
+  font-size: 11px;
+  padding: 4px;
+  animation: pulse 1s infinite;
+}
+
+.hidden {
+  display: none;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Form */
+.form-area {
+  flex: 1;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.form-area label {
+  display: block;
+  font-size: 11px;
+  color: #565f89;
+  margin-top: 8px;
+  margin-bottom: 2px;
+}
+
+.form-area label:first-child {
+  margin-top: 0;
+}
+
+.input {
+  width: 100%;
+  padding: 6px 8px;
+  background: #2a2a2a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #e0e0e0;
+  font-size: 12px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: #7aa2f7;
+}
+
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Spinner */
+.spinner {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #565f89;
+  border-top-color: #7aa2f7;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
