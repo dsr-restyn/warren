@@ -273,12 +273,18 @@
 
   // -- Init --
 
-  if (Warren.loadCredentials()) {
-    showView("sessions");
-  } else {
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-    empty.textContent = "Scan QR code to pair device";
-    sessionList.appendChild(empty);
+  async function initialize() {
+    if (Warren.loadCredentials()) {
+      showView("sessions");
+    } else if (await Warren.autoPairFromHash()) {
+      showView("sessions");
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Not paired. Reinstall from server.";
+      sessionList.appendChild(empty);
+    }
   }
+
+  initialize();
 })();

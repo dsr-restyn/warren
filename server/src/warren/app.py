@@ -14,7 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
-from warren.auth import confirm_pairing, generate_pairing_token, generate_qr_png
+from warren.auth import confirm_pairing, generate_creation_qr_png, generate_pairing_token, generate_qr_png
 from warren.claude_runner import ClaudeRunner
 from warren.config import Settings, load_config
 from warren.db import Database
@@ -122,6 +122,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         token = await generate_pairing_token(db)
         server_url = str(request.base_url).rstrip("/")
         png = generate_qr_png(server_url, token)
+        return Response(content=png, media_type="image/png")
+
+    @app.get("/install/qr", dependencies=[Depends(require_admin)])
+    async def install_qr(request: Request, db: Database = Depends(get_db)):
+        server_url = str(request.base_url).rstrip("/")
+        pairing_token = await generate_pairing_token(db)
+        png = generate_creation_qr_png(server_url, pairing_token)
         return Response(content=png, media_type="image/png")
 
     @app.post("/pair/confirm")

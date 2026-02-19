@@ -41,3 +41,23 @@ def generate_qr_png(server_url: str, pairing_token: str) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+
+def generate_creation_qr_png(server_url: str, pairing_token: str) -> bytes:
+    """Generate R1 Creation install QR code (JSON with title, url, description).
+
+    Embeds server URL and one-time pairing token in the creation URL hash fragment
+    so the creation auto-pairs on first load.
+    """
+    creation_url = f"{server_url}/creation/#server={server_url}&pair={pairing_token}"
+    payload = json.dumps({
+        "title": "Warren",
+        "url": creation_url,
+        "description": "Claude Code from your R1",
+        "iconUrl": "",
+        "themeColor": "#7aa2f7",
+    })
+    img = qrcode.make(payload)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()

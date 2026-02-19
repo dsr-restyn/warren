@@ -73,6 +73,24 @@ const Warren = (() => {
     return false;
   }
 
+  /** Auto-pair from URL hash fragment (set during install QR). */
+  async function autoPairFromHash() {
+    const hash = window.location.hash.substring(1);
+    if (!hash) return false;
+    const params = new URLSearchParams(hash);
+    const server = params.get("server");
+    const pairToken = params.get("pair");
+    if (!server || !pairToken) return false;
+    try {
+      await pair(server, pairToken);
+      // Clear hash so token isn't reused
+      window.location.hash = "";
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function fetchRepos() {
     return _fetch("/repos");
   }
@@ -133,6 +151,7 @@ const Warren = (() => {
     deleteSession,
     streamSession,
     get serverUrl() { return _serverUrl; },
+    autoPairFromHash,
     get connected() { return !!_token; },
   };
 })();
