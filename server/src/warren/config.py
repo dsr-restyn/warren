@@ -14,10 +14,26 @@ class RepoConfig(BaseModel):
     git_url: str = ""
 
 
+class ActionConfig(BaseModel):
+    label: str
+    prompt: str
+
+
+class TemplateConfig(BaseModel):
+    label: str
+    prompt: str
+
+
+class CommandsConfig(BaseModel):
+    actions: list[ActionConfig] = []
+    templates: list[TemplateConfig] = []
+
+
 class WarrenConfig(BaseModel):
     """Loaded from config.yaml."""
 
     repos: dict[str, RepoConfig] = {}
+    commands: CommandsConfig = CommandsConfig()
     max_concurrent_sessions: int = 4
     idle_timeout_minutes: int = 10
     suspend_timeout_hours: int = 2

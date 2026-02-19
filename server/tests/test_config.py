@@ -50,3 +50,42 @@ def test_repo_config_validates_path_exists(tmp_path):
 
     config = load_config(str(config_file))
     assert config.repos["test"].path == "/nonexistent/path"
+
+
+def test_config_with_commands(tmp_path):
+    """Commands section parsed from YAML config."""
+    from warren.config import load_config
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {"test": {"path": "/tmp"}},
+        "commands": {
+            "actions": [
+                {"label": "RUN TESTS", "prompt": "run the test suite"},
+            ],
+            "templates": [
+                {"label": "FIX BUG", "prompt": "fix the bug in {description}"},
+            ],
+        },
+    }))
+
+    config = load_config(str(config_file))
+    assert len(config.commands.actions) == 1
+    assert config.commands.actions[0].label == "RUN TESTS"
+    assert config.commands.actions[0].prompt == "run the test suite"
+    assert len(config.commands.templates) == 1
+    assert "{description}" in config.commands.templates[0].prompt
+
+
+def test_config_without_commands(tmp_path):
+    """Commands section is optional — defaults to empty."""
+    from warren.config import load_config
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {"test": {"path": "/tmp"}},
+    }))
+
+    config = load_config(str(config_file))
+    assert config.commands.actions == []
+    assert config.commands.templates == []
