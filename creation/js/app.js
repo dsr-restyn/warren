@@ -211,6 +211,7 @@
       case "result":
         if (event.summary) appendMsg("msg-result", event.summary);
         updateChatStatus("waiting");
+        Notify.fire();
         break;
       case "status":
         updateChatStatus(event.state);
@@ -244,6 +245,7 @@
   async function sendMsg() {
     const text = msgInput.value.trim();
     if (!text || !currentSessionId) return;
+    Notify.markActivity();
     msgInput.value = "";
     appendMsg("msg-text", "> " + text);
     try {
@@ -337,6 +339,7 @@
   document.getElementById("btn-back-new").addEventListener("click", () => showView("sessions"));
   document.getElementById("btn-start").addEventListener("click", startSession);
   msgInput.addEventListener("keydown", (e) => {
+    Notify.markActivity();
     if (e.key === "Enter") sendMsg();
   });
 
