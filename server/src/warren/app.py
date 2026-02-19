@@ -16,6 +16,7 @@ from warren.auth import confirm_pairing, generate_pairing_token, generate_qr_png
 from warren.claude_runner import ClaudeRunner
 from warren.config import Settings, load_config
 from warren.db import Database
+from warren.lifecycle import lifecycle_loop
 
 logger = logging.getLogger(__name__)
 security = HTTPBearer(auto_error=False)
@@ -61,7 +62,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # session_id -> asyncio.Queue for SSE events
         app.state.event_queues: dict[str, asyncio.Queue] = {}
 
+        # Start lifecycle sweep background task
+        lifecycle_task = asyncio.create_task(lifecycle_loop(
+            db,
+            idle_minutes=config.idle_timeout_minutes,
+            suspend_hours=config.suspend_timeout_hours,
+            cleanup_days=config.cleanup_days,
+        ))
+
         yield
+
+        lifecycle_task.cancel()
 
         await db.close()
 
