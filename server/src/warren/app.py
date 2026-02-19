@@ -22,7 +22,7 @@ from warren.auth import (
     generate_qr_png,
 )
 from warren.claude_runner import ClaudeRunner
-from warren.config import Settings, load_config
+from warren.config import CommandsConfig, Settings, load_config, save_commands
 from warren.db import Database
 from warren.lifecycle import lifecycle_loop
 
@@ -179,6 +179,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "templates": [
                 {"label": t.label, "prompt": t.prompt}
                 for t in config.commands.templates
+            ],
+        }
+
+    @app.put("/config/commands", dependencies=[Depends(require_admin)])
+    async def update_commands(body: CommandsConfig, request: Request):
+        config_path = request.app.state.settings.config
+        save_commands(config_path, body)
+        request.app.state.config.commands = body
+        return {
+            "actions": [
+                {"label": a.label, "prompt": a.prompt} for a in body.actions
+            ],
+            "templates": [
+                {"label": t.label, "prompt": t.prompt} for t in body.templates
             ],
         }
 

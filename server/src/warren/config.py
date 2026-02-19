@@ -54,6 +54,16 @@ class Settings(BaseSettings):
     admin_token: str = ""
 
 
+def save_commands(path: str, commands: CommandsConfig) -> None:
+    """Update the commands section in the YAML config file, preserving other fields."""
+    p = Path(path)
+    with open(p) as f:
+        data = yaml.safe_load(f) or {}
+    data["commands"] = commands.model_dump()
+    with open(p, "w") as f:
+        yaml.dump(data, f, default_flow_style=False)
+
+
 def load_config(path: str) -> WarrenConfig:
     """Load repo configuration from YAML file."""
     p = Path(path)

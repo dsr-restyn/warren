@@ -77,6 +77,39 @@ def test_config_with_commands(tmp_path):
     assert "{description}" in config.commands.templates[0].prompt
 
 
+def test_save_commands_writes_yaml_and_preserves_other_data(tmp_path):
+    """save_commands() updates commands in YAML and preserves other fields."""
+    from warren.config import CommandsConfig, save_commands
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {"test": {"path": "/tmp"}},
+        "max_concurrent_sessions": 8,
+        "commands": {
+            "actions": [{"label": "OLD", "prompt": "old action"}],
+            "templates": [],
+        },
+    }))
+
+    new_commands = CommandsConfig(
+        actions=[{"label": "NEW ACTION", "prompt": "do something new"}],
+        templates=[{"label": "NEW TPL", "prompt": "template {x}"}],
+    )
+    save_commands(str(config_file), new_commands)
+
+    with open(config_file) as f:
+        data = yaml.safe_load(f)
+
+    # Commands updated
+    assert len(data["commands"]["actions"]) == 1
+    assert data["commands"]["actions"][0]["label"] == "NEW ACTION"
+    assert len(data["commands"]["templates"]) == 1
+    assert data["commands"]["templates"][0]["label"] == "NEW TPL"
+    # Other fields preserved
+    assert data["repos"]["test"]["path"] == "/tmp"
+    assert data["max_concurrent_sessions"] == 8
+
+
 def test_config_without_commands(tmp_path):
     """Commands section is optional — defaults to empty."""
     from warren.config import load_config

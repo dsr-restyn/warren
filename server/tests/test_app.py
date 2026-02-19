@@ -164,6 +164,59 @@ class TestCommands:
         assert data["templates"][0]["label"] == "FIX BUG"
 
 
+class TestUpdateCommands:
+    async def _auth_header(self, client) -> dict:
+        pair = await client.get("/pair?admin_token=test-admin")
+        token = pair.json()["pairing_token"]
+        confirm = await client.post("/pair/confirm", json={
+            "pairing_token": token, "device_name": "test"
+        })
+        device_token = confirm.json()["device_token"]
+        return {"Authorization": f"Bearer {device_token}"}
+
+    async def test_update_commands_requires_admin(self, client):
+        resp = await client.put("/config/commands", json={
+            "actions": [], "templates": [],
+        })
+        assert resp.status_code == 403
+
+    async def test_update_commands_returns_new_values(self, client):
+        resp = await client.put(
+            "/config/commands?admin_token=test-admin",
+            json={
+                "actions": [{"label": "DEPLOY", "prompt": "deploy to prod"}],
+                "templates": [{"label": "REVIEW", "prompt": "review {pr}"}],
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["actions"]) == 1
+        assert data["actions"][0]["label"] == "DEPLOY"
+        assert len(data["templates"]) == 1
+        assert data["templates"][0]["label"] == "REVIEW"
+
+    async def test_update_commands_round_trip(self, client):
+        """PUT then GET reflects updated commands."""
+        headers = await self._auth_header(client)
+
+        # Update via admin endpoint
+        await client.put(
+            "/config/commands?admin_token=test-admin",
+            json={
+                "actions": [{"label": "LINT", "prompt": "run linter"}],
+                "templates": [],
+            },
+        )
+
+        # Read back via authed GET
+        resp = await client.get("/commands", headers=headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["actions"]) == 1
+        assert data["actions"][0]["label"] == "LINT"
+        assert data["templates"] == []
+
+
 class TestHistory:
     async def _auth_header(self, client) -> dict:
         pair = await client.get("/pair?admin_token=test-admin")
