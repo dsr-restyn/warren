@@ -16,4 +16,5 @@ services:
       - WARREN_CONFIG=/data/config.yaml
       - WARREN_DB=/data/warren.db
       - WARREN_CLAUDE_BIN=/root/.local/bin/claude
+      - WARREN_ADMIN_TOKEN=${WARREN_ADMIN_TOKEN}
     restart: unless-stopped
