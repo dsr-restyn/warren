@@ -1,0 +1,46 @@
+"""Configuration from environment variables and YAML."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel
+from pydantic_settings import BaseSettings
+
+
+class RepoConfig(BaseModel):
+    path: str
+
+
+class WarrenConfig(BaseModel):
+    """Loaded from config.yaml."""
+
+    repos: dict[str, RepoConfig] = {}
+    max_concurrent_sessions: int = 4
+    idle_timeout_minutes: int = 10
+    suspend_timeout_hours: int = 2
+    cleanup_days: int = 7
+
+
+class Settings(BaseSettings):
+    """Loaded from environment variables."""
+
+    model_config = {"env_prefix": "WARREN_"}
+
+    host: str = "0.0.0.0"
+    port: int = 4030
+    claude_bin: str = "claude"
+    db_path: str = "warren.db"
+    config_path: str = "config.yaml"
+    anthropic_api_key: str = ""
+
+
+def load_config(path: str) -> WarrenConfig:
+    """Load repo configuration from YAML file."""
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"Config file not found: {path}")
+    with open(p) as f:
+        data = yaml.safe_load(f) or {}
+    return WarrenConfig(**data)

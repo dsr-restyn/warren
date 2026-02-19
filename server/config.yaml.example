@@ -1,0 +1,8 @@
+repos:
+  my-project:
+    path: /home/user/projects/my-project
+
+max_concurrent_sessions: 4
+idle_timeout_minutes: 10
+suspend_timeout_hours: 2
+cleanup_days: 7
