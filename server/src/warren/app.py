@@ -201,9 +201,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 async for event in runner.run(
                     message=body.message,
                     repo_path=repo_path,
-                    session_id=session_id,
                 ):
                     await queue.put(event)
+                    if (
+                        event.get("type") == "result"
+                        and event.get("session_id")
+                    ):
+                        await db.update_claude_session_id(
+                            session_id, event["session_id"]
+                        )
             except FileNotFoundError as e:
                 await queue.put({
                     "type": "error",
@@ -247,14 +253,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await db.update_status(session_id, "active")
 
         # Run in background task so we can return immediately
+        claude_sid = session.get("claude_session_id")
+
         async def _run():
             try:
                 async for event in runner.run(
                     message=body.message,
                     repo_path=repo_path,
-                    session_id=session_id,
+                    resume_session_id=claude_sid,
                 ):
                     await queue.put(event)
+                    if (
+                        event.get("type") == "result"
+                        and event.get("session_id")
+                    ):
+                        await db.update_claude_session_id(
+                            session_id, event["session_id"]
+                        )
             except Exception as e:
                 logger.exception("Claude runner failed")
                 await queue.put({"type": "error", "message": str(e)})

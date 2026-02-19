@@ -11,13 +11,14 @@ class TestBuildCommand:
         cmd = runner._build_command(
             message="hello",
             repo_path="/home/user/agora",
-            session_id=None,
+            resume_session_id=None,
         )
         assert "claude" in cmd
         assert "-p" in cmd
         assert "hello" in cmd
         assert "--output-format" in cmd
         assert "stream-json" in cmd
+        assert "--resume" not in cmd
 
     async def test_resume_session(self):
         from warren.claude_runner import ClaudeRunner
@@ -26,7 +27,7 @@ class TestBuildCommand:
         cmd = runner._build_command(
             message="continue",
             repo_path="/home/user/agora",
-            session_id="abc123",
+            resume_session_id="abc123",
         )
         assert "--resume" in cmd
         assert "abc123" in cmd

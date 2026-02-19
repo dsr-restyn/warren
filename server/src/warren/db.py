@@ -22,7 +22,8 @@ class Database:
                 repo TEXT NOT NULL,
                 status TEXT DEFAULT 'active',
                 created_at TEXT NOT NULL,
-                last_active TEXT NOT NULL
+                last_active TEXT NOT NULL,
+                claude_session_id TEXT
             );
             CREATE TABLE IF NOT EXISTS device_tokens (
                 token TEXT PRIMARY KEY,
@@ -35,6 +36,14 @@ class Database:
                 consumed INTEGER DEFAULT 0
             );
         """)
+        # Migrate existing DBs: add claude_session_id if missing
+        try:
+            await self._db.execute(
+                "ALTER TABLE sessions ADD COLUMN claude_session_id TEXT"
+            )
+            await self._db.commit()
+        except Exception:
+            pass  # Column already exists
 
     async def close(self) -> None:
         if self._db:
@@ -83,6 +92,15 @@ class Database:
     async def touch(self, session_id: str) -> None:
         await self._db.execute(
             "UPDATE sessions SET last_active = ? WHERE id = ?", (self._now(), session_id)
+        )
+        await self._db.commit()
+
+    async def update_claude_session_id(
+        self, session_id: str, claude_session_id: str
+    ) -> None:
+        await self._db.execute(
+            "UPDATE sessions SET claude_session_id = ? WHERE id = ?",
+            (claude_session_id, session_id),
         )
         await self._db.commit()
 
