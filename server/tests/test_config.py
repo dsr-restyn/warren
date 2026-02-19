@@ -122,3 +122,29 @@ def test_config_without_commands(tmp_path):
     config = load_config(str(config_file))
     assert config.commands.actions == []
     assert config.commands.templates == []
+
+
+def test_repo_config_with_model_and_prompt(tmp_path):
+    """Repo config accepts optional model and append_system_prompt fields."""
+    from warren.config import load_config
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {
+            "my-project": {
+                "path": "/home/user/project",
+                "model": "opus",
+                "append_system_prompt": "This is a Python web app.",
+            },
+            "simple-repo": {
+                "path": "/tmp/simple",
+            },
+        },
+    }))
+
+    config = load_config(str(config_file))
+    assert config.repos["my-project"].model == "opus"
+    assert config.repos["my-project"].append_system_prompt == "This is a Python web app."
+    # Defaults to empty when not specified
+    assert config.repos["simple-repo"].model == ""
+    assert config.repos["simple-repo"].append_system_prompt == ""

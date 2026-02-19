@@ -12,6 +12,8 @@ from pydantic_settings import BaseSettings
 class RepoConfig(BaseModel):
     path: str
     git_url: str = ""
+    model: str = ""
+    append_system_prompt: str = ""
 
 
 class ActionConfig(BaseModel):
