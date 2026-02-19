@@ -45,7 +45,7 @@ async def client(tmp_path):
 
 async def _pair(client) -> dict:
     """Helper: complete pairing flow and return auth headers."""
-    pair_resp = await client.get("/pair?admin_token=test-admin")
+    pair_resp = await client.get("/pair", headers={"X-Admin-Token": "test-admin"})
     assert pair_resp.status_code == 200
     token = pair_resp.json()["pairing_token"]
 
@@ -152,7 +152,7 @@ class TestAuthGuard:
 
 class TestPairingEdgeCases:
     async def test_double_consume_fails(self, client):
-        pair_resp = await client.get("/pair?admin_token=test-admin")
+        pair_resp = await client.get("/pair", headers={"X-Admin-Token": "test-admin"})
         token = pair_resp.json()["pairing_token"]
 
         # First use succeeds
