@@ -311,8 +311,10 @@
   let paletteItems = [];
   let paletteIndex = 0;
   let paletteOpen = false;
+  let paletteFromSessions = false;
 
-  async function openPalette() {
+  async function openPalette(fromSessions) {
+    paletteFromSessions = !!fromSessions;
     paletteList.textContent = "";
     paletteItems = [];
     paletteIndex = 0;
@@ -407,6 +409,11 @@
     if (!item) return;
     closePalette();
 
+    if (paletteFromSessions) {
+      createSessionFromPalette(item);
+      return;
+    }
+
     if (item.type === "template") {
       // Pre-fill input with template, select placeholder for overtype
       const match = item.prompt.match(/\{[^}]+\}/);
@@ -423,6 +430,33 @@
       // Actions and recents — send immediately
       msgInput.value = item.prompt;
       sendMsg();
+    }
+  }
+
+  async function createSessionFromPalette(item) {
+    if (item.type === "template") {
+      showView("new");
+      initialMsg.value = item.prompt;
+      const match = item.prompt.match(/\{[^}]+\}/);
+      if (match) {
+        initialMsg.focus();
+        const start = item.prompt.indexOf(match[0]);
+        initialMsg.setSelectionRange(start, start + match[0].length);
+      }
+      return;
+    }
+
+    try {
+      const repos = await Warren.fetchRepos();
+      const repoName = Object.keys(repos)[0];
+      if (!repoName) {
+        appendRawMsg("msg-error", "No repos configured");
+        return;
+      }
+      const data = await Warren.createSession(repoName, item.prompt);
+      openSession({ id: data.session_id, name: data.name, repo: data.repo });
+    } catch (err) {
+      appendRawMsg("msg-error", "Failed to create session");
     }
   }
 
@@ -583,7 +617,8 @@
   });
   document.getElementById("btn-back-new").addEventListener("click", () => showView("sessions"));
   document.getElementById("btn-start").addEventListener("click", startSession);
-  document.getElementById("btn-cmd").addEventListener("click", openPalette);
+  document.getElementById("btn-cmd").addEventListener("click", () => openPalette(false));
+  document.getElementById("btn-cmd-sessions").addEventListener("click", () => openPalette(true));
   document.getElementById("btn-back-palette").addEventListener("click", closePalette);
   msgInput.addEventListener("keydown", (e) => {
     Notify.markActivity();
