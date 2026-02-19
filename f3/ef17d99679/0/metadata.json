@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.4.5",
+  "checkpoint_id": "f3ef17d99679",
+  "session_id": "db6a6315-fb4a-4015-abe0-c8febd14dc5c",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T13:05:57.656835975Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "README.md"
+  ],
+  "agent": "Claude Code",
+  "turn_id": "0718c5b2bc51",
+  "token_usage": {
+    "input_tokens": 10,
+    "cache_creation_tokens": 21731,
+    "cache_read_tokens": 118927,
+    "output_tokens": 51,
+    "api_call_count": 6
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T13:05:57.553424085Z",
+    "agent_lines": 116,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 116,
+    "agent_percentage": 100
+  },
+  "transcript_path": ".claude/projects/-home-deploy-repos-warren/db6a6315-fb4a-4015-abe0-c8febd14dc5c.jsonl"
+}
