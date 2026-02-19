@@ -12,18 +12,22 @@ const Notify = (() => {
   }
 
   /** Play a CRT-style beep via Web Audio API. */
+  let _audioCtx = null;
   function _beep() {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      if (!_audioCtx) {
+        _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const osc = _audioCtx.createOscillator();
+      const gain = _audioCtx.createGain();
       osc.type = "square";
       osc.frequency.value = 440;
       gain.gain.value = 0.15;
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(_audioCtx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + 0.15);
+      osc.stop(_audioCtx.currentTime + 0.15);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
     } catch (_) {
       // Web Audio not available — skip silently
     }

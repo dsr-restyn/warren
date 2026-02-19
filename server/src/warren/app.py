@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -186,7 +186,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/history")
     async def list_history(
-        limit: int = 20,
+        limit: int = Query(default=20, ge=1, le=100),
         db: Database = Depends(get_db),
         _token: str = Depends(require_auth),
     ):

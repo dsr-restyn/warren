@@ -9,6 +9,7 @@
   let selectedIndex = 0;
   let sessions = [];
   let eventSource = null;
+  let sttRecorder = null;
 
   // DOM refs
   const views = {
@@ -320,6 +321,7 @@
       paletteOverlay.classList.add("active");
     } catch (err) {
       paletteOpen = false;
+      appendMsg("msg-error", "Commands unavailable");
     }
   }
 
@@ -345,11 +347,13 @@
     closePalette();
 
     if (item.type === "template") {
-      // Pre-fill input with template, focus at first placeholder
+      // Pre-fill input with template, select placeholder for overtype
       const match = item.prompt.match(/\{[^}]+\}/);
       if (match) {
-        msgInput.value = item.prompt.replace(match[0], "");
+        msgInput.value = item.prompt;
         msgInput.focus();
+        const start = item.prompt.indexOf(match[0]);
+        msgInput.setSelectionRange(start, start + match[0].length);
       } else {
         msgInput.value = item.prompt;
         sendMsg();
@@ -476,7 +480,7 @@
         pttIndicator.classList.remove("hidden");
 
         // Store recorder reference for longPressEnd
-        window._sttRecorder = recorder;
+        sttRecorder = recorder;
       })
       .catch((err) => {
         appendMsg("msg-error", "MIC DENIED: " + err.message);
@@ -484,9 +488,9 @@
   });
 
   Hardware.bind("longPressEnd", () => {
-    if (window._sttRecorder && window._sttRecorder.state === "recording") {
-      window._sttRecorder.stop();
-      window._sttRecorder = null;
+    if (sttRecorder && sttRecorder.state === "recording") {
+      sttRecorder.stop();
+      sttRecorder = null;
       pttIndicator.classList.add("hidden");
     }
   });
@@ -495,6 +499,11 @@
 
   document.getElementById("btn-new-session").addEventListener("click", () => showView("new"));
   document.getElementById("btn-back").addEventListener("click", () => {
+    if (sttRecorder && sttRecorder.state === "recording") {
+      sttRecorder.stop();
+      sttRecorder = null;
+      pttIndicator.classList.add("hidden");
+    }
     if (eventSource) eventSource.close();
     showView("sessions");
   });
