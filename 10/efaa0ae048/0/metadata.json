@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "10efaa0ae048",
+  "session_id": "0842fba0-b51c-45e6-96c2-3f9d0ab5702a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T01:58:06.297968786Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "server/Dockerfile",
+    "server/config.yaml.example",
+    "server/entrypoint.sh",
+    "server/src/warren/config.py"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "a1c5c276-14ad-4d6f-9a25-bad1b6d77bef",
+  "checkpoint_transcript_start": 3040,
+  "transcript_lines_at_start": 3040,
+  "token_usage": {
+    "input_tokens": 68,
+    "cache_creation_tokens": 14109,
+    "cache_read_tokens": 3021746,
+    "output_tokens": 4142,
+    "api_call_count": 38
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T01:58:05.50273754Z",
+    "agent_lines": 30,
+    "human_added": 176,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 206,
+    "agent_percentage": 14.563106796116504
+  }
+}
