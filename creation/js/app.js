@@ -242,6 +242,125 @@
     chatStatus.className = "dot " + (map[state] || "dot-gray");
   }
 
+  // -- Command Palette --
+
+  const paletteOverlay = document.getElementById("view-palette");
+  const paletteList = document.getElementById("palette-list");
+  let paletteItems = [];
+  let paletteIndex = 0;
+  let paletteOpen = false;
+
+  async function openPalette() {
+    paletteList.textContent = "";
+    paletteItems = [];
+    paletteIndex = 0;
+    paletteOpen = true;
+
+    try {
+      const [cmds, history] = await Promise.all([
+        Warren.fetchCommands(),
+        Warren.fetchHistory(),
+      ]);
+
+      // Actions
+      if (cmds.actions.length > 0) {
+        const header = document.createElement("div");
+        header.className = "palette-section";
+        header.textContent = "ACTIONS";
+        paletteList.appendChild(header);
+
+        cmds.actions.forEach((a) => {
+          paletteItems.push({ type: "action", label: a.label, prompt: a.prompt });
+          const el = document.createElement("div");
+          el.className = "palette-item";
+          el.textContent = a.label;
+          el.addEventListener("click", () => selectPaletteItem(paletteItems.length - 1));
+          paletteList.appendChild(el);
+        });
+      }
+
+      // Templates
+      if (cmds.templates.length > 0) {
+        const header = document.createElement("div");
+        header.className = "palette-section";
+        header.textContent = "TEMPLATES";
+        paletteList.appendChild(header);
+
+        cmds.templates.forEach((t) => {
+          paletteItems.push({ type: "template", label: t.label, prompt: t.prompt });
+          const el = document.createElement("div");
+          el.className = "palette-item";
+          el.textContent = t.label;
+          el.addEventListener("click", () => selectPaletteItem(paletteItems.length - 1));
+          paletteList.appendChild(el);
+        });
+      }
+
+      // Recents
+      if (history.length > 0) {
+        const header = document.createElement("div");
+        header.className = "palette-section";
+        header.textContent = "RECENT";
+        paletteList.appendChild(header);
+
+        history.forEach((m) => {
+          const truncated = m.content.length > 30
+            ? m.content.substring(0, 30) + "..."
+            : m.content;
+          paletteItems.push({ type: "recent", label: truncated, prompt: m.content });
+          const el = document.createElement("div");
+          el.className = "palette-item";
+          el.textContent = truncated;
+          el.addEventListener("click", () => selectPaletteItem(paletteItems.length - 1));
+          paletteList.appendChild(el);
+        });
+      }
+
+      renderPaletteSelection();
+      paletteOverlay.classList.add("active");
+    } catch (err) {
+      paletteOpen = false;
+    }
+  }
+
+  function closePalette() {
+    paletteOverlay.classList.remove("active");
+    paletteOpen = false;
+  }
+
+  function renderPaletteSelection() {
+    const items = paletteList.querySelectorAll(".palette-item");
+    items.forEach((el, i) => {
+      el.classList.toggle("selected", i === paletteIndex);
+    });
+    // Scroll selected into view
+    if (items[paletteIndex]) {
+      items[paletteIndex].scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function selectPaletteItem(index) {
+    const item = paletteItems[index];
+    if (!item) return;
+    closePalette();
+
+    if (item.type === "template") {
+      // Pre-fill input with template, focus at first placeholder
+      const match = item.prompt.match(/\{[^}]+\}/);
+      if (match) {
+        msgInput.value = item.prompt.replace(match[0], "");
+        msgInput.focus();
+      } else {
+        msgInput.value = item.prompt;
+        sendMsg();
+      }
+    } else {
+      // Actions and recents — send immediately
+      msgInput.value = item.prompt;
+      sendMsg();
+    }
+  }
+
   async function sendMsg() {
     const text = msgInput.value.trim();
     if (!text || !currentSessionId) return;
@@ -298,7 +417,10 @@
   // -- Hardware Bindings --
 
   Hardware.bind("scrollUp", () => {
-    if (currentView === "sessions") {
+    if (paletteOpen) {
+      paletteIndex = Math.max(0, paletteIndex - 1);
+      renderPaletteSelection();
+    } else if (currentView === "sessions") {
       selectedIndex = Math.max(0, selectedIndex - 1);
       renderSessionList();
     } else if (currentView === "chat") {
@@ -307,7 +429,10 @@
   });
 
   Hardware.bind("scrollDown", () => {
-    if (currentView === "sessions") {
+    if (paletteOpen) {
+      paletteIndex = Math.min(paletteItems.length - 1, paletteIndex + 1);
+      renderPaletteSelection();
+    } else if (currentView === "sessions") {
       selectedIndex = Math.min(sessions.length - 1, selectedIndex + 1);
       renderSessionList();
     } else if (currentView === "chat") {
@@ -316,7 +441,9 @@
   });
 
   Hardware.bind("sideClick", () => {
-    if (currentView === "sessions" && sessions[selectedIndex]) {
+    if (paletteOpen) {
+      selectPaletteItem(paletteIndex);
+    } else if (currentView === "sessions" && sessions[selectedIndex]) {
       openSession(sessions[selectedIndex]);
     } else if (currentView === "chat") {
       sendMsg();
@@ -338,6 +465,8 @@
   });
   document.getElementById("btn-back-new").addEventListener("click", () => showView("sessions"));
   document.getElementById("btn-start").addEventListener("click", startSession);
+  document.getElementById("btn-cmd").addEventListener("click", openPalette);
+  document.getElementById("btn-back-palette").addEventListener("click", closePalette);
   msgInput.addEventListener("keydown", (e) => {
     Notify.markActivity();
     if (e.key === "Enter") sendMsg();

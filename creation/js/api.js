@@ -72,6 +72,14 @@ const Warren = (() => {
     return _fetch(`/sessions/${sessionId}`, { method: "DELETE" });
   }
 
+  async function fetchCommands() {
+    return _fetch("/commands");
+  }
+
+  async function fetchHistory() {
+    return _fetch("/history?limit=10");
+  }
+
   /** Connect to SSE stream for a session. Returns EventSource. */
   function streamSession(sessionId, onEvent) {
     const url = `${_serverUrl}/sessions/${sessionId}/stream?token=${_token}`;
@@ -113,6 +121,8 @@ const Warren = (() => {
     sendMessage,
     deleteSession,
     streamSession,
+    fetchCommands,
+    fetchHistory,
     get serverUrl() { return _serverUrl; },
     get connected() { return !!_token; },
   };

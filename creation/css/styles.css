@@ -443,3 +443,72 @@ select.input {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
+
+/* Command palette overlay */
+.palette-overlay {
+  display: none;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 282px;
+  background: #0a0a0a;
+  z-index: 8000;
+}
+
+.palette-overlay.active {
+  display: flex;
+}
+
+.palette-section {
+  padding: 4px 8px 0;
+  font-size: 10px;
+  color: #0a6e0a;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.palette-item {
+  padding: 5px 8px 5px 16px;
+  font-size: 11px;
+  cursor: pointer;
+  border-bottom: 1px solid #0a3a0a;
+}
+
+.palette-item:hover,
+.palette-item.selected {
+  background: #0a1a0a;
+}
+
+.palette-item.selected::before {
+  content: "> ";
+  color: #33ff33;
+  text-shadow: 0 0 8px rgba(51, 255, 51, 0.6);
+}
+
+/* Chat input row with CMD button */
+.chat-input-row {
+  display: flex;
+  gap: 4px;
+}
+
+.chat-input-row .msg-input {
+  flex: 1;
+}
+
+.btn-cmd {
+  background: transparent;
+  border: 1px solid #0a6e0a;
+  color: #0a6e0a;
+  font-family: "Courier New", "Lucida Console", monospace;
+  font-size: 9px;
+  padding: 2px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-cmd:active {
+  border-color: #33ff33;
+  color: #33ff33;
+}
