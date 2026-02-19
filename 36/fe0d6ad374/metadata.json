@@ -3,8 +3,13 @@
   "checkpoint_id": "36fe0d6ad374",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 3,
+  "checkpoints_count": 2,
   "files_touched": [
+    ".dockerignore",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "CONTRIBUTING.md",
+    "README.md",
     "creation/css/styles.css",
     "creation/index.html",
     "creation/js/api.js",
@@ -13,13 +18,24 @@
     "creation/js/notify.js",
     "docs/plans/2026-02-19-command-palette-notifications-stt-design.md",
     "docs/plans/2026-02-19-command-palette-notifications-stt-plan.md",
+    "docs/plans/2026-02-19-public-release-readiness-design.md",
+    "docs/plans/2026-02-19-public-release-readiness-plan.md",
     "docs/plans/2026-02-19-ux-context-improvements-design.md",
     "docs/plans/2026-02-19-ux-context-improvements-plan.md",
+    "scripts/update-commands.sh",
     "server/Dockerfile",
+    "server/config.yaml.example",
+    "server/entrypoint.sh",
+    "server/src/warren/__main__.py",
     "server/src/warren/app.py",
     "server/src/warren/claude_runner.py",
+    "server/src/warren/config.py",
     "server/src/warren/db.py",
-    "server/tests/test_claude_runner.py"
+    "server/tests/test_app.py",
+    "server/tests/test_claude_runner.py",
+    "server/tests/test_config.py",
+    "server/tests/test_integration.py",
+    "server/tests/test_streaming.py"
   ],
   "sessions": [
     {
@@ -45,10 +61,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 150,
-    "cache_creation_tokens": 165509,
-    "cache_read_tokens": 11625652,
-    "output_tokens": 15775,
-    "api_call_count": 119
+    "input_tokens": 112,
+    "cache_creation_tokens": 140739,
+    "cache_read_tokens": 10720437,
+    "output_tokens": 19718,
+    "api_call_count": 97
   }
 }
