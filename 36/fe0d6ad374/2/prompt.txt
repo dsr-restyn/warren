@@ -1,0 +1,86 @@
+Implement the following plan:
+
+# Admin API endpoint for commands config
+
+## Context
+
+Warren's `config.yaml` contains the `commands` section (actions + templates) for the command palette. Currently updating it requires SSH into the server and editing the file manually. Adding an admin-gated `PUT /config/commands` endpoint lets the user update commands via API without server access.
+
+## Existing Patterns
+
+- Admin endpoints use `require_admin` dependency checking `?admin_token=` query param (`app.py:121-130`)
+- Config loaded at startup into `app.state.config` (a `WarrenConfig` pydantic model)
+- Config file path stored in `app.state.settings.config`
+- `CommandsConfig` model has `actions: list[ActionConfig]` and `templates: list[TemplateConfig]` (`config.py:27-29`)
+- YAML read via `yaml.safe_load` in `load_config()` (`config.py:41-48`)
+
+## Changes
+
+### 1. Add `save_config()` helper to config.py
+
+**File:** `server/src/warren/config.py`
+
+Add a function that reads the existing YAML, updates the `commands` section, and writes back. This preserves all other config fields (repos, timeouts, etc.).
+
+```python
+def save_commands(path: str, commands: CommandsConfig) -> None:
+    p = Path(path)
+    with open(p) as f:
+        data = yaml.safe_load(f) or {}
+    data["commands"] = commands.model_dump()
+    with open(p, "w") as f:
+        yaml.dump(data, f, default_flow_style=False)
+```
+
+### 2. Add `PUT /config/commands` endpoint
+
+**File:** `server/src/warren/app.py`
+
+Admin-gated endpoint that:
+1. Accepts a `CommandsConfig` payload (actions + templates)
+2. Saves to the YAML file via `save_commands()`
+3. Updates `app.state.config.commands` in memory
+4. Returns the updated commands
+
+```python
+@app.put("/config/commands", dependencies=[Depends(require_admin)])
+async def update_commands(
+    body: CommandsConfig,
+    request: Request,
+):
+    config_path = request.app.state.settings.config
+    save_commands(config_path, body)
+    request.app.state.config.commands = body
+    return {
+        "actions": [{"label": a.label, "prompt": a.prompt} for a in body.actions],
+        "templates": [{"label": t.label, "prompt": t.prompt} for t in body.templates],
+    }
+```
+
+Import `CommandsConfig` and `save_commands` from config module.
+
+### 3. Tests
+
+**File:** `server/tests/test_config.py`
+
+- Test `save_commands()` writes YAML correctly and preserves existing data
+
+**File:** `server/tests/test_app.py`
+
+- Test `PUT /config/commands` requires admin token (403 without it)
+- Test updating commands returns new values
+- Test `GET /commands` reflects the update (round-trip)
+
+## Verification
+
+```bash
+cd server && uv run ruff check src/ tests/
+cd server && uv run pytest tests/ -v
+```
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+commit this, also it seems auto-deploy has stopped working. It was working when we first started working on warren but i've had to deploy manually twice now
