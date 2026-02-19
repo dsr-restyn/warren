@@ -16,5 +16,9 @@ warren.db
 .vscode/
 *.swp
 
+# Secrets
+.secret.*
+*.wormhole
+
 # OS
 .DS_Store
