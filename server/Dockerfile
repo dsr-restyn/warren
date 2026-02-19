@@ -6,6 +6,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
+# Install uv
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
+    && cp /root/.local/bin/uv /usr/local/bin/uv
+
 # Install Claude Code standalone binary (installs to /root/.local/bin)
 # then copy to /usr/local/bin so non-root appuser can run it
 RUN curl -fsSL https://claude.ai/install.sh | bash \
@@ -26,11 +30,12 @@ RUN mkdir -p /home/appuser/.ssh && cp /root/.ssh/known_hosts /home/appuser/.ssh/
 WORKDIR /app
 
 COPY server/pyproject.toml .
+COPY server/uv.lock .
 COPY server/src/ src/
 COPY server/entrypoint.sh .
 COPY creation/ creation/
 
-RUN pip install --no-cache-dir .
+RUN uv sync --no-dev --frozen
 
 USER appuser
 
