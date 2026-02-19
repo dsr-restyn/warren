@@ -451,8 +451,43 @@
   });
 
   Hardware.bind("longPressStart", () => {
-    if (currentView === "chat") {
-      msgInput.focus();
+    if (currentView !== "chat") return;
+
+    // STT spike: test if R1 WebView grants mic access
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      appendMsg("msg-error", "MediaDevices API not available");
+      return;
+    }
+
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then((stream) => {
+        appendMsg("msg-result", "MIC ACCESS GRANTED");
+        // Record audio
+        const recorder = new MediaRecorder(stream);
+        const chunks = [];
+        recorder.ondataavailable = (e) => chunks.push(e.data);
+        recorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(chunks, { type: recorder.mimeType });
+          appendMsg("msg-tool", "Recorded " + Math.round(blob.size / 1024) + "KB audio");
+          // TODO: send to /transcribe when endpoint exists
+        };
+        recorder.start();
+        pttIndicator.classList.remove("hidden");
+
+        // Store recorder reference for longPressEnd
+        window._sttRecorder = recorder;
+      })
+      .catch((err) => {
+        appendMsg("msg-error", "MIC DENIED: " + err.message);
+      });
+  });
+
+  Hardware.bind("longPressEnd", () => {
+    if (window._sttRecorder && window._sttRecorder.state === "recording") {
+      window._sttRecorder.stop();
+      window._sttRecorder = null;
+      pttIndicator.classList.add("hidden");
     }
   });
 
