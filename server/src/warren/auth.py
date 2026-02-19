@@ -49,7 +49,7 @@ def generate_creation_qr_png(server_url: str, pairing_token: str) -> bytes:
     Embeds server URL and one-time pairing token in the creation URL hash fragment
     so the creation auto-pairs on first load.
     """
-    creation_url = f"{server_url}/creation/#pair={pairing_token}"
+    creation_url = f"{server_url}/creation/?pair={pairing_token}"
     payload = json.dumps({
         "title": "Warren",
         "url": creation_url,

@@ -73,22 +73,26 @@ const Warren = (() => {
     return false;
   }
 
-  /** Auto-pair from URL hash fragment (set during install QR). */
-  async function autoPairFromHash() {
-    const hash = window.location.hash.substring(1);
-    if (!hash) return false;
-    const params = new URLSearchParams(hash);
-    const pairToken = params.get("pair");
-    if (!pairToken) return false;
-    // Use own origin as server URL (always correct behind proxy)
+  /** Auto-pair from URL query param or hash fragment (set during install QR). */
+  async function autoPair() {
+    // Try query param first (?pair=TOKEN), then hash (#pair=TOKEN)
+    let pairToken = new URLSearchParams(window.location.search).get("pair");
+    if (!pairToken) {
+      const hash = window.location.hash.substring(1);
+      if (hash) pairToken = new URLSearchParams(hash).get("pair");
+    }
+    if (!pairToken) return { ok: false, reason: "no token in URL" };
     const server = window.location.origin;
     try {
       await pair(server, pairToken);
+      // Clear token from URL so it isn't reused
       window.location.hash = "";
-      return true;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      return { ok: true };
     } catch (err) {
-      console.error("Auto-pair failed:", err);
-      return false;
+      return { ok: false, reason: String(err) };
     }
   }
 
@@ -152,7 +156,7 @@ const Warren = (() => {
     deleteSession,
     streamSession,
     get serverUrl() { return _serverUrl; },
-    autoPairFromHash,
+    autoPair,
     get connected() { return !!_token; },
   };
 })();

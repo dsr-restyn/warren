@@ -276,14 +276,25 @@
   async function initialize() {
     if (Warren.loadCredentials()) {
       showView("sessions");
-    } else if (await Warren.autoPairFromHash()) {
-      showView("sessions");
-    } else {
-      const empty = document.createElement("div");
-      empty.className = "empty-state";
-      empty.textContent = "Not paired. Reinstall from server.";
-      sessionList.appendChild(empty);
+      return;
     }
+    const result = await Warren.autoPair();
+    if (result.ok) {
+      showView("sessions");
+      return;
+    }
+    sessionList.textContent = "";
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "Not paired: " + result.reason;
+    sessionList.appendChild(empty);
+
+    const debug = document.createElement("div");
+    debug.className = "empty-state";
+    debug.style.fontSize = "10px";
+    debug.style.wordBreak = "break-all";
+    debug.textContent = window.location.href;
+    sessionList.appendChild(debug);
   }
 
   initialize();
