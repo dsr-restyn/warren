@@ -1,0 +1,25 @@
+FROM python:3.11-slim AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Claude Code standalone binary
+RUN curl -fsSL https://claude.ai/install.sh | sh
+
+# Create non-root user
+RUN useradd -m -s /bin/bash appuser
+
+WORKDIR /app
+
+COPY pyproject.toml .
+COPY src/ src/
+
+RUN pip install --no-cache-dir .
+
+USER appuser
+
+EXPOSE 4030
+
+CMD ["python", "-m", "warren"]
