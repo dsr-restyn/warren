@@ -14,10 +14,4 @@ services:
       - WARREN_CONFIG=/data/config.yaml
       - WARREN_DB=/data/warren.db
       - WARREN_CLAUDE_BIN=/root/.local/bin/claude
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.warren.rule=Host(`warren.agorax402.io`)"
-      - "traefik.http.routers.warren.entrypoints=websecure"
-      - "traefik.http.routers.warren.tls.certresolver=letsencrypt"
-      - "traefik.http.services.warren.loadbalancer.server.port=4030"
     restart: unless-stopped
