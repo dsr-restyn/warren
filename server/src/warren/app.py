@@ -63,6 +63,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.config = config
         app.state.settings = settings
 
+        import os
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            logger.warning(
+                "ANTHROPIC_API_KEY not set — Claude Code sessions will fail. "
+                "Set this environment variable before creating sessions."
+            )
+
         app.state.runner = ClaudeRunner(
             claude_bin=settings.claude_bin,
             max_concurrent=config.max_concurrent_sessions,
