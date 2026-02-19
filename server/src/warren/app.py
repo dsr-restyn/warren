@@ -281,6 +281,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         queues.pop(session_id, None)
         return {"status": "terminated"}
 
+    # Prevent Cloudflare / WebView caching of creation files
+    @app.middleware("http")
+    async def creation_no_cache(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/creation"):
+            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        return response
+
     # Serve R1 Creation static files at /creation
     for candidate in [Path("/app/creation"), Path(__file__).parent.parent.parent.parent / "creation"]:
         if candidate.is_dir():
