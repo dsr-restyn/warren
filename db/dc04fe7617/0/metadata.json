@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "dbdc04fe7617",
+  "session_id": "0842fba0-b51c-45e6-96c2-3f9d0ab5702a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T03:18:02.357197214Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "creation/js/api.js",
+    "server/src/warren/__main__.py",
+    "server/src/warren/app.py",
+    "server/src/warren/auth.py"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "d7f9c4c6-2b0e-4617-af97-6c755202f3f7",
+  "checkpoint_transcript_start": 3863,
+  "transcript_lines_at_start": 3863,
+  "token_usage": {
+    "input_tokens": 14,
+    "cache_creation_tokens": 57935,
+    "cache_read_tokens": 845850,
+    "output_tokens": 8471,
+    "api_call_count": 12
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T03:18:01.500348067Z",
+    "agent_lines": 15,
+    "human_added": 12,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 27,
+    "agent_percentage": 55.55555555555556
+  }
+}
