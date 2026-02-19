@@ -1,0 +1,129 @@
+"""Tests for FastAPI endpoints."""
+
+import pytest
+import yaml
+from httpx import ASGITransport, AsyncClient
+
+
+@pytest.fixture
+async def client(tmp_path):
+    """Test client with in-memory DB and mock config."""
+    from warren.app import create_app
+    from warren.claude_runner import ClaudeRunner
+    from warren.config import Settings, load_config
+    from warren.db import Database
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {"test-repo": {"path": str(tmp_path)}},
+        "max_concurrent_sessions": 2,
+    }))
+
+    settings = Settings(
+        anthropic_api_key="sk-test",
+        db_path=str(tmp_path / "test.db"),
+        config_path=str(config_file),
+    )
+    app = create_app(settings)
+
+    # Manually initialize state (ASGITransport doesn't trigger lifespan)
+    db = Database(str(tmp_path / "test.db"))
+    await db.initialize()
+    app.state.db = db
+    app.state.config = load_config(str(config_file))
+    app.state.settings = settings
+    app.state.runner = ClaudeRunner(claude_bin="claude", max_concurrent=2)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+
+    await db.close()
+
+
+class TestHealth:
+    async def test_health_endpoint(self, client):
+        resp = await client.get("/health")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["status"] == "ok"
+
+
+class TestRepos:
+    async def test_list_repos_requires_auth(self, client):
+        resp = await client.get("/repos")
+        assert resp.status_code == 401
+
+    async def test_list_repos_with_auth(self, client):
+        # Pair first
+        pair_resp = await client.get("/pair")
+        assert pair_resp.status_code == 200
+        token_data = pair_resp.json()
+
+        confirm_resp = await client.post("/pair/confirm", json={
+            "pairing_token": token_data["pairing_token"],
+            "device_name": "test",
+        })
+        assert confirm_resp.status_code == 200
+        device_token = confirm_resp.json()["device_token"]
+
+        # Now list repos
+        resp = await client.get(
+            "/repos",
+            headers={"Authorization": f"Bearer {device_token}"},
+        )
+        assert resp.status_code == 200
+        repos = resp.json()
+        assert "test-repo" in repos
+
+
+class TestPairing:
+    async def test_pair_returns_token(self, client):
+        resp = await client.get("/pair")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "pairing_token" in data
+
+    async def test_confirm_pairing(self, client):
+        pair_resp = await client.get("/pair")
+        token = pair_resp.json()["pairing_token"]
+
+        resp = await client.post("/pair/confirm", json={
+            "pairing_token": token,
+            "device_name": "My R1",
+        })
+        assert resp.status_code == 200
+        assert "device_token" in resp.json()
+
+    async def test_confirm_invalid_token(self, client):
+        resp = await client.post("/pair/confirm", json={
+            "pairing_token": "bogus",
+            "device_name": "R1",
+        })
+        assert resp.status_code == 401
+
+
+class TestSessions:
+    async def _auth_header(self, client) -> dict:
+        """Helper: pair and return auth headers."""
+        pair = await client.get("/pair")
+        token = pair.json()["pairing_token"]
+        confirm = await client.post("/pair/confirm", json={
+            "pairing_token": token, "device_name": "test"
+        })
+        device_token = confirm.json()["device_token"]
+        return {"Authorization": f"Bearer {device_token}"}
+
+    async def test_list_sessions_empty(self, client):
+        headers = await self._auth_header(client)
+        resp = await client.get("/sessions", headers=headers)
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    async def test_create_session_missing_repo(self, client):
+        headers = await self._auth_header(client)
+        resp = await client.post(
+            "/sessions",
+            json={"repo": "nonexistent", "message": "hello"},
+            headers=headers,
+        )
+        assert resp.status_code == 404
