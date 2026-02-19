@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+# Ensure GitHub host key is present (volume mount may overwrite .ssh)
+mkdir -p ~/.ssh
+if ! grep -q github.com ~/.ssh/known_hosts 2>/dev/null; then
+    ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+fi
+
 CONFIG="${WARREN_CONFIG:-config.yaml}"
 
 if [ -f "$CONFIG" ]; then

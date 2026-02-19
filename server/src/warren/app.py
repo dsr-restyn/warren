@@ -197,12 +197,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         queues[session_id] = queue
 
         async def _run():
-            async for event in runner.run(
-                message=body.message,
-                repo_path=repo_path,
-                session_id=session_id,
-            ):
-                await queue.put(event)
+            try:
+                async for event in runner.run(
+                    message=body.message,
+                    repo_path=repo_path,
+                    session_id=session_id,
+                ):
+                    await queue.put(event)
+            except FileNotFoundError as e:
+                await queue.put({
+                    "type": "error",
+                    "message": f"Repo not found: {e.filename or repo_path}",
+                })
+                await queue.put({"type": "status", "state": "waiting"})
+            except Exception as e:
+                logger.exception("Claude runner failed")
+                await queue.put({
+                    "type": "error",
+                    "message": str(e),
+                })
+                await queue.put({"type": "status", "state": "waiting"})
 
         asyncio.create_task(_run())
         return {"session_id": session_id, "name": name, "repo": body.repo}
@@ -234,12 +248,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         # Run in background task so we can return immediately
         async def _run():
-            async for event in runner.run(
-                message=body.message,
-                repo_path=repo_path,
-                session_id=session_id,
-            ):
-                await queue.put(event)
+            try:
+                async for event in runner.run(
+                    message=body.message,
+                    repo_path=repo_path,
+                    session_id=session_id,
+                ):
+                    await queue.put(event)
+            except Exception as e:
+                logger.exception("Claude runner failed")
+                await queue.put({"type": "error", "message": str(e)})
+                await queue.put({"type": "status", "state": "waiting"})
 
         asyncio.create_task(_run())
         return {"status": "streaming", "session_id": session_id}
