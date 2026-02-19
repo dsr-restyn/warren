@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "ed41e417acee",
+  "session_id": "0842fba0-b51c-45e6-96c2-3f9d0ab5702a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T00:48:02.411190198Z",
+  "branch": "feat/initial-implementation",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/plans/2026-02-18-warren-implementation-plan.md"
+  ],
+  "agent": "Claude Code",
+  "checkpoint_transcript_start": 2712,
+  "transcript_lines_at_start": 2712,
+  "token_usage": {
+    "input_tokens": 11,
+    "cache_creation_tokens": 45090,
+    "cache_read_tokens": 539412,
+    "output_tokens": 618,
+    "api_call_count": 7
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T00:48:01.685142707Z",
+    "agent_lines": 0,
+    "human_added": 757,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 757,
+    "agent_percentage": 0
+  }
+}

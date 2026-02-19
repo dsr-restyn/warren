@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "cd65d9bb9c87",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "creation/index.html",
+    "creation/js/api.js",
+    "creation/js/app.js",
+    "server/src/warren/app.py",
+    "server/src/warren/auth.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/cd/65d9bb9c87/0/metadata.json",
+      "transcript": "/cd/65d9bb9c87/0/full.jsonl",
+      "context": "/cd/65d9bb9c87/0/context.md",
+      "content_hash": "/cd/65d9bb9c87/0/content_hash.txt",
+      "prompt": "/cd/65d9bb9c87/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 22,
+    "cache_creation_tokens": 17657,
+    "cache_read_tokens": 2166102,
+    "output_tokens": 4543,
+    "api_call_count": 20
+  }
+}

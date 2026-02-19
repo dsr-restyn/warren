@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "4b2358db01aa",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "docker-compose.yml",
+    "server/Dockerfile",
+    "server/src/warren/app.py",
+    "server/src/warren/config.py",
+    "server/tests/test_app.py",
+    "server/tests/test_integration.py",
+    "server/tests/test_streaming.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/4b/2358db01aa/0/metadata.json",
+      "transcript": "/4b/2358db01aa/0/full.jsonl",
+      "context": "/4b/2358db01aa/0/context.md",
+      "content_hash": "/4b/2358db01aa/0/content_hash.txt",
+      "prompt": "/4b/2358db01aa/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 48,
+    "cache_creation_tokens": 25781,
+    "cache_read_tokens": 5302141,
+    "output_tokens": 2627,
+    "api_call_count": 40
+  }
+}

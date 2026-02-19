@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "efd2d17008d4",
+  "session_id": "0842fba0-b51c-45e6-96c2-3f9d0ab5702a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T04:22:16.005407212Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "server/entrypoint.sh"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "d6943278-3b3e-4d42-be1b-de5af8d28662",
+  "checkpoint_transcript_start": 4193,
+  "transcript_lines_at_start": 4193,
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 2165,
+    "cache_read_tokens": 512334,
+    "output_tokens": 1574,
+    "api_call_count": 4
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T04:22:15.122223464Z",
+    "agent_lines": 3,
+    "human_added": 12,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 15,
+    "agent_percentage": 20
+  }
+}

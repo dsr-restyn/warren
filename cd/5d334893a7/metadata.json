@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "cd5d334893a7",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docker-compose.yml"
+  ],
+  "sessions": [
+    {
+      "metadata": "/cd/5d334893a7/0/metadata.json",
+      "transcript": "/cd/5d334893a7/0/full.jsonl",
+      "context": "/cd/5d334893a7/0/context.md",
+      "content_hash": "/cd/5d334893a7/0/content_hash.txt",
+      "prompt": "/cd/5d334893a7/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 9,
+    "cache_creation_tokens": 1280,
+    "cache_read_tokens": 452161,
+    "output_tokens": 196,
+    "api_call_count": 5
+  }
+}
