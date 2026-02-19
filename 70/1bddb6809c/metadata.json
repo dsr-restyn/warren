@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "701bddb6809c",
+  "strategy": "manual-commit",
+  "branch": "feat/initial-implementation",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "server/tests/test_integration.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/70/1bddb6809c/0/metadata.json",
+      "transcript": "/70/1bddb6809c/0/full.jsonl",
+      "context": "/70/1bddb6809c/0/context.md",
+      "content_hash": "/70/1bddb6809c/0/content_hash.txt",
+      "prompt": "/70/1bddb6809c/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 30,
+    "cache_creation_tokens": 15539,
+    "cache_read_tokens": 1692066,
+    "output_tokens": 3041,
+    "api_call_count": 28
+  }
+}

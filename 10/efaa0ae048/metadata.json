@@ -1,0 +1,29 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "10efaa0ae048",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "server/Dockerfile",
+    "server/config.yaml.example",
+    "server/entrypoint.sh",
+    "server/src/warren/config.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/10/efaa0ae048/0/metadata.json",
+      "transcript": "/10/efaa0ae048/0/full.jsonl",
+      "context": "/10/efaa0ae048/0/context.md",
+      "content_hash": "/10/efaa0ae048/0/content_hash.txt",
+      "prompt": "/10/efaa0ae048/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 68,
+    "cache_creation_tokens": 14109,
+    "cache_read_tokens": 3021746,
+    "output_tokens": 4142,
+    "api_call_count": 38
+  }
+}

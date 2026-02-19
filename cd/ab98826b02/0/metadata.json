@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "cdab98826b02",
+  "session_id": "0842fba0-b51c-45e6-96c2-3f9d0ab5702a",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T02:23:04.084782711Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "server/Dockerfile",
+    "server/entrypoint.sh"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "2653860e-19db-4cb8-898a-cfc2885d872f",
+  "checkpoint_transcript_start": 3348,
+  "transcript_lines_at_start": 3348,
+  "token_usage": {
+    "input_tokens": 14,
+    "cache_creation_tokens": 3817,
+    "cache_read_tokens": 976885,
+    "output_tokens": 1326,
+    "api_call_count": 10
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T02:23:03.285756541Z",
+    "agent_lines": 4,
+    "human_added": 96,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 100,
+    "agent_percentage": 4
+  }
+}
