@@ -26,7 +26,6 @@
   const pttIndicator = document.getElementById("ptt-indicator");
   const connDot = document.getElementById("connection-dot");
   const repoSelect = document.getElementById("repo-select");
-  const sessionName = document.getElementById("session-name");
   const initialMsg = document.getElementById("initial-msg");
 
   // -- Helpers --
@@ -389,13 +388,25 @@
   async function loadRepos() {
     try {
       const repos = await Warren.fetchRepos();
+      const names = Object.keys(repos);
       repoSelect.textContent = "";
-      Object.keys(repos).forEach((name) => {
+      names.forEach((name) => {
         const opt = document.createElement("option");
         opt.value = name;
         opt.textContent = name;
         repoSelect.appendChild(opt);
       });
+      // Auto-hide repo picker if only one repo
+      const repoLabel = repoSelect.previousElementSibling;
+      if (names.length <= 1) {
+        repoSelect.style.display = "none";
+        repoLabel.style.display = "none";
+      } else {
+        repoSelect.style.display = "";
+        repoLabel.style.display = "";
+      }
+      // Focus the prompt input
+      initialMsg.focus();
     } catch (err) {
       repoSelect.textContent = "";
       const opt = document.createElement("option");
@@ -410,8 +421,7 @@
     if (!repo || !msg) return;
 
     try {
-      const data = await Warren.createSession(repo, msg, sessionName.value.trim());
-      sessionName.value = "";
+      const data = await Warren.createSession(repo, msg);
       initialMsg.value = "";
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
     } catch (err) {
