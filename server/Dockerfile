@@ -6,8 +6,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Claude Code standalone binary
-RUN curl -fsSL https://claude.ai/install.sh | bash
+# Install Claude Code standalone binary (installs to /root/.local/bin)
+# then copy to /usr/local/bin so non-root appuser can run it
+RUN curl -fsSL https://claude.ai/install.sh | bash \
+    && cp /root/.local/bin/claude /usr/local/bin/claude
 
 # Add GitHub SSH host key
 RUN mkdir -p /root/.ssh && ssh-keyscan github.com >> /root/.ssh/known_hosts
