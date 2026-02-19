@@ -1,0 +1,42 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "36fe0d6ad374",
+  "session_id": "8d49cd95-abff-417c-a32c-8a158cafcf16",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-19T16:25:39.438245884Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "creation/index.html",
+    "creation/js/api.js",
+    "creation/js/app.js",
+    "creation/js/hardware.js",
+    "creation/js/notify.js",
+    "docs/plans/2026-02-19-command-palette-notifications-stt-design.md",
+    "docs/plans/2026-02-19-command-palette-notifications-stt-plan.md",
+    "server/src/warren/app.py",
+    "server/src/warren/claude_runner.py",
+    "server/src/warren/db.py",
+    "server/tests/test_claude_runner.py"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "2784234b-41e1-49c6-b49a-6fc8dadfc0ec",
+  "checkpoint_transcript_start": 505,
+  "transcript_lines_at_start": 505,
+  "token_usage": {
+    "input_tokens": 49,
+    "cache_creation_tokens": 59694,
+    "cache_read_tokens": 5835140,
+    "output_tokens": 7769,
+    "api_call_count": 45
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-19T16:25:39.150707617Z",
+    "agent_lines": 251,
+    "human_added": 324,
+    "human_modified": 8,
+    "human_removed": 0,
+    "total_committed": 583,
+    "agent_percentage": 43.05317324185249
+  }
+}

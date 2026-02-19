@@ -1,0 +1,879 @@
+Implement the following plan:
+
+# Fix: Claude session resume — don't `--resume` on first run, store Claude's session ID
+
+## Context
+
+Warren creates sessions with `--resume <warren-uuid>` on the very first Claude CLI invocation. Claude can't resume a session that doesn't exist → "config is messed up" error. On subsequent messages, it still uses Warren's UUID (not Claude's actual session ID) → exit code 1.
+
+## Root Cause
+
+1. `_build_command()` always adds `--resume session_id` when session_id is truthy
+2. `create_session` passes Warren's UUID as session_id on first run
+3. Claude's returned `session_id` (from `result` event) is parsed but never stored
+4. `send_message` tries `--resume` with Warren's UUID, not Claude's
+
+## Fix
+
+### 1. DB: Add `claude_session_id` column
+
+**File:** `server/src/warren/db.py`
+
+- Add `claude_session_id TEXT` column to sessions schema (ALTER TABLE for existing DBs)
+- Add `update_claude_session_id(session_id, claude_session_id)` method
+- Include `claude_session_id` in `get_session` results (already returned via `SELECT *`)
+
+### 2. Runner: Separate resume_id from run tracking
+
+**File:** `server/src/warren/claude_runner.py`
+
+- Rename `session_id` param to `resume_session_id` in `_build_command` and `run`
+- Only add `--resume` when `resume_session_id` is not None
+- Keep `run_id` for `_active` dict tracking (unchanged)
+
+### 3. App: Fix create_session — no resume, capture Claude session ID
+
+**File:** `server/src/warren/app.py`
+
+- `create_session._run()`: Don't pass `resume_session_id` (new session)
+- In `_run()`, watch for `result` events with `session_id` field, call `db.update_claude_session_id()` to store it
+
+### 4. App: Fix send_message — use stored Claude session ID
+
+**File:** `server/src/warren/app.py`
+
+- `send_message`: Read `session["claude_session_id"]` from DB
+- Pass it as `resume_session_id` to `runner.run()`
+
+### 5. Tests: Update for renamed params
+
+**File:** `server/tests/test_claude_runner.py`
+
+- Update `_build_command` tests to use `resume_session_id` param name
+- Verify no `--resume` when `resume_session_id` is None
+- Verify `--resume` present when `resume_session_id` is set
+
+## Verification
+
+```bash
+cd server && uv run ruff check src/ tests/
+cd server && uv run pytest tests/ -v
+```
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+commit this and push, will this require me to download the creation again?
+
+---
+
+Holy smokes it works! I was even able to leave and come back and claude was still doing its thing. Although when it returned an OK I would also get a connection lost err. Did'nt seem to matter though as I was able to prompt again immediately
+
+---
+
+Unknown skill: brainstorm
+
+---
+
+lets brainstorm yeah go ahead and fix that, also PTT is still just prompting the onboard LAM, can we look into that as well?
+
+---
+
+So how does it actually work? I can't actually use the side-button built into the rabbit R1 for PTT?
+
+---
+
+I did not see anything about the mic being on, but the LAM kicking in. Here's their SDK repo, its very barebones actually: https://github.com/rabbit-hmi-oss/creations-sdk/tree/main
+
+---
+
+oh actually repurposing side click for sending could be nice
+
+---
+
+yeah commit and push
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically go through the conversation:
+
+1. **First task: Fix Claude session resume bug**
+   - User provided a detailed plan to fix the `--resume` flag being incorrectly used on first Claude CLI run
+   - The plan had 5 steps: DB changes, runner changes, app.py changes, test updates, verification
+   - I implemented all 5 steps successfully, all 50 tests passed, lint clean
+   - Committed and pushed successfully
+
+2. **User feedback on the fix working**
+   - User reported it works, they could leave and come back
+   - But they noticed a "connection lost" error when Claude returned OK
+   - User said it didn't matter since they could prompt again immediately
+
+3. **Second task: Fix connection lost + PTT issue**
+   - User asked to fix the false connection lost error
+   - User also reported PTT is still prompting the onboard LAM (R1's native Large Action Model)
+   - I read all creation files (api.js, app.js, hardware.js, index.html)
+   
+4. **Connection lost fix (api.js)**
+   - Root cause: `es.onerror` fires when SSE stream closes after `status: waiting`, but this is a normal close since EventSource auto-reconnects
+   - Fix: Added `expectClose` flag, set to true when `status: waiting` received, suppress onerror when flag is set, reset on `onopen`
+   - Also guarded the server-sent `error` event listener with `if (e.data)` check
+
+5. **PTT fix attempt - SpeechRecognition (wrong approach)**
+   - Initially implemented Web Speech API (SpeechRecognition) for PTT
+   - Added recognition start on longPressStart, stop on longPressEnd, send transcript as message
+   - Also added SSE reconnection safety in sendMsg and working status update
+
+6. **User questioned PTT approach**
+   - User asked "how does it actually work? I can't actually use the side-button built into the rabbit R1 for PTT?"
+   - This was a crucial piece of feedback
+
+7. **SDK investigation**
+   - User provided the R1 Creation SDK repo: https://github.com/rabbit-hmi-oss/creations-sdk/tree/main
+   - I fetched and analyzed the SDK docs and demo code
+   - Key discovery: **hardware.js was using the WRONG API**
+     - Our code: `creation.onScrollUp(...)` - object that doesn't exist
+     - Actual SDK: `window.addEventListener('scrollUp', ...)` - window-level events
+   - This meant ALL hardware bindings were broken on the R1, not just PTT
+   - Also discovered: SDK has NO microphone or STT API - only `PluginMessageHandler` for LLM text communication
+   - The R1's native LAM intercepts PTT audio; creations can't access the mic
+
+8. **User's decision on side click**
+   - User liked the idea of repurposing side click for sending messages
+   - Side click already called `sendMsg()` in chat view - it just never fired due to wrong API
+
+9. **Final implementation**
+   - Rewrote hardware.js to use `window.addEventListener` for all R1 events
+   - Stripped out SpeechRecognition PTT code
+   - Simplified long press to just focus the input in chat view
+   - Kept the SSE reconnection safety and working status in sendMsg
+   - Bumped cache version to v=8
+
+10. **Push issue**
+    - Initial push was rejected because remote had new commits
+    - Fixed with `git pull --rebase && git push`
+
+Files modified across all changes:
+
+**server/src/warren/db.py** - Added claude_session_id column, migration, update method
+**server/src/warren/claude_runner.py** - Renamed session_id to resume_session_id
+**server/src/warren/app.py** - Fixed create_session (no resume), capture Claude session ID, fixed send_message
+**server/tests/test_claude_runner.py** - Updated param names
+**creation/js/hardware.js** - Rewrote to use correct window.addEventListener SDK API
+**creation/js/api.js** - Added expectClose flag to suppress false connection lost
+**creation/js/app.js** - Removed SpeechRecognition PTT, added sendMsg improvements
+**creation/index.html** - Cache bust v=6 → v=8
+
+Two commits pushed:
+1. `d5ff980` - Fix Claude session resume
+2. `f87d0e5` - Fix R1 hardware bindings, suppress false connection-lost error
+
+Pending tasks: None explicitly requested. All tasks completed.
+
+Summary:
+1. Primary Request and Intent:
+   - **Fix Claude session resume bug**: The `--resume` flag was incorrectly passed on the very first Claude CLI invocation (using Warren's UUID instead of Claude's actual session ID). The fix involved: not passing `--resume` on first run, storing Claude's returned `session_id` from result events, and using it for subsequent `--resume` calls.
+   - **Fix false "connection lost" error**: After Claude finished and the SSE stream closed normally, the R1 creation showed a spurious "Connection lost" error because EventSource's `onerror` fired on the normal stream close.
+   - **Fix PTT (Push-to-Talk)**: The R1's side button long press was triggering the onboard LAM instead of the creation's handler. Root cause: hardware.js used a non-existent `creation.onX()` API instead of the actual SDK's `window.addEventListener()` API.
+   - **Repurpose side click for sending**: User agreed to use the side button click to send messages in chat view (was already wired but never fired due to wrong API).
+
+2. Key Technical Concepts:
+   - **Warren architecture**: FastAPI server managing Claude Code CLI subprocesses, with SSE streaming to an R1 Creation WebView UI
+   - **Claude CLI `--resume` flag**: Requires an existing Claude session ID; cannot be used on first invocation
+   - **SSE (Server-Sent Events)**: EventSource auto-reconnects after stream close; `onerror` fires on both normal closes and actual failures
+   - **R1 Creation SDK**: Hardware events dispatched as window-level events (`window.addEventListener('sideClick', ...)`), NOT via a `creation` object
+   - **R1 Creation SDK limitations**: No microphone/STT API available to creations; `PluginMessageHandler.postMessage()` only communicates with the R1's built-in LLM
+   - **R1 hardware inputs**: scroll wheel (scrollUp/scrollDown), side button click (sideClick), side button long press (longPressStart/longPressEnd)
+
+3. Files and Code Sections:
+
+   - **`server/src/warren/db.py`**
+     - Manages SQLite database for sessions and auth tokens
+     - Added `claude_session_id TEXT` column to sessions table schema
+     - Added ALTER TABLE migration for existing DBs in `initialize()`
+     - Added `update_claude_session_id()` method
+     ```python
+     # Migration in initialize()
+     try:
+         await self._db.execute(
+             "ALTER TABLE sessions ADD COLUMN claude_session_id TEXT"
+         )
+         await self._db.commit()
+     except Exception:
+         pass  # Column already exists
+
+     # New method
+     async def update_claude_session_id(
+         self, session_id: str, claude_session_id: str
+     ) -> None:
+         await self._db.execute(
+             "UPDATE sessions SET claude_session_id = ? WHERE id = ?",
+             (claude_session_id, session_id),
+         )
+         await self._db.commit()
+     ```
+
+   - **`server/src/warren/claude_runner.py`**
+     - Manages Claude Code CLI subprocess invocations
+     - Renamed `session_id` param to `resume_session_id` in `_build_command` and `run`
+     - Changed guard from `if session_id:` (truthy) to `if resume_session_id is not None:` (explicit)
+     ```python
+     def _build_command(
+         self,
+         message: str,
+         repo_path: str,
+         resume_session_id: str | None = None,
+     ) -> list[str]:
+         cmd = [
+             self._claude_bin,
+             "-p", message,
+             "--output-format", "stream-json",
+             "--verbose",
+             "--dangerously-skip-permissions",
+         ]
+         if resume_session_id is not None:
+             cmd.extend(["--resume", resume_session_id])
+         return cmd
+
+     async def run(
+         self,
+         message: str,
+         repo_path: str,
+         resume_session_id: str | None = None,
+         run_id: str | None = None,
+     ) -> AsyncGenerator[dict, None]:
+         async with self._semaphore:
+             cmd = self._build_command(message, repo_path, resume_session_id)
+     ```
+
+   - **`server/src/warren/app.py`**
+     - FastAPI app with endpoints and SSE streaming
+     - `create_session._run()`: Removed `session_id=session_id` from `runner.run()` call (no resume on first run). Added result event capture to store Claude's session ID.
+     - `send_message`: Reads `claude_session_id` from DB session, passes as `resume_session_id`. Also captures result events to update stored session ID.
+     ```python
+     # create_session._run() - no resume, capture Claude's session ID
+     async def _run():
+         try:
+             async for event in runner.run(
+                 message=body.message,
+                 repo_path=repo_path,
+             ):
+                 await queue.put(event)
+                 if (
+                     event.get("type") == "result"
+                     and event.get("session_id")
+                 ):
+                     await db.update_claude_session_id(
+                         session_id, event["session_id"]
+                     )
+
+     # send_message - use stored Claude session ID
+     claude_sid = session.get("claude_session_id")
+     async def _run():
+         try:
+             async for event in runner.run(
+                 message=body.message,
+                 repo_path=repo_path,
+                 resume_session_id=claude_sid,
+             ):
+                 await queue.put(event)
+                 if (
+                     event.get("type") == "result"
+                     and event.get("session_id")
+                 ):
+                     await db.update_claude_session_id(
+                         session_id, event["session_id"]
+                     )
+     ```
+
+   - **`server/tests/test_claude_runner.py`**
+     - Updated `_build_command` tests to use `resume_session_id` param name
+     - Added `assert "--resume" not in cmd` for new session test
+
+   - **`creation/js/hardware.js`**
+     - Completely rewrote R1 SDK event binding from non-existent `creation.onX()` API to correct `window.addEventListener()` API
+     ```javascript
+     const Hardware = (() => {
+       const callbacks = {
+         scrollUp: null, scrollDown: null, sideClick: null,
+         longPressStart: null, longPressEnd: null,
+       };
+
+       function bind(event, fn) { callbacks[event] = fn; }
+
+       // R1 Creation SDK events (window-level)
+       const events = ["scrollUp", "scrollDown", "sideClick", "longPressStart", "longPressEnd"];
+       events.forEach((name) => {
+         window.addEventListener(name, () => callbacks[name] && callbacks[name]());
+       });
+
+       // Keyboard fallbacks for browser testing
+       document.addEventListener("keydown", (e) => {
+         switch (e.key) {
+           case "ArrowUp": e.preventDefault(); callbacks.scrollUp && callbacks.scrollUp(); break;
+           case "ArrowDown": e.preventDefault(); callbacks.scrollDown && callbacks.scrollDown(); break;
+           case "Enter": callbacks.sideClick && callbacks.sideClick(); break;
+         }
+       });
+
+       return { bind };
+     })();
+     ```
+
+   - **`creation/js/api.js`**
+     - Fixed `streamSession` to suppress false "connection lost" on normal SSE close
+     ```javascript
+     function streamSession(sessionId, onEvent) {
+         const url = `${_serverUrl}/sessions/${sessionId}/stream?token=${_token}`;
+         const es = new EventSource(url);
+         let expectClose = false;
+
+         es.addEventListener("text", (e) => onEvent(JSON.parse(e.data)));
+         es.addEventListener("tool", (e) => onEvent(JSON.parse(e.data)));
+         es.addEventListener("status", (e) => {
+           const data = JSON.parse(e.data);
+           if (data.state === "waiting") expectClose = true;
+           onEvent(data);
+         });
+         es.addEventListener("result", (e) => onEvent(JSON.parse(e.data)));
+         es.addEventListener("error", (e) => {
+           if (e.data) {
+             try { onEvent(JSON.parse(e.data)); } catch (_) {}
+           }
+         });
+         es.addEventListener("ping", () => {});
+
+         es.onopen = () => { expectClose = false; };
+         es.onerror = () => {
+           if (!expectClose) {
+             onEvent({ type: "error", message: "Connection lost" });
+           }
+           expectClose = false;
+         };
+         return es;
+     }
+     ```
+
+   - **`creation/js/app.js`**
+     - Removed SpeechRecognition PTT code (R1 has no mic/STT API)
+     - Simplified long press to focus input: `Hardware.bind("longPressStart", () => { if (currentView === "chat") { msgInput.focus(); } });`
+     - Added `updateChatStatus("working")` and SSE reconnection safety in `sendMsg`
+     - Side click already wired to `sendMsg()` in chat view — now fires correctly with fixed hardware.js
+
+   - **`creation/index.html`**
+     - Cache bust from `?v=6` to `?v=8`
+
+4. Errors and fixes:
+   - **Git push rejected (remote has new commits)**:
+     - Error: `! [rejected] main -> main (fetch first)` — remote contained commits not present locally
+     - Fix: `git pull --rebase && git push` — rebased local commit on top of remote and pushed successfully
+   - **Wrong R1 Creation SDK API in hardware.js**:
+     - Error: Used `creation.onScrollUp()` etc. which doesn't exist in the SDK
+     - Fix: Rewrote to use `window.addEventListener('scrollUp', ...)` matching the official SDK demo
+     - This was the root cause of ALL hardware buttons being broken on the R1
+   - **SpeechRecognition PTT approach won't work on R1**:
+     - Error: Implemented Web Speech API for PTT, but R1 WebView has no mic/STT API and native LAM intercepts audio
+     - Fix: Removed SpeechRecognition code entirely, simplified long press to focus input
+     - User feedback: "So how does it actually work? I can't actually use the side-button built into the rabbit R1 for PTT?" — led to SDK investigation
+
+5. Problem Solving:
+   - **Claude resume bug**: Solved by separating Warren's session UUID from Claude's actual session ID, storing Claude's ID from result events, and only using `--resume` on subsequent messages
+   - **False connection lost**: Solved by tracking `expectClose` flag in the SSE client — set when `status: waiting` received, suppresses the next `onerror`
+   - **R1 hardware bindings broken**: Solved by discovering the actual SDK API via the official demo repo and rewriting hardware.js
+   - **PTT/voice input**: NOT fully solved — R1 Creation SDK has no mic/STT API. Current state: long press focuses text input. Voice input would require either a server-side transcription endpoint or finding a way to work with the R1's native voice pipeline via `PluginMessageHandler`
+
+6. All user messages:
+   - "Implement the following plan: [detailed plan for fixing Claude session resume]"
+   - "commit this and push, will this require me to download the creation again?"
+   - "Holy smokes it works! I was even able to leave and come back and claude was still doing its thing. Although when it returned an OK I would also get a connection lost err. Did'nt seem to matter though as I was able to prompt again immediately"
+   - "lets brainstorm yeah go ahead and fix that, also PTT is still just prompting the onboard LAM, can we look into that as well?"
+   - "So how does it actually work? I can't actually use the side-button built into the rabbit R1 for PTT?"
+   - "oh actually repurposing side click for sending could be nice"
+   - "yeah commit and push"
+
+7. Pending Tasks:
+   - None explicitly pending. All requested tasks have been completed and pushed.
+   - Future consideration: Voice input via PTT would require either a server-side transcription endpoint (e.g., Whisper) with MediaRecorder, or working with the R1's `PluginMessageHandler` pipeline — but this was not explicitly requested.
+
+8. Current Work:
+   The most recent work was committing and pushing the creation fixes (hardware bindings, connection lost suppression, PTT simplification). The push initially failed due to remote changes but was resolved with `git pull --rebase && git push`. The commit `f87d0e5` was successfully pushed to main. I noted that the user will need to re-download the creation on the R1 since all four creation files changed.
+
+9. Optional Next Step:
+   No explicit next step requested. All tasks are complete. The user may want to test the updated creation on the R1 to verify:
+   - Scroll wheel works for navigating sessions/scrolling chat
+   - Side click opens sessions and sends messages
+   - No false "connection lost" errors after Claude finishes
+   - Long press focuses the text input instead of triggering the LAM
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/brainstorming
+
+# Brainstorming Ideas Into Designs
+
+## Overview
+
+Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+
+<HARD-GATE>
+Do NOT invoke any implementation skill, write any code, scaffold any project, or take any implementation action until you have presented a design and the user has approved it. This applies to EVERY project regardless of perceived simplicity.
+</HARD-GATE>
+
+## Anti-Pattern: "This Is Too Simple To Need A Design"
+
+Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple projects), but you MUST present it and get approval.
+
+## Checklist
+
+You MUST create a task for each of these items and complete them in order:
+
+1. **Explore project context** — check files, docs, recent commits
+2. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
+3. **Propose 2-3 approaches** — with trade-offs and your recommendation
+4. **Present design** — in sections scaled to their complexity, get user approval after each section
+5. **Write design doc** — save to `docs/plans/YYYY-MM-DD-<topic>-design.md` and commit
+6. **Transition to implementation** — invoke writing-plans skill to create implementation plan
+
+## Process Flow
+
+```dot
+digraph brainstorming {
+    "Explore project context" [shape=box];
+    "Ask clarifying questions" [shape=box];
+    "Propose 2-3 approaches" [shape=box];
+    "Present design sections" [shape=box];
+    "User approves design?" [shape=diamond];
+    "Write design doc" [shape=box];
+    "Invoke writing-plans skill" [shape=doublecircle];
+
+    "Explore project context" -> "Ask clarifying questions";
+    "Ask clarifying questions" -> "Propose 2-3 approaches";
+    "Propose 2-3 approaches" -> "Present design sections";
+    "Present design sections" -> "User approves design?";
+    "User approves design?" -> "Present design sections" [label="no, revise"];
+    "User approves design?" -> "Write design doc" [label="yes"];
+    "Write design doc" -> "Invoke writing-plans skill";
+}
+```
+
+**The terminal state is invoking writing-plans.** Do NOT invoke frontend-design, mcp-builder, or any other implementation skill. The ONLY skill you invoke after brainstorming is writing-plans.
+
+## The Process
+
+**Understanding the idea:**
+- Check out the current project state first (files, docs, recent commits)
+- Ask questions one at a time to refine the idea
+- Prefer multiple choice questions when possible, but open-ended is fine too
+- Only one question per message - if a topic needs more exploration, break it into multiple questions
+- Focus on understanding: purpose, constraints, success criteria
+
+**Exploring approaches:**
+- Propose 2-3 different approaches with trade-offs
+- Present options conversationally with your recommendation and reasoning
+- Lead with your recommended option and explain why
+
+**Presenting the design:**
+- Once you believe you understand what you're building, present the design
+- Scale each section to its complexity: a few sentences if straightforward, up to 200-300 words if nuanced
+- Ask after each section whether it looks right so far
+- Cover: architecture, components, data flow, error handling, testing
+- Be ready to go back and clarify if something doesn't make sense
+
+## After the Design
+
+**Documentation:**
+- Write the validated design to `docs/plans/YYYY-MM-DD-<topic>-design.md`
+- Use elements-of-style:writing-clearly-and-concisely skill if available
+- Commit the design document to git
+
+**Implementation:**
+- Invoke the writing-plans skill to create a detailed implementation plan
+- Do NOT invoke any other skill. writing-plans is the next step.
+
+## Key Principles
+
+- **One question at a time** - Don't overwhelm with multiple questions
+- **Multiple choice preferred** - Easier to answer than open-ended when possible
+- **YAGNI ruthlessly** - Remove unnecessary features from all designs
+- **Explore alternatives** - Always propose 2-3 approaches before settling
+- **Incremental validation** - Present design, get approval before moving on
+- **Be flexible** - Go back and clarify when something doesn't make sense
+
+
+ARGUMENTS: I feel like since we have the bridge we can improve the service a little more. The main missing point truly is how to integrate STT using the R1s built in PTT side button as that would be a very satisfying user experience. But, I digress. What else can we do to utilize this bridge?
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
+
+**Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+
+**Context:** This should be run in a dedicated worktree (created by brainstorming skill).
+
+**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
+
+## Bite-Sized Task Granularity
+
+**Each step is one action (2-5 minutes):**
+- "Write the failing test" - step
+- "Run it to make sure it fails" - step
+- "Implement the minimal code to make the test pass" - step
+- "Run the tests and make sure they pass" - step
+- "Commit" - step
+
+## Plan Document Header
+
+**Every plan MUST start with this header:**
+
+```markdown
+# [Feature Name] Implementation Plan
+
+> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+
+**Goal:** [One sentence describing what this builds]
+
+**Architecture:** [2-3 sentences about approach]
+
+**Tech Stack:** [Key technologies/libraries]
+
+---
+```
+
+## Task Structure
+
+````markdown
+### Task N: [Component Name]
+
+**Files:**
+- Create: `exact/path/to/file.py`
+- Modify: `exact/path/to/existing.py:123-145`
+- Test: `tests/exact/path/to/test.py`
+
+**Step 1: Write the failing test**
+
+```python
+def test_specific_behavior():
+    result = function(input)
+    assert result == expected
+```
+
+**Step 2: Run test to verify it fails**
+
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: FAIL with "function not defined"
+
+**Step 3: Write minimal implementation**
+
+```python
+def function(input):
+    return expected
+```
+
+**Step 4: Run test to verify it passes**
+
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: PASS
+
+**Step 5: Commit**
+
+```bash
+git add tests/path/test.py src/path/file.py
+git commit -m "feat: add specific feature"
+```
+````
+
+## Remember
+- Exact file paths always
+- Complete code in plan (not "add validation")
+- Exact commands with expected output
+- Reference relevant skills with @ syntax
+- DRY, YAGNI, TDD, frequent commits
+
+## Execution Handoff
+
+After saving the plan, offer execution choice:
+
+**"Plan complete and saved to `docs/plans/<filename>.md`. Two execution options:**
+
+**1. Subagent-Driven (this session)** - I dispatch fresh subagent per task, review between tasks, fast iteration
+
+**2. Parallel Session (separate)** - Open new session with executing-plans, batch execution with checkpoints
+
+**Which approach?"**
+
+**If Subagent-Driven chosen:**
+- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
+- Stay in this session
+- Fresh subagent per task + code review
+
+**If Parallel Session chosen:**
+- Guide them to open new session in worktree
+- **REQUIRED SUB-SKILL:** New session uses superpowers:executing-plans
+
+
+ARGUMENTS: Create an implementation plan for the design at docs/plans/2026-02-19-command-palette-notifications-stt-design.md. The design covers: 1) Server-managed commands config + endpoint, 2) Message history storage + endpoint, 3) Completion notification (Web Audio + visual overlay), 4) Command palette UI overlay, 5) STT spike (MediaRecorder + /transcribe endpoint). The existing codebase has FastAPI server at server/src/warren/, R1 Creation frontend at creation/, SQLite DB, config.yaml.
+
+---
+
+subagent-driven, lets do it in this session
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/subagent-driven-development
+
+# Subagent-Driven Development
+
+Execute plan by dispatching fresh subagent per task, with two-stage review after each: spec compliance review first, then code quality review.
+
+**Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
+
+## When to Use
+
+```dot
+digraph when_to_use {
+    "Have implementation plan?" [shape=diamond];
+    "Tasks mostly independent?" [shape=diamond];
+    "Stay in this session?" [shape=diamond];
+    "subagent-driven-development" [shape=box];
+    "executing-plans" [shape=box];
+    "Manual execution or brainstorm first" [shape=box];
+
+    "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
+    "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
+    "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
+    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
+    "Stay in this session?" -> "subagent-driven-development" [label="yes"];
+    "Stay in this session?" -> "executing-plans" [label="no - parallel session"];
+}
+```
+
+**vs. Executing Plans (parallel session):**
+- Same session (no context switch)
+- Fresh subagent per task (no context pollution)
+- Two-stage review after each task: spec compliance first, then code quality
+- Faster iteration (no human-in-loop between tasks)
+
+## The Process
+
+```dot
+digraph process {
+    rankdir=TB;
+
+    subgraph cluster_per_task {
+        label="Per Task";
+        "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
+        "Implementer subagent asks questions?" [shape=diamond];
+        "Answer questions, provide context" [shape=box];
+        "Implementer subagent implements, tests, commits, self-reviews" [shape=box];
+        "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [shape=box];
+        "Spec reviewer subagent confirms code matches spec?" [shape=diamond];
+        "Implementer subagent fixes spec gaps" [shape=box];
+        "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [shape=box];
+        "Code quality reviewer subagent approves?" [shape=diamond];
+        "Implementer subagent fixes quality issues" [shape=box];
+        "Mark task complete in TodoWrite" [shape=box];
+    }
+
+    "Read plan, extract all tasks with full text, note context, create TodoWrite" [shape=box];
+    "More tasks remain?" [shape=diamond];
+    "Dispatch final code reviewer subagent for entire implementation" [shape=box];
+    "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+
+    "Read plan, extract all tasks with full text, note context, create TodoWrite" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer subagent asks questions?";
+    "Implementer subagent asks questions?" -> "Answer questions, provide context" [label="yes"];
+    "Answer questions, provide context" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Implementer subagent asks questions?" -> "Implementer subagent implements, tests, commits, self-reviews" [label="no"];
+    "Implementer subagent implements, tests, commits, self-reviews" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)";
+    "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" -> "Spec reviewer subagent confirms code matches spec?";
+    "Spec reviewer subagent confirms code matches spec?" -> "Implementer subagent fixes spec gaps" [label="no"];
+    "Implementer subagent fixes spec gaps" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [label="re-review"];
+    "Spec reviewer subagent confirms code matches spec?" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="yes"];
+    "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" -> "Code quality reviewer subagent approves?";
+    "Code quality reviewer subagent approves?" -> "Implementer subagent fixes quality issues" [label="no"];
+    "Implementer subagent fixes quality issues" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="re-review"];
+    "Code quality reviewer subagent approves?" -> "Mark task complete in TodoWrite" [label="yes"];
+    "Mark task complete in TodoWrite" -> "More tasks remain?";
+    "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
+    "More tasks remain?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
+    "Dispatch final code reviewer subagent for entire implementation" -> "Use superpowers:finishing-a-development-branch";
+}
+```
+
+## Prompt Templates
+
+- `./implementer-prompt.md` - Dispatch implementer subagent
+- `./spec-reviewer-prompt.md` - Dispatch spec compliance reviewer subagent
+- `./code-quality-reviewer-prompt.md` - Dispatch code quality reviewer subagent
+
+## Example Workflow
+
+```
+You: I'm using Subagent-Driven Development to execute this plan.
+
+[Read plan file once: docs/plans/feature-plan.md]
+[Extract all 5 tasks with full text and context]
+[Create TodoWrite with all tasks]
+
+Task 1: Hook installation script
+
+[Get Task 1 text and context (already extracted)]
+[Dispatch implementation subagent with full task text + context]
+
+Implementer: "Before I begin - should the hook be installed at user or system level?"
+
+You: "User level (~/.config/superpowers/hooks/)"
+
+Implementer: "Got it. Implementing now..."
+[Later] Implementer:
+  - Implemented install-hook command
+  - Added tests, 5/5 passing
+  - Self-review: Found I missed --force flag, added it
+  - Committed
+
+[Dispatch spec compliance reviewer]
+Spec reviewer: ✅ Spec compliant - all requirements met, nothing extra
+
+[Get git SHAs, dispatch code quality reviewer]
+Code reviewer: Strengths: Good test coverage, clean. Issues: None. Approved.
+
+[Mark Task 1 complete]
+
+Task 2: Recovery modes
+
+[Get Task 2 text and context (already extracted)]
+[Dispatch implementation subagent with full task text + context]
+
+Implementer: [No questions, proceeds]
+Implementer:
+  - Added verify/repair modes
+  - 8/8 tests passing
+  - Self-review: All good
+  - Committed
+
+[Dispatch spec compliance reviewer]
+Spec reviewer: ❌ Issues:
+  - Missing: Progress reporting (spec says "report every 100 items")
+  - Extra: Added --json flag (not requested)
+
+[Implementer fixes issues]
+Implementer: Removed --json flag, added progress reporting
+
+[Spec reviewer reviews again]
+Spec reviewer: ✅ Spec compliant now
+
+[Dispatch code quality reviewer]
+Code reviewer: Strengths: Solid. Issues (Important): Magic number (100)
+
+[Implementer fixes]
+Implementer: Extracted PROGRESS_INTERVAL constant
+
+[Code reviewer reviews again]
+Code reviewer: ✅ Approved
+
+[Mark Task 2 complete]
+
+...
+
+[After all tasks]
+[Dispatch final code-reviewer]
+Final reviewer: All requirements met, ready to merge
+
+Done!
+```
+
+## Advantages
+
+**vs. Manual execution:**
+- Subagents follow TDD naturally
+- Fresh context per task (no confusion)
+- Parallel-safe (subagents don't interfere)
+- Subagent can ask questions (before AND during work)
+
+**vs. Executing Plans:**
+- Same session (no handoff)
+- Continuous progress (no waiting)
+- Review checkpoints automatic
+
+**Efficiency gains:**
+- No file reading overhead (controller provides full text)
+- Controller curates exactly what context is needed
+- Subagent gets complete information upfront
+- Questions surfaced before work begins (not after)
+
+**Quality gates:**
+- Self-review catches issues before handoff
+- Two-stage review: spec compliance, then code quality
+- Review loops ensure fixes actually work
+- Spec compliance prevents over/under-building
+- Code quality ensures implementation is well-built
+
+**Cost:**
+- More subagent invocations (implementer + 2 reviewers per task)
+- Controller does more prep work (extracting all tasks upfront)
+- Review loops add iterations
+- But catches issues early (cheaper than debugging later)
+
+## Red Flags
+
+**Never:**
+- Start implementation on main/master branch without explicit user consent
+- Skip reviews (spec compliance OR code quality)
+- Proceed with unfixed issues
+- Dispatch multiple implementation subagents in parallel (conflicts)
+- Make subagent read plan file (provide full text instead)
+- Skip scene-setting context (subagent needs to understand where task fits)
+- Ignore subagent questions (answer before letting them proceed)
+- Accept "close enough" on spec compliance (spec reviewer found issues = not done)
+- Skip review loops (reviewer found issues = implementer fixes = review again)
+- Let implementer self-review replace actual review (both are needed)
+- **Start code quality review before spec compliance is ✅** (wrong order)
+- Move to next task while either review has open issues
+
+**If subagent asks questions:**
+- Answer clearly and completely
+- Provide additional context if needed
+- Don't rush them into implementation
+
+**If reviewer finds issues:**
+- Implementer (same subagent) fixes them
+- Reviewer reviews again
+- Repeat until approved
+- Don't skip the re-review
+
+**If subagent fails task:**
+- Dispatch fix subagent with specific instructions
+- Don't try to fix manually (context pollution)
+
+## Integration
+
+**Required workflow skills:**
+- **superpowers:using-git-worktrees** - REQUIRED: Set up isolated workspace before starting
+- **superpowers:writing-plans** - Creates the plan this skill executes
+- **superpowers:requesting-code-review** - Code review template for reviewer subagents
+- **superpowers:finishing-a-development-branch** - Complete development after all tasks
+
+**Subagents should use:**
+- **superpowers:test-driven-development** - Subagents follow TDD for each task
+
+**Alternative workflow:**
+- **superpowers:executing-plans** - Use for parallel session instead of same-session execution
+
+
+ARGUMENTS: Execute the implementation plan at docs/plans/2026-02-19-command-palette-notifications-stt-plan.md. 8 tasks: config commands model, DB messages table, /commands endpoint, /history endpoint + message storage, notification system, command palette UI, STT spike, final verification. Working directory: /home/dakota/Work/github/dsr-restyn/warren
