@@ -23,7 +23,23 @@ for name, repo in cfg.get('repos', {}).items():
             print(f'Warning: failed to clone {name}, skipping')
     elif os.path.isdir(os.path.join(path, '.git')):
         print(f'Pulling {name}')
-        subprocess.run(['git', '-C', path, 'pull', '--ff-only'], check=False)
+        result = subprocess.run(['git', '-C', path, 'pull', '--ff-only'])
+        if result.returncode != 0:
+            print(f'WARNING: fast-forward pull failed for {name} (history may have been rewritten)')
+            subprocess.run(['git', '-C', path, 'fetch', 'origin'], check=False)
+            diff = subprocess.run(
+                ['git', '-C', path, 'diff', '--stat', 'HEAD'],
+                capture_output=True, text=True,
+            )
+            if diff.stdout.strip():
+                print(f'WARNING: discarding local changes in {name}:')
+                print(diff.stdout)
+            branch = subprocess.run(
+                ['git', '-C', path, 'rev-parse', '--abbrev-ref', 'HEAD'],
+                capture_output=True, text=True,
+            ).stdout.strip() or 'main'
+            subprocess.run(['git', '-C', path, 'reset', '--hard', f'origin/{branch}'], check=False)
+            print(f'Reset {name} to origin/{branch}')
     else:
         print(f'Skipping {name} (exists={os.path.isdir(path)}, git_url={bool(git_url)})')
 "
