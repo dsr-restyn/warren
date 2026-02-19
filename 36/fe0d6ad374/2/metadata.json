@@ -3,30 +3,47 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "a40eba89-3020-4678-8093-52613598c44c",
   "strategy": "manual-commit",
-  "created_at": "2026-02-19T16:46:58.674918044Z",
+  "created_at": "2026-02-19T20:44:12.465062263Z",
   "branch": "main",
   "checkpoints_count": 1,
   "files_touched": [
+    ".dockerignore",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "CONTRIBUTING.md",
+    "README.md",
+    "creation/js/app.js",
+    "docs/plans/2026-02-19-public-release-readiness-design.md",
+    "docs/plans/2026-02-19-public-release-readiness-plan.md",
+    "scripts/update-commands.sh",
+    "server/Dockerfile",
+    "server/config.yaml.example",
+    "server/src/warren/__main__.py",
     "server/src/warren/app.py",
     "server/src/warren/config.py",
     "server/tests/test_app.py",
-    "server/tests/test_config.py"
+    "server/tests/test_config.py",
+    "server/tests/test_integration.py",
+    "server/tests/test_streaming.py"
   ],
   "agent": "Claude Code",
+  "transcript_identifier_at_start": "fc44d964-1b27-4d2f-acdd-ba30fba9321c",
+  "checkpoint_transcript_start": 626,
+  "transcript_lines_at_start": 626,
   "token_usage": {
-    "input_tokens": 16,
-    "cache_creation_tokens": 31435,
-    "cache_read_tokens": 515891,
-    "output_tokens": 1993,
-    "api_call_count": 12
+    "input_tokens": 93,
+    "cache_creation_tokens": 48367,
+    "cache_read_tokens": 11444385,
+    "output_tokens": 7292,
+    "api_call_count": 85
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-19T16:46:58.645494417Z",
-    "agent_lines": 111,
-    "human_added": 0,
-    "human_modified": 0,
+    "calculated_at": "2026-02-19T20:44:12.262065439Z",
+    "agent_lines": 1881,
+    "human_added": 2533,
+    "human_modified": 49,
     "human_removed": 0,
-    "total_committed": 111,
-    "agent_percentage": 100
+    "total_committed": 4463,
+    "agent_percentage": 42.146538203002464
   }
 }
