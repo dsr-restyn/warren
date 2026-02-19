@@ -1,9 +1,31 @@
+# Warren configuration
+# Copy to config.yaml and edit for your setup.
+
+# Repositories that Warren can access.
+# Each repo needs a local path. git_url is optional (used for auto-clone on container start).
 repos:
   my-project:
     path: /home/user/projects/my-project
     git_url: git@github.com:user/my-project.git
 
+# Command palette entries shown in the R1 UI.
+# Actions send their prompt immediately. Templates prompt for user input.
+commands:
+  actions:
+    - label: RUN TESTS
+      prompt: run the test suite
+    - label: LINT
+      prompt: run the linter and fix any issues
+  templates:
+    - label: FIX BUG
+      prompt: "fix the bug in {description}"
+    - label: ADD FEATURE
+      prompt: "implement {description}"
+
+# Session limits
 max_concurrent_sessions: 4
+
+# Lifecycle timeouts (sessions auto-transition: active -> idle -> suspended -> terminated)
 idle_timeout_minutes: 10
 suspend_timeout_hours: 2
 cleanup_days: 7
