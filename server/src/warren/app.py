@@ -46,11 +46,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        db = Database(settings.db_path)
+        db = Database(settings.db)
         await db.initialize()
         app.state.db = db
 
-        config = load_config(settings.config_path)
+        config = load_config(settings.config)
         app.state.config = config
         app.state.settings = settings
 

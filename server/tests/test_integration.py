@@ -23,8 +23,8 @@ async def client(tmp_path):
 
     settings = Settings(
         anthropic_api_key="sk-test",
-        db_path=str(tmp_path / "test.db"),
-        config_path=str(config_file),
+        db=str(tmp_path / "test.db"),
+        config=str(config_file),
     )
     app = create_app(settings)
 

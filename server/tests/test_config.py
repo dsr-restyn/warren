@@ -12,7 +12,7 @@ def test_default_settings():
     assert s.host == "0.0.0.0"
     assert s.port == 4030
     assert s.claude_bin == "claude"
-    assert s.db_path == "warren.db"
+    assert s.db == "warren.db"
 
 
 def test_repo_config_from_yaml(tmp_path):

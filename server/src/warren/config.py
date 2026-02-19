@@ -32,8 +32,8 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 4030
     claude_bin: str = "claude"
-    db_path: str = "warren.db"
-    config_path: str = "config.yaml"
+    db: str = "warren.db"
+    config: str = "config.yaml"
     anthropic_api_key: str = ""
 
 
