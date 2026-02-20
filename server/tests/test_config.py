@@ -148,3 +148,45 @@ def test_repo_config_with_model_and_prompt(tmp_path):
     # Defaults to empty when not specified
     assert config.repos["simple-repo"].model == ""
     assert config.repos["simple-repo"].append_system_prompt == ""
+
+
+def test_save_repos_updates_model_and_prompt(tmp_path):
+    """save_repos() updates repo model/prompt in YAML and preserves other fields."""
+    from warren.config import save_repos
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {
+            "my-project": {
+                "path": "/home/user/project",
+                "git_url": "git@github.com:user/project.git",
+                "model": "",
+                "append_system_prompt": "",
+            },
+            "other": {
+                "path": "/tmp/other",
+            },
+        },
+        "max_concurrent_sessions": 4,
+        "commands": {"actions": [{"label": "TEST", "prompt": "run tests"}], "templates": []},
+    }))
+
+    save_repos(str(config_file), {
+        "my-project": {"model": "opus", "append_system_prompt": "This is a web app."},
+        "other": {"model": "haiku", "append_system_prompt": ""},
+    })
+
+    with open(config_file) as f:
+        data = yaml.safe_load(f)
+
+    # Repo settings updated
+    assert data["repos"]["my-project"]["model"] == "opus"
+    assert data["repos"]["my-project"]["append_system_prompt"] == "This is a web app."
+    assert data["repos"]["other"]["model"] == "haiku"
+    # path, git_url preserved
+    assert data["repos"]["my-project"]["path"] == "/home/user/project"
+    assert data["repos"]["my-project"]["git_url"] == "git@github.com:user/project.git"
+    assert data["repos"]["other"]["path"] == "/tmp/other"
+    # Other config fields preserved
+    assert data["max_concurrent_sessions"] == 4
+    assert data["commands"]["actions"][0]["label"] == "TEST"

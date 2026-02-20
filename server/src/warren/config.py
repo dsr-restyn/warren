@@ -66,6 +66,21 @@ def save_commands(path: str, commands: CommandsConfig) -> None:
         yaml.dump(data, f, default_flow_style=False)
 
 
+def save_repos(path: str, repos: dict[str, dict[str, str]]) -> None:
+    """Update model and append_system_prompt for repos in the YAML config file."""
+    p = Path(path)
+    with open(p) as f:
+        data = yaml.safe_load(f) or {}
+    existing = data.get("repos", {})
+    for name, updates in repos.items():
+        if name in existing:
+            existing[name]["model"] = updates.get("model", "")
+            existing[name]["append_system_prompt"] = updates.get("append_system_prompt", "")
+    data["repos"] = existing
+    with open(p, "w") as f:
+        yaml.dump(data, f, default_flow_style=False)
+
+
 def load_config(path: str) -> WarrenConfig:
     """Load repo configuration from YAML file."""
     p = Path(path)
