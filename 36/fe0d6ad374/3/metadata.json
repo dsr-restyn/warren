@@ -3,31 +3,31 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "d3ae131c-f2ff-4cd6-81b2-99458e7eeb58",
   "strategy": "manual-commit",
-  "created_at": "2026-02-20T15:55:02.685006902Z",
+  "created_at": "2026-02-20T18:16:45.387757811Z",
   "branch": "main",
   "checkpoints_count": 1,
   "files_touched": [
-    "docs/plans/2026-02-20-nanoclaw-integration-design.md",
-    "docs/plans/2026-02-20-nanoclaw-integration-plan.md"
+    "docs/plans/2026-02-20-warren-gateway-design.md",
+    "docs/plans/2026-02-20-warren-gateway-plan.md"
   ],
   "agent": "Claude Code",
-  "transcript_identifier_at_start": "603d2bb2-a078-4487-9e6e-1053d7e89841",
-  "checkpoint_transcript_start": 259,
-  "transcript_lines_at_start": 259,
+  "transcript_identifier_at_start": "672d25cf-c434-4dfb-b701-58b378fb30d8",
+  "checkpoint_transcript_start": 307,
+  "transcript_lines_at_start": 307,
   "token_usage": {
-    "input_tokens": 12,
-    "cache_creation_tokens": 19935,
-    "cache_read_tokens": 1532653,
-    "output_tokens": 1496,
-    "api_call_count": 10
+    "input_tokens": 20,
+    "cache_creation_tokens": 86247,
+    "cache_read_tokens": 1289608,
+    "output_tokens": 29401,
+    "api_call_count": 17
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-20T15:55:02.596015761Z",
+    "calculated_at": "2026-02-20T18:16:45.261411118Z",
     "agent_lines": 0,
-    "human_added": 849,
+    "human_added": 1705,
     "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 849,
+    "total_committed": 1705,
     "agent_percentage": 0
   }
 }

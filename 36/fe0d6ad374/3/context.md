@@ -66,3 +66,30 @@ https://github.com/qwibitai/nanoclaw
 
 I think another big selling point on nanoclaw is that its "AI native" meaning its meant to be tweaked for each users use case via AI, like yourself. How can we follow a similar philosophy with warren?
 
+### Prompt 8
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. **Previous session context**: The user had previously shared server logs showing automated file upload endpoint scanning on their Warren VPS. The assistant analyzed it as standard internet background noise (all 404s, Cloudflare IPs).
+
+2. **User's first request**: The user expressed c...
+
+### Prompt 9
+
+Since our current plan involves a lot of porting existing technology over to Warren, I think we should take another step back and really consider utilzing NanoClaw as is and have Warren simply be an adapter to that. Warren can be a self-hosted, AI-native gateway to a users AI assistant (OpenClaw, NanoClaw, whatever comes next), that way the R1 can "plug-n-play" with any backend architecture! Another very interesting thing you mentioned being unique to NanoClaw is the ai-native setup. I wonder if...
+
+### Prompt 10
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+...
+
