@@ -23,7 +23,7 @@ from warren.auth import (
     generate_qr_png,
 )
 from warren.claude_runner import ClaudeRunner
-from warren.config import CommandsConfig, Settings, load_config, save_commands
+from warren.config import CommandsConfig, Settings, load_config, save_commands, save_repos
 from warren.db import Database
 from warren.lifecycle import lifecycle_loop
 
@@ -239,6 +239,51 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             "templates": [
                 {"label": t.label, "prompt": t.prompt} for t in body.templates
             ],
+        }
+
+    @app.get("/config", dependencies=[Depends(require_admin)])
+    async def get_config(request: Request):
+        config = request.app.state.config
+        return {
+            "commands": {
+                "actions": [
+                    {"label": a.label, "prompt": a.prompt}
+                    for a in config.commands.actions
+                ],
+                "templates": [
+                    {"label": t.label, "prompt": t.prompt}
+                    for t in config.commands.templates
+                ],
+            },
+            "repos": {
+                name: {
+                    "model": repo.model,
+                    "append_system_prompt": repo.append_system_prompt,
+                }
+                for name, repo in config.repos.items()
+            },
+        }
+
+    @app.put("/config/repos", dependencies=[Depends(require_admin)])
+    async def update_repos(request: Request):
+        body = await request.json()
+        config_path = request.app.state.settings.config
+        save_repos(config_path, body)
+        # Update in-memory config
+        for name, updates in body.items():
+            if name in request.app.state.config.repos:
+                repo = request.app.state.config.repos[name]
+                repo.model = updates.get("model", "")
+                repo.append_system_prompt = updates.get(
+                    "append_system_prompt", ""
+                )
+        return {
+            name: {
+                "model": repo.model,
+                "append_system_prompt": repo.append_system_prompt,
+            }
+            for name, repo in request.app.state.config.repos.items()
+            if name in body
         }
 
     # -- History --

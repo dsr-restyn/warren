@@ -325,6 +325,60 @@ async def authed_client(client):
     return client
 
 
+class TestConfigEndpoints:
+    async def test_get_config_requires_admin(self, client):
+        resp = await client.get("/config")
+        assert resp.status_code == 403
+
+    async def test_get_config_returns_commands_and_repos(self, client):
+        resp = await client.get("/config", headers=ADMIN_HEADERS)
+        assert resp.status_code == 200
+        data = resp.json()
+        # Commands section
+        assert "commands" in data
+        assert len(data["commands"]["actions"]) == 1
+        assert data["commands"]["actions"][0]["label"] == "RUN TESTS"
+        # Repos section (model + prompt only, no path/git_url)
+        assert "repos" in data
+        assert "test-repo" in data["repos"]
+        assert data["repos"]["test-repo"]["model"] == "opus"
+        assert "path" not in data["repos"]["test-repo"]
+
+    async def test_put_repos_requires_admin(self, client):
+        resp = await client.put("/config/repos", json={
+            "test-repo": {"model": "haiku", "append_system_prompt": ""},
+        })
+        assert resp.status_code == 403
+
+    async def test_put_repos_updates_and_returns(self, client):
+        resp = await client.put(
+            "/config/repos",
+            headers=ADMIN_HEADERS,
+            json={
+                "test-repo": {"model": "haiku", "append_system_prompt": "Updated prompt."},
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["test-repo"]["model"] == "haiku"
+        assert data["test-repo"]["append_system_prompt"] == "Updated prompt."
+
+    async def test_put_repos_round_trip(self, client):
+        """PUT then GET reflects updated repo settings."""
+        await client.put(
+            "/config/repos",
+            headers=ADMIN_HEADERS,
+            json={
+                "test-repo": {"model": "sonnet", "append_system_prompt": "New prompt."},
+            },
+        )
+        resp = await client.get("/config", headers=ADMIN_HEADERS)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["repos"]["test-repo"]["model"] == "sonnet"
+        assert data["repos"]["test-repo"]["append_system_prompt"] == "New prompt."
+
+
 class TestRepoConfig:
     async def test_create_session_passes_model_to_runner(self, authed_client):
         """Session creation passes repo model config to ClaudeRunner."""
