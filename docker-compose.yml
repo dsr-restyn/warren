@@ -10,11 +10,37 @@ services:
       - /home/deploy/.ssh:/home/appuser/.ssh:ro
       - /home/deploy/.gitconfig:/home/appuser/.gitconfig:ro
       - /home/deploy/.claude:/home/appuser/.claude
-      - /home/deploy/warren-data:/data
+      - warren-data:/data
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - WARREN_CONFIG=/data/config.yaml
       - WARREN_DB=/data/warren.db
       - WARREN_CLAUDE_BIN=/usr/local/bin/claude
       - WARREN_ADMIN_TOKEN=${WARREN_ADMIN_TOKEN}
+      - WARREN_BACKEND=${WARREN_BACKEND:-direct}
     restart: unless-stopped
+    networks:
+      - dokploy-network
+
+  nanoclaw:
+    build:
+      context: ./nanoclaw
+    environment:
+      - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - DATA_DIR=/data/nanoclaw
+    volumes:
+      - warren-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    networks:
+      - dokploy-network
+    profiles:
+      - nanoclaw
+
+volumes:
+  warren-data:
+
+networks:
+  dokploy-network:
+    external: true
