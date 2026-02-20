@@ -19,14 +19,20 @@ server/src/warren/
   adapters/         # Backend adapter interface + implementations
     __init__.py     # BackendAdapter protocol, BackendMessage, BackendEvent
     direct.py       # DirectAdapter (bare Claude CLI via subprocess)
-    nanoclaw.py     # NanoClawAdapter stub (file-based IPC)
+    nanoclaw.py     # NanoClawAdapter (file-based IPC + HTTP callback)
   claude_runner.py  # Claude CLI subprocess manager
   lifecycle.py      # Background session lifecycle sweep
   auth.py           # QR pairing, device tokens
+  ipc.py            # NanoClaw IPC file writer (atomic JSON)
+  nanoclaw_db.py    # Read-only NanoClaw SQLite for monitoring
   db.py             # SQLite (sessions, tokens)
   config.py         # pydantic-settings + YAML
 
 creation/           # R1 WebView (vanilla HTML/CSS/JS)
+  index.html        # Views: sessions, chat, new, monitor, palette
+  js/api.js         # Warren API client (fetch + SSE)
+  js/app.js         # View router, rendering, hardware bindings
+  css/styles.css    # CRT terminal theme
 
 ## Extension Points
 
@@ -49,3 +55,16 @@ to Claude Code when working in the Warren repo.
 - `DirectAdapter` (`server/src/warren/adapters/direct.py`) — bare Claude CLI adapter
 - `Database` (`server/src/warren/db.py`) — SQLite via aiosqlite
 - `WarrenConfig` / `Settings` (`server/src/warren/config.py`) — YAML + env config
+- `NanoClawAdapter` (`server/src/warren/adapters/nanoclaw.py`) — NanoClaw IPC adapter
+- `NanoClawDbReader` (`server/src/warren/nanoclaw_db.py`) — read-only monitoring
+
+### Deploy with NanoClaw
+Set `WARREN_BACKEND=nanoclaw` and configure `backend_config` in config.yaml:
+```yaml
+backend_config:
+  nanoclaw:
+    ipc_dir: /opt/warren-data/ipc
+    db_path: /opt/warren-data/nanoclaw.db
+```
+Both services need the shared volume `/opt/warren-data/` mounted.
+NanoClaw needs `WARREN_CALLBACK_URL=http://warren:8000/internal/nanoclaw/callback`.
