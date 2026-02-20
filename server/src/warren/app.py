@@ -57,6 +57,10 @@ def create_adapter(settings: Settings, config):
             claude_bin=backend_cfg.get("claude_bin", settings.claude_bin),
             max_concurrent=backend_cfg.get("max_concurrent", config.max_concurrent_sessions),
         )
+    if settings.backend == "nanoclaw":
+        from warren.adapters.nanoclaw import NanoClawAdapter
+        backend_cfg = config.backend_config.get("nanoclaw", {})
+        return NanoClawAdapter(ipc_dir=backend_cfg.get("ipc_dir", "data/ipc"))
     raise ValueError(f"Unknown backend: {settings.backend}")
 
 

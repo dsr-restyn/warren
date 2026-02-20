@@ -3,6 +3,8 @@
 import asyncio
 from unittest.mock import patch
 
+import pytest
+
 
 def test_backend_message_defaults():
     from warren.adapters import BackendMessage
@@ -157,3 +159,19 @@ class TestDirectAdapter:
 
         await adapter.stop()
         assert len(adapter._tasks) == 0
+
+
+class TestNanoClawAdapter:
+    async def test_instantiation(self):
+        from warren.adapters.nanoclaw import NanoClawAdapter
+
+        adapter = NanoClawAdapter(ipc_dir="/tmp/ipc")
+        assert adapter._ipc_dir == "/tmp/ipc"
+
+    async def test_send_raises_not_implemented(self):
+        from warren.adapters import BackendMessage
+        from warren.adapters.nanoclaw import NanoClawAdapter
+
+        adapter = NanoClawAdapter(ipc_dir="/tmp/ipc")
+        with pytest.raises(NotImplementedError):
+            await adapter.send(BackendMessage(kind="new_session", session_id="x"))
