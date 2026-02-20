@@ -321,3 +321,13 @@ yes, push it
 2026-02-20T22:30:32.597Z File "/usr/local/lib/python3.11/contextlib.py", line 210, in __aenter__
 2026-02...
 
+### Prompt 43
+
+2026-02-20T22:32:12.402Z INFO:     Started server process [17]
+2026-02-20T22:32:12.402Z INFO:     Waiting for application startup.
+2026-02-20T22:32:12.408Z ERROR:    Traceback (most recent call last):
+2026-02-20T22:32:12.408Z File "/app/.venv/lib/python3.11/site-packages/starlette/routing.py", line 694, in lifespan
+2026-02-20T22:32:12.408Z async with self.lifespan_context(app) as maybe_state:
+2026-02-20T22:32:12.408Z File "/usr/local/lib/python3.11/contextlib.py", line 210, in __aenter__
+2026-02...
+

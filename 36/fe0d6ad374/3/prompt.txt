@@ -2626,3 +2626,24 @@ yes, push it
 2026-02-20T22:30:32.597Z raise FileNotFoundError(f"Config file not found: {path}")
 2026-02-20T22:30:32.597Z FileNotFoundError: Config file not found: /data/config.yaml
 2026-02-20T22:30:32.597Z ERROR:    Application startup failed. Exiting.
+
+---
+
+2026-02-20T22:32:12.402Z INFO:     Started server process [17]
+2026-02-20T22:32:12.402Z INFO:     Waiting for application startup.
+2026-02-20T22:32:12.408Z ERROR:    Traceback (most recent call last):
+2026-02-20T22:32:12.408Z File "/app/.venv/lib/python3.11/site-packages/starlette/routing.py", line 694, in lifespan
+2026-02-20T22:32:12.408Z async with self.lifespan_context(app) as maybe_state:
+2026-02-20T22:32:12.408Z File "/usr/local/lib/python3.11/contextlib.py", line 210, in __aenter__
+2026-02-20T22:32:12.408Z return await anext(self.gen)
+2026-02-20T22:32:12.408Z ^^^^^^^^^^^^^^^^^^^^^
+2026-02-20T22:32:12.408Z File "/app/src/warren/app.py", line 105, in lifespan
+2026-02-20T22:32:12.408Z await adapter.start()
+2026-02-20T22:32:12.408Z File "/app/src/warren/adapters/nanoclaw.py", line 33, in start
+2026-02-20T22:32:12.408Z os.makedirs(os.path.join(self._ipc_dir, "warren", "messages"), exist_ok=True)
+2026-02-20T22:32:12.408Z File "<frozen os>", line 215, in makedirs
+2026-02-20T22:32:12.408Z File "<frozen os>", line 215, in makedirs
+2026-02-20T22:32:12.408Z File "<frozen os>", line 215, in makedirs
+2026-02-20T22:32:12.408Z File "<frozen os>", line 225, in makedirs
+2026-02-20T22:32:12.408Z PermissionError: [Errno 13] Permission denied: 'data'
+2026-02-20T22:32:12.408Z ERROR:    Application startup failed. Exiting.
