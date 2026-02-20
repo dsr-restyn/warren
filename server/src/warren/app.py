@@ -60,7 +60,10 @@ def create_adapter(settings: Settings, config):
     if settings.backend == "nanoclaw":
         from warren.adapters.nanoclaw import NanoClawAdapter
         backend_cfg = config.backend_config.get("nanoclaw", {})
-        return NanoClawAdapter(ipc_dir=backend_cfg.get("ipc_dir", "data/ipc"))
+        return NanoClawAdapter(
+            ipc_dir=backend_cfg.get("ipc_dir", "data/ipc"),
+            db_path=backend_cfg.get("db_path", "data/nanoclaw.db"),
+        )
     raise ValueError(f"Unknown backend: {settings.backend}")
 
 

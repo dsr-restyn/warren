@@ -3,8 +3,6 @@
 import json
 import os
 
-import pytest
-
 
 class TestWriteIpcMessage:
     def test_creates_message_file(self, tmp_path):
