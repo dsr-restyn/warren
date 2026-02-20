@@ -88,7 +88,7 @@ def load_config(path: str) -> WarrenConfig:
     """Load repo configuration from YAML file."""
     p = Path(path)
     if not p.exists():
-        raise FileNotFoundError(f"Config file not found: {path}")
+        return WarrenConfig()
     with open(p) as f:
         data = yaml.safe_load(f) or {}
     return WarrenConfig(**data)

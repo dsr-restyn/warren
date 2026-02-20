@@ -1,6 +1,5 @@
 """Tests for warren config loading."""
 
-import pytest
 import yaml
 
 
@@ -31,12 +30,13 @@ def test_repo_config_from_yaml(tmp_path):
     assert config.max_concurrent_sessions == 2
 
 
-def test_missing_config_file_raises():
-    """Missing config file raises FileNotFoundError."""
+def test_missing_config_file_returns_defaults():
+    """Missing config file returns default WarrenConfig."""
     from warren.config import load_config
 
-    with pytest.raises(FileNotFoundError):
-        load_config("/nonexistent/config.yaml")
+    config = load_config("/nonexistent/config.yaml")
+    assert config.repos == {}
+    assert config.max_concurrent_sessions == 4
 
 
 def test_repo_config_validates_path_exists(tmp_path):
