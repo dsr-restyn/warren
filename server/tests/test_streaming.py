@@ -10,8 +10,8 @@ from httpx import ASGITransport, AsyncClient
 @pytest.fixture
 async def authed_client(tmp_path):
     """Test client with auth already done."""
+    from warren.adapters.direct import DirectAdapter
     from warren.app import create_app
-    from warren.claude_runner import ClaudeRunner
     from warren.config import Settings, load_config
     from warren.db import Database
 
@@ -34,7 +34,9 @@ async def authed_client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    app.state.runner = ClaudeRunner(claude_bin="claude", max_concurrent=2)
+    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    await adapter.start()
+    app.state.adapter = adapter
     app.state.event_queues = {}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
@@ -53,13 +55,14 @@ async def authed_client(tmp_path):
 
 class TestCreateSession:
     async def test_create_returns_session_id(self, authed_client):
-        """Mock the claude runner to avoid spawning real processes."""
-        async def mock_run(*args, **kwargs):
-            yield {"type": "status", "state": "working"}
-            yield {"type": "result", "session_id": "mock-session-123", "summary": "Done"}
-            yield {"type": "status", "state": "waiting"}
+        """Mock the adapter to avoid spawning real processes."""
+        captured_messages = []
 
-        with patch("warren.app.ClaudeRunner.run", side_effect=mock_run):
+        async def mock_send(message):
+            captured_messages.append(message)
+
+        app = authed_client._transport.app
+        with patch.object(app.state.adapter, "send", side_effect=mock_send):
             resp = await authed_client.post("/sessions", json={
                 "repo": "test-repo",
                 "message": "hello",

@@ -10,8 +10,8 @@ from httpx import ASGITransport, AsyncClient
 @pytest.fixture
 async def client(tmp_path):
     """Fully wired test client."""
+    from warren.adapters.direct import DirectAdapter
     from warren.app import create_app
-    from warren.claude_runner import ClaudeRunner
     from warren.config import Settings, load_config
     from warren.db import Database
 
@@ -34,7 +34,9 @@ async def client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    app.state.runner = ClaudeRunner(claude_bin="claude", max_concurrent=2)
+    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    await adapter.start()
+    app.state.adapter = adapter
     app.state.event_queues = {}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
@@ -71,18 +73,14 @@ class TestFullFlow:
         repos = repos_resp.json()
         assert "test-repo" in repos
 
-        # 3. Create session (mocked runner)
-        async def mock_run_create(*args, **kwargs):
-            yield {"type": "status", "state": "working"}
-            yield {"type": "text", "content": "Hello! I can see the project."}
-            yield {"type": "tool", "action": "Read", "file": "README.md", "cmd": None}
-            yield {
-                "type": "result", "session_id": "integration-session-1",
-                "summary": "Read the project",
-            }
-            yield {"type": "status", "state": "waiting"}
+        # 3. Create session (mocked adapter)
+        captured_create = []
 
-        with patch("warren.app.ClaudeRunner.run", side_effect=mock_run_create):
+        async def mock_send_create(message):
+            captured_create.append(message)
+
+        app = client._transport.app
+        with patch.object(app.state.adapter, "send", side_effect=mock_send_create):
             create_resp = await client.post("/sessions", json={
                 "repo": "test-repo",
                 "message": "What is this project?",
@@ -101,28 +99,32 @@ class TestFullFlow:
         assert sessions[0]["name"] == "Integration Test"
         assert sessions[0]["repo"] == "test-repo"
 
-        # 5. Send follow-up message (mocked runner)
-        async def mock_run_msg(*args, **kwargs):
-            yield {"type": "status", "state": "working"}
-            yield {"type": "text", "content": "I've added the tests."}
-            yield {"type": "result", "session_id": session_id, "summary": "Tests added"}
-            yield {"type": "status", "state": "waiting"}
+        # 5. Send follow-up message (mocked adapter)
+        captured_msg = []
 
-        with patch("warren.app.ClaudeRunner.run", side_effect=mock_run_msg):
+        async def mock_send_msg(message):
+            captured_msg.append(message)
+
+        with patch.object(app.state.adapter, "send", side_effect=mock_send_msg):
             msg_resp = await client.post(f"/sessions/{session_id}/msg", json={
                 "message": "Add some tests",
             }, headers=headers)
             assert msg_resp.status_code == 200
             assert msg_resp.json()["status"] == "streaming"
 
-        # 6. Verify SSE stream endpoint exists for this session
+        # 6. Pre-populate the event queue so the SSE stream can drain it
+        queue = app.state.event_queues.get(session_id)
+        assert queue is not None
+        await queue.put({"type": "status", "state": "waiting"})
+
         stream_resp = await client.get(f"/sessions/{session_id}/stream", headers=headers)
         assert stream_resp.status_code == 200
 
         # 7. Terminate session
-        del_resp = await client.delete(f"/sessions/{session_id}", headers=headers)
-        assert del_resp.status_code == 200
-        assert del_resp.json()["status"] == "terminated"
+        with patch.object(app.state.adapter, "send", side_effect=mock_send_msg):
+            del_resp = await client.delete(f"/sessions/{session_id}", headers=headers)
+            assert del_resp.status_code == 200
+            assert del_resp.json()["status"] == "terminated"
 
         # 8. Verify session no longer in active list
         list_resp2 = await client.get("/sessions", headers=headers)

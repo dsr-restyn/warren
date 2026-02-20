@@ -10,8 +10,8 @@ from httpx import ASGITransport, AsyncClient
 @pytest.fixture
 async def client(tmp_path):
     """Test client with in-memory DB and mock config."""
+    from warren.adapters.direct import DirectAdapter
     from warren.app import create_app
-    from warren.claude_runner import ClaudeRunner
     from warren.config import Settings, load_config
     from warren.db import Database
 
@@ -47,7 +47,9 @@ async def client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    app.state.runner = ClaudeRunner(claude_bin="claude", max_concurrent=2)
+    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    await adapter.start()
+    app.state.adapter = adapter
     app.state.event_queues = {}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
@@ -380,22 +382,22 @@ class TestConfigEndpoints:
 
 
 class TestRepoConfig:
-    async def test_create_session_passes_model_to_runner(self, authed_client):
-        """Session creation passes repo model config to ClaudeRunner."""
-        captured = {}
+    async def test_create_session_passes_config_to_adapter(self, authed_client):
+        """Session creation passes repo config via BackendMessage."""
+        captured_messages = []
 
-        async def mock_run(*args, **kwargs):
-            captured.update(kwargs)
-            yield {"type": "status", "state": "working"}
-            yield {"type": "result", "session_id": "mock-123", "summary": "Done"}
-            yield {"type": "status", "state": "waiting"}
+        async def mock_send(message):
+            captured_messages.append(message)
 
-        with patch("warren.app.ClaudeRunner.run", side_effect=mock_run):
+        app = authed_client._transport.app
+        with patch.object(app.state.adapter, "send", side_effect=mock_send):
             resp = await authed_client.post("/sessions", json={
                 "repo": "test-repo",
                 "message": "hello",
             })
             assert resp.status_code == 200
 
-        assert captured.get("model") == "opus"
-        assert "test system prompt" in captured.get("append_system_prompt", "")
+        assert len(captured_messages) == 1
+        msg = captured_messages[0]
+        assert msg.payload["model"] == "opus"
+        assert "test system prompt" in msg.payload.get("append_system_prompt", "")

@@ -16,13 +16,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
+from warren.adapters import BackendMessage
+from warren.adapters.direct import DirectAdapter
 from warren.auth import (
     confirm_pairing,
     generate_creation_qr_png,
     generate_pairing_token,
     generate_qr_png,
 )
-from warren.claude_runner import ClaudeRunner
 from warren.config import CommandsConfig, Settings, load_config, save_commands, save_repos
 from warren.db import Database
 from warren.lifecycle import lifecycle_loop
@@ -48,6 +49,29 @@ class SendMessageRequest(BaseModel):
     message: str
 
 
+def create_adapter(settings: Settings, config):
+    """Create the backend adapter based on settings."""
+    if settings.backend == "direct":
+        backend_cfg = config.backend_config.get("direct", {})
+        return DirectAdapter(
+            claude_bin=backend_cfg.get("claude_bin", settings.claude_bin),
+            max_concurrent=backend_cfg.get("max_concurrent", config.max_concurrent_sessions),
+        )
+    raise ValueError(f"Unknown backend: {settings.backend}")
+
+
+async def event_pump(adapter, event_queues, db):
+    """Route backend events to per-session SSE queues."""
+    async for event in adapter.events():
+        queue = event_queues.get(event.session_id)
+        if queue:
+            await queue.put(event.data)
+            if event.kind == "result" and event.data.get("session_id"):
+                await db.update_claude_session_id(
+                    event.session_id, event.data["session_id"]
+                )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory."""
     if settings is None:
@@ -70,13 +94,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "Set this environment variable before creating sessions."
             )
 
-        app.state.runner = ClaudeRunner(
-            claude_bin=settings.claude_bin,
-            max_concurrent=config.max_concurrent_sessions,
-        )
+        adapter = create_adapter(settings, config)
+        await adapter.start()
+        app.state.adapter = adapter
 
         # session_id -> asyncio.Queue for SSE events
         app.state.event_queues: dict[str, asyncio.Queue] = {}
+
+        pump_task = asyncio.create_task(event_pump(
+            adapter, app.state.event_queues, db,
+        ))
 
         # Start lifecycle sweep background task
         lifecycle_task = asyncio.create_task(lifecycle_loop(
@@ -88,7 +115,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         yield
 
+        pump_task.cancel()
         lifecycle_task.cancel()
+        await adapter.stop()
 
         await db.close()
 
@@ -328,7 +357,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         repo_config = config.repos[body.repo]
         repo_path = repo_config.path
-        runner: ClaudeRunner = request.app.state.runner
+        adapter = app.state.adapter
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
         session_id = uuid.uuid4().hex
@@ -336,41 +365,19 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         await db.create_session(session_id, name, body.repo)
         await db.save_message(session_id, body.message)
 
-        # Create event queue and run Claude in background (non-blocking)
-        queue: asyncio.Queue = asyncio.Queue()
-        queues[session_id] = queue
+        queues[session_id] = asyncio.Queue()
 
-        async def _run():
-            try:
-                async for event in runner.run(
-                    message=body.message,
-                    repo_path=repo_path,
-                    model=repo_config.model,
-                    append_system_prompt=repo_config.append_system_prompt,
-                ):
-                    await queue.put(event)
-                    if (
-                        event.get("type") == "result"
-                        and event.get("session_id")
-                    ):
-                        await db.update_claude_session_id(
-                            session_id, event["session_id"]
-                        )
-            except FileNotFoundError as e:
-                await queue.put({
-                    "type": "error",
-                    "message": f"Repo not found: {e.filename or repo_path}",
-                })
-                await queue.put({"type": "status", "state": "waiting"})
-            except Exception as e:
-                logger.exception("Claude runner failed")
-                await queue.put({
-                    "type": "error",
-                    "message": str(e),
-                })
-                await queue.put({"type": "status", "state": "waiting"})
+        await adapter.send(BackendMessage(
+            kind="new_session",
+            session_id=session_id,
+            payload={
+                "message": body.message,
+                "repo_path": repo_path,
+                "model": repo_config.model,
+                "append_system_prompt": repo_config.append_system_prompt,
+            },
+        ))
 
-        asyncio.create_task(_run())
         return {"session_id": session_id, "name": name, "repo": body.repo}
 
     @app.post("/sessions/{session_id}/msg")
@@ -388,44 +395,30 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         config = request.app.state.config
         repo_config = config.repos[session["repo"]]
         repo_path = repo_config.path
-        runner: ClaudeRunner = request.app.state.runner
+        adapter = app.state.adapter
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
-        # Ensure queue exists
         if session_id not in queues:
             queues[session_id] = asyncio.Queue()
-        queue = queues[session_id]
 
         await db.touch(session_id)
         await db.save_message(session_id, body.message)
         await db.update_status(session_id, "active")
 
-        # Run in background task so we can return immediately
         claude_sid = session.get("claude_session_id")
 
-        async def _run():
-            try:
-                async for event in runner.run(
-                    message=body.message,
-                    repo_path=repo_path,
-                    resume_session_id=claude_sid,
-                    model=repo_config.model,
-                    append_system_prompt=repo_config.append_system_prompt,
-                ):
-                    await queue.put(event)
-                    if (
-                        event.get("type") == "result"
-                        and event.get("session_id")
-                    ):
-                        await db.update_claude_session_id(
-                            session_id, event["session_id"]
-                        )
-            except Exception as e:
-                logger.exception("Claude runner failed")
-                await queue.put({"type": "error", "message": str(e)})
-                await queue.put({"type": "status", "state": "waiting"})
+        await adapter.send(BackendMessage(
+            kind="user_message",
+            session_id=session_id,
+            payload={
+                "message": body.message,
+                "repo_path": repo_path,
+                "resume_session_id": claude_sid,
+                "model": repo_config.model,
+                "append_system_prompt": repo_config.append_system_prompt,
+            },
+        ))
 
-        asyncio.create_task(_run())
         return {"status": "streaming", "session_id": session_id}
 
     @app.get("/sessions/{session_id}/stream")
@@ -473,6 +466,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         # Clean up queue
         queues: dict[str, asyncio.Queue] = app.state.event_queues
         queues.pop(session_id, None)
+        adapter = app.state.adapter
+        await adapter.send(BackendMessage(kind="cancel", session_id=session_id))
         return {"status": "terminated"}
 
     # Prevent Cloudflare / WebView caching of creation files
