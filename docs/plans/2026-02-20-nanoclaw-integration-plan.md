@@ -1,14 +1,126 @@
-# Autonomous Operations Implementation Plan
+# Warren Autonomous Operations & AI-Native Platform Plan
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Add containerized agent execution, scheduled tasks, agent swarms, monitoring, and push notifications to Warren natively. Inspired by NanoClaw's architecture.
+**Goal:** Transform Warren into an AI-native platform with containerized execution, autonomous operations, and self-extensibility. Inspired by NanoClaw's architecture.
 
-**Architecture:** Single FastAPI process. Docker containers for all Claude CLI execution. Cron scheduler for recurring tasks. Parallel/pipeline swarms. ntfy.sh for push notifications. R1 UI for dashboards.
+**Architecture:** Single FastAPI process. Docker containers for Claude CLI. Cron scheduler. Parallel/pipeline swarms. ntfy.sh notifications. Claude Code skills for self-setup, customization, and debugging.
 
-**Tech Stack:** Python 3.11, FastAPI, aiosqlite, Docker CLI (via asyncio subprocess), croniter, httpx, pydantic
+**Tech Stack:** Python 3.11, FastAPI, aiosqlite, Docker CLI (asyncio subprocess), croniter, httpx, pydantic
 
 **Design Doc:** `docs/plans/2026-02-20-nanoclaw-integration-design.md`
+
+---
+
+## Phase 0: AI-Native Foundation (Skills)
+
+Skills come first because they make everything else easier to build, deploy,
+and debug. They also establish the AI-native philosophy from the start.
+
+### Task 0a: Create /setup skill
+
+**Files:**
+- Create: `.claude/skills/setup/SKILL.md`
+- Create: `.claude/skills/setup/scripts/01-check-env.sh`
+- Create: `.claude/skills/setup/scripts/02-install-deps.sh`
+- Create: `.claude/skills/setup/scripts/03-setup-docker.sh`
+- Create: `.claude/skills/setup/scripts/04-configure.sh`
+- Create: `.claude/skills/setup/scripts/05-verify.sh`
+
+**SKILL.md** guides Claude through first-time Warren deployment on a VPS:
+1. Check environment (OS, Python, Docker, node, uv)
+2. Install dependencies (uv sync, npm for container image)
+3. Build Docker container image
+4. Configure (config.yaml, .env, systemd service, Cloudflare tunnel)
+5. End-to-end verification
+
+Each script emits structured JSON status blocks. Claude parses them and
+fixes failures automatically. Only pauses for things that genuinely need
+human action (API keys, domain config).
+
+**Principle:** "Fix it. Don't tell the user to go fix it themselves."
+
+**Step 1: Write SKILL.md**
+
+Follow NanoClaw's setup skill as a reference for structure and tone. Adapt
+for Warren's Python/FastAPI stack and Linux VPS target.
+
+**Step 2: Write check scripts**
+
+Each script checks one thing and outputs a JSON status block:
+```bash
+echo '{"component":"docker","status":"ok","version":"24.0.7"}'
+```
+
+**Step 3: Test by running /setup in the Warren repo**
+
+Verify Claude correctly navigates the skill on a fresh checkout.
+
+**Step 4: Commit**
+
+```bash
+git add .claude/skills/setup/
+git commit -m "feat: add /setup skill for AI-guided VPS deployment"
+```
+
+### Task 0b: Create /customize skill
+
+**Files:**
+- Create: `.claude/skills/customize/SKILL.md`
+
+Open-ended customization skill. Documents Warren's architecture, extension
+points, and modification patterns so Claude can handle any request:
+
+- Adding API endpoints
+- Adding notification channels
+- Changing container behavior
+- Modifying R1 UI
+- Adding scheduled tasks
+
+Reference: NanoClaw's `/customize` skill pattern -- understand the request,
+plan changes, implement, test.
+
+```bash
+git add .claude/skills/customize/
+git commit -m "feat: add /customize skill for AI-driven extensibility"
+```
+
+### Task 0c: Create /debug skill
+
+**Files:**
+- Create: `.claude/skills/debug/SKILL.md`
+
+Troubleshooting skill for:
+- Container failures (build, startup, timeout)
+- Scheduler issues (tasks not running, cron syntax)
+- Session problems (SSE not streaming, auth failures)
+- Networking (Cloudflare tunnel, port conflicts)
+
+Pattern: run diagnostic commands, parse structured output, diagnose, fix.
+
+```bash
+git add .claude/skills/debug/
+git commit -m "feat: add /debug skill for AI-guided troubleshooting"
+```
+
+### Task 0d: Expand CLAUDE.md with extension points
+
+**Files:**
+- Modify: `CLAUDE.md`
+
+Add an "Extension Points" section documenting:
+- How to add notification channels
+- How to add scheduled tasks
+- How to add container profiles
+- How to add API endpoints
+- Where key abstractions live
+
+This teaches Claude how to extend Warren without needing a specific skill.
+
+```bash
+git add CLAUDE.md
+git commit -m "docs: add extension points to CLAUDE.md for AI-native development"
+```
 
 ---
 
@@ -382,6 +494,8 @@ past task results and suggests improvements.
 ## Dependency Graph
 
 ```
+Tasks 0a-0d (Skills + CLAUDE.md) -- can be done independently, no deps
+  |
 Task 1 (Dockerfile)
   |
 Task 2 (Container runner)
@@ -403,7 +517,13 @@ Task 18 (Self-improving ops)
 
 ## Notes
 
+- **Phase 0 (skills) has no code dependencies** -- can start immediately, in
+  parallel with infrastructure work. Skills are documentation + scripts, not
+  Warren server code.
 - `WARREN_CONTAINER_ENABLED=false` is default -- existing deploys unaffected.
 - Docker must be installed; `docker` available to the Warren process user.
 - Build image first: `cd server/container && ./build.sh`
 - Add httpx to prod dependencies (currently dev-only).
+- The `/setup` skill itself guides through Docker installation, image building,
+  and service configuration -- so deploying the infrastructure becomes
+  AI-assisted from day one.

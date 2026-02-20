@@ -1,29 +1,18 @@
-# Autonomous Operations Design (Inspired by NanoClaw)
+# Warren Autonomous Operations & AI-Native Platform Design
 
 ## Summary
 
-Add containerized execution, scheduled tasks, agent swarms, and monitoring
-to Warren natively. Inspired by NanoClaw's architecture but built entirely in
-Python within Warren's existing codebase. No external dependencies beyond Docker.
+Transform Warren from an AI-assisted tool into an AI-native platform. Three
+capabilities layered together:
 
-## Background
+1. **Containerized execution** -- all Claude runs in Docker containers
+2. **Autonomous operations** -- scheduled tasks, agent swarms, monitoring, ntfy.sh
+3. **AI-native extensibility** -- skills, self-setup, self-healing, self-documentation
 
-We studied NanoClaw's source code (github.com/qwibitai/nanoclaw) to understand
-its container isolation, scheduling, and agent execution patterns. NanoClaw is a
-TypeScript WhatsApp bot with no REST API -- deep integration wasn't feasible.
-Instead, we're porting its best ideas into Warren natively.
-
-**Key concepts borrowed from NanoClaw:**
-- Docker containers for all agent execution (interactive + autonomous)
-- Volume mount security with allowlists
-- Secrets passed via environment variables (not written to disk)
-- Per-session isolated `.claude/` directories
-- Cron/interval/once task scheduling
-- Streaming output parsed from container stdout
+Inspired by studying NanoClaw's source code (github.com/qwibitai/nanoclaw).
+Built entirely in Python within Warren's existing codebase.
 
 ## Architecture
-
-Single FastAPI process with Docker for agent isolation:
 
 ```
 +----------------------------------------------------------+
@@ -32,16 +21,17 @@ Single FastAPI process with Docker for agent isolation:
 |  +----------------------------------------------------+  |
 |  |  Warren (FastAPI)                                  |  |
 |  |                                                    |  |
-|  |  Interactive layer:     Autonomous layer:          |  |
+|  |  Interactive:           Autonomous:                |  |
 |  |  - R1 sessions          - Task scheduler (cron)    |  |
 |  |  - SSE streaming        - Swarm orchestrator       |  |
 |  |  - QR pairing           - Health monitor           |  |
 |  |  - Command palette      - ntfy.sh notifications    |  |
 |  |                                                    |  |
-|  |  Container runner:                                 |  |
-|  |  - Docker CLI subprocess management                |  |
-|  |  - Volume mount security                           |  |
-|  |  - Per-session isolation                           |  |
+|  |  Container runner:      AI-native:                 |  |
+|  |  - Docker subprocess    - .claude/skills/*         |  |
+|  |  - Mount security       - Self-setup (/setup)      |  |
+|  |  - Session isolation    - Self-healing (/debug)    |  |
+|  |                         - Self-extending           |  |
 |  |                                                    |  |
 |  |  /api/tasks/*  /api/swarms/*  /api/monitor/*       |  |
 |  +----------------------------------------------------+  |
@@ -51,21 +41,84 @@ Single FastAPI process with Docker for agent isolation:
 |  +----------------------+  +----------------------+      |
 |  |  Container A         |  |  Container B         |      |
 |  |  claude -p "..."     |  |  claude -p "..."     |      |
-|  |  /workspace/repo (ro)|  |  /workspace/repo (rw)|      |
 |  +----------------------+  +----------------------+      |
 |                                                          |
 |  Cloudflare Tunnel                                       |
 +----------------------------------------------------------+
 ```
 
-## Container Isolation
+---
 
-All Claude execution runs in Docker containers. Warren's ClaudeRunner gains
-a container mode that wraps `claude` CLI invocations in `docker run`.
+## Part 1: AI-Native Extensibility
+
+This comes first because it makes everything else easier to build and maintain.
+
+### Warren Skills
+
+Skills live in `.claude/skills/` in the Warren repo. They guide Claude Code
+through complex operations on Warren itself.
+
+```
+.claude/skills/
+  setup/
+    SKILL.md             # VPS deployment wizard
+    scripts/
+      01-check-env.sh    # Detect OS, Docker, Python, node
+      02-install-deps.sh # uv sync, npm install
+      03-setup-docker.sh # Build container image
+      04-configure.sh    # config.yaml, .env, systemd
+      05-verify.sh       # End-to-end health check
+  customize/
+    SKILL.md             # Open-ended: "add X to Warren"
+  debug/
+    SKILL.md             # Diagnose containers, scheduler, networking
+  add-notification/
+    SKILL.md             # Add a notification channel
+    add/                 # Template: notify_{channel}.py
+    modify/              # Intent files for wiring
+  add-scheduled-task/
+    SKILL.md             # Define + test a new scheduled task
+```
+
+**Design principle from NanoClaw:** "When something is broken or missing, fix
+it. Don't tell the user to go fix it themselves unless it genuinely requires
+their manual action."
+
+### Self-Documenting CLAUDE.md
+
+Warren's CLAUDE.md expands to serve as an AI navigation guide:
+
+```markdown
+## Extension Points
+
+To add a notification channel: create server/src/warren/notify_{name}.py
+implementing send(title, message). Register in config.py NotifyChannel enum.
+
+To add a scheduled task: add entry to config.yaml scheduled_tasks section.
+See docs/plans/2026-02-20-nanoclaw-integration-design.md for schema.
+
+To add a container profile: add entry to config.yaml container_profiles.
+
+To add an API endpoint: add route in app.py inside create_app().
+```
+
+### Self-Healing Pattern
+
+Health check scripts emit structured JSON status blocks:
+
+```json
+{"component": "docker", "status": "ok"}
+{"component": "scheduler", "status": "error", "detail": "croniter not installed"}
+{"component": "ntfy", "status": "ok"}
+```
+
+The `/debug` skill reads these and fixes problems automatically.
+
+---
+
+## Part 2: Container Isolation
 
 ### Container Image
-
-Simpler than NanoClaw's (no Chromium/browser automation):
 
 ```dockerfile
 FROM node:22-slim
@@ -78,37 +131,15 @@ WORKDIR /workspace/repo
 ENTRYPOINT ["claude"]
 ```
 
-The image has Claude CLI installed. Warren passes CLI flags via `docker run`
-arguments.
+### ClaudeRunner Container Mode
 
-### How ClaudeRunner Changes
+When `WARREN_CONTAINER_ENABLED=true`, ClaudeRunner spawns Claude CLI inside
+Docker containers via `asyncio.create_subprocess_exec("docker", "run", ...)`.
 
-Current (bare subprocess):
-```python
-proc = await asyncio.create_subprocess_exec(
-    "claude", "-p", message, "--output-format", "stream-json", ...
-    cwd=repo_path,
-)
-```
+The existing `parse_stream_line()` works unchanged -- Docker passes container
+stdout transparently.
 
-New (containerized):
-```python
-proc = await asyncio.create_subprocess_exec(
-    "docker", "run", "-i", "--rm",
-    "--name", container_name,
-    "-v", f"{repo_path}:/workspace/repo:ro",
-    "-v", f"{session_dir}:/home/node/.claude",
-    "-e", f"ANTHROPIC_API_KEY={api_key}",
-    "--memory", profile.memory,
-    "--network", "none" if not profile.network else "bridge",
-    CONTAINER_IMAGE,
-    "-p", message, "--output-format", "stream-json",
-    "--dangerously-skip-permissions",
-)
-```
-
-The streaming output parsing (`parse_stream_line`) is unchanged -- Docker
-transparently passes container stdout through.
+Falls back to bare subprocess when containers disabled (local dev).
 
 ### Container Profiles
 
@@ -119,19 +150,16 @@ container_profiles:
     network: true
     max_runtime: 3600
     memory: 1g
-
   readonly:
     repo_access: readonly
     network: false
     max_runtime: 300
     memory: 512m
-
   writable:
     repo_access: readwrite
     network: false
     max_runtime: 600
     memory: 1g
-
   networked:
     repo_access: readonly
     network: true
@@ -141,31 +169,20 @@ container_profiles:
 
 ### Mount Security
 
-Inspired by NanoClaw's allowlist model. Only directories explicitly listed
-in `config.yaml` can be mounted into containers:
-
-```yaml
-repos:
-  warren:
-    path: /opt/warren
-  myproject:
-    path: /opt/myproject
-```
-
-Only paths in `repos` are mountable. The container runner validates this
-before spawning. No arbitrary host paths allowed.
+Only repo paths from `config.yaml` are mountable. Container runner validates
+before spawning. Inspired by NanoClaw's allowlist model.
 
 ### Session Isolation
 
-Each Warren session gets its own `.claude/` directory at
-`data/sessions/{session_id}/.claude/`. This is mounted into the container
-at `/home/node/.claude/`, giving each session independent conversation
-history. Same pattern as NanoClaw.
+Each session gets its own `.claude/` dir at
+`data/sessions/{session_id}/.claude/`, mounted into the container at
+`/home/node/.claude/`. Same pattern as NanoClaw.
 
-## Scheduled Tasks
+---
 
-YAML-defined recurring jobs with cron scheduling. A scheduler loop runs
-alongside the existing lifecycle loop.
+## Part 3: Autonomous Operations
+
+### Scheduled Tasks
 
 ```yaml
 scheduled_tasks:
@@ -175,40 +192,25 @@ scheduled_tasks:
     prompt: "Run ruff check and bandit. Report any new findings."
     container_profile: readonly
     notify: [ntfy, r1]
-
   dependency-check:
     schedule: "0 9 * * 1"
     repo: warren
     prompt: "Check for outdated dependencies and security advisories."
     container_profile: networked
     notify: [ntfy]
-
   health-report:
     schedule: "*/30 * * * *"
     prompt: "Check Warren service health, recent errors, request patterns."
     container_profile: readonly
     notify: [r1]
-
-  log-analysis:
-    schedule: "0 8 * * *"
-    prompt: "Analyze yesterday's access logs. Flag anomalies."
-    container_profile: readonly
-    notify: [ntfy, r1]
 ```
 
-Flow:
-1. Scheduler loop ticks every 30s
-2. Evaluates cron expressions against current time (croniter)
-3. For due tasks, spawns a containerized Claude CLI agent
-4. Captures result (the `result` event from stream-json)
-5. Stores in SQLite `task_runs` table
-6. Sends notifications to configured channels
+Scheduler loop ticks every 30s, evaluates cron with croniter, spawns
+containerized agents, stores results in SQLite, sends notifications.
 
-## Agent Swarms
+### Agent Swarms
 
-Two patterns:
-
-### Parallel Swarm
+**Parallel:** N containers via asyncio.gather, then synthesizer combines.
 
 ```yaml
 swarms:
@@ -217,151 +219,102 @@ swarms:
     repo: warren
     agents:
       - name: auth-reviewer
-        prompt: "Review authentication and authorization code."
+        prompt: "Review auth code."
         container_profile: readonly
       - name: owasp-scanner
-        prompt: "Check for OWASP top 10 vulnerabilities."
-        container_profile: readonly
-      - name: infra-reviewer
-        prompt: "Review deployment, networking, secrets management."
+        prompt: "Check OWASP top 10."
         container_profile: readonly
     synthesizer:
-      prompt: "Combine these agent reports into one executive summary."
+      prompt: "Combine findings into executive summary."
     notify: [ntfy, r1]
 ```
 
-Warren spawns N containers in parallel (asyncio.gather), collects results,
-then spawns one more container with the synthesizer prompt + agent findings.
+**Pipeline:** Sequential, `{previous_result}` substitution between steps.
 
-### Pipeline Swarm
-
-```yaml
-swarms:
-  fix-and-test:
-    type: pipeline
-    repo: warren
-    agents:
-      - name: scanner
-        prompt: "Scan for security issues."
-        container_profile: readonly
-      - name: fixer
-        prompt: "Fix the issues found: {previous_result}"
-        container_profile: writable
-      - name: tester
-        prompt: "Run tests to verify fixes: {previous_result}"
-        container_profile: readonly
-    notify: [ntfy, r1]
-```
-
-Sequential execution. Each agent's result is injected into the next
-agent's prompt via `{previous_result}` substitution.
-
-## Notifications (ntfy.sh)
-
-Simple HTTP POST for push notifications:
+### Notifications (ntfy.sh)
 
 ```python
-async def notify_ntfy(topic: str, title: str, message: str):
+async def send(self, title: str, message: str) -> None:
     async with httpx.AsyncClient() as client:
         await client.post(
-            f"https://ntfy.sh/{topic}",
+            f"{self._server}/{self._topic}",
             content=message,
             headers={"Title": title},
         )
 ```
 
-Configure in settings:
-```
-WARREN_NTFY_TOPIC=warren-alerts
-```
+### Monitoring
 
-Or self-host ntfy on the same VPS for privacy.
+- `GET /api/monitor/health` -- active containers, disk, errors
+- `GET /api/monitor/alerts` -- from failed tasks, health anomalies
+- SQLite tables: `task_runs`, `swarm_runs`, `alerts`
 
-## Monitoring
+### Self-Improving Ops
 
-### Health endpoint
-
-`GET /api/monitor/health` returns:
-- Warren service status
-- Active container count
-- Disk free / total
-- Recent error count from task runs
-
-### Alerts
-
-Stored in SQLite `alerts` table. Created by:
-- Failed task runs
-- Health check anomalies
-- Container timeout / crash
-
-Surfaced through `GET /api/monitor/alerts` and R1 UI.
-
-## Self-Improving Ops
-
-A meta-review scheduled task (no new code needed):
+A scheduled task that reviews its own task history:
 
 ```yaml
 scheduled_tasks:
   meta-review:
     schedule: "0 9 * * 5"
-    prompt: |
-      Review the past week's scheduled task results stored in the database.
-      Identify patterns, recurring issues, and suggest improvements to task
-      schedules or prompts. Write your suggestions as a report.
+    prompt: "Review this week's task results. Suggest improvements."
     container_profile: readonly
     notify: [ntfy, r1]
 ```
 
-Human-in-the-loop: you review suggestions from R1 or phone notifications.
+Human-in-the-loop: you approve or reject suggestions.
 
-## R1 UI (240x282)
+---
 
-New views via command palette:
+## Part 4: R1 UI
 
-- **Task Dashboard** -- scheduled tasks with status, last/next run, tap for
-  history
-- **Swarm View** -- agent progress during execution, synthesized result
-- **Monitor View** -- health indicators, recent alerts, resource gauges
+New views via command palette (240x282):
 
-## Warren API Additions
+- **Task Dashboard** -- task list, status, history, "Run Now" button
+- **Swarm View** -- agent progress, synthesized results
+- **Monitor View** -- health indicators, alerts, resource gauges
 
-### Tasks
-- `GET /api/tasks` -- list scheduled task definitions and latest status
-- `POST /api/tasks/{name}/trigger` -- manually trigger a task
-- `GET /api/tasks/{name}/history` -- past runs and results
+---
 
-### Swarms
-- `GET /api/swarms` -- list swarm definitions
-- `POST /api/swarms/{name}/run` -- launch a swarm
-- `GET /api/swarms/runs/{run_id}` -- check progress and results
+## API Additions
 
-### Monitor
-- `GET /api/monitor/health` -- system health snapshot
-- `GET /api/monitor/alerts` -- recent alerts
+- `GET /api/tasks` | `POST /api/tasks/{name}/trigger` | `GET /api/tasks/{name}/history`
+- `GET /api/swarms` | `POST /api/swarms/{name}/run` | `GET /api/swarms/runs/{id}`
+- `GET /api/monitor/health` | `GET /api/monitor/alerts`
+
+---
 
 ## New Files
 
 ```
+.claude/skills/
+  setup/SKILL.md + scripts/
+  customize/SKILL.md
+  debug/SKILL.md
+  add-notification/SKILL.md + templates
+  add-scheduled-task/SKILL.md
+
 server/src/warren/
-  container.py       # Docker container runner, mount security
-  scheduler.py       # Cron scheduler loop
-  swarm.py           # Parallel + pipeline swarm orchestrator
-  notify.py          # ntfy.sh notification client
+  container.py         # Docker runner, mount security
+  scheduler.py         # Cron scheduler loop
+  swarm.py             # Parallel + pipeline orchestrator
+  notify.py            # ntfy.sh client
 
 server/container/
-  Dockerfile         # Warren agent container image
+  Dockerfile           # Warren agent container image
+  build.sh
 
 server/tests/
   test_container.py
   test_scheduler.py
   test_swarm.py
   test_notify.py
-  test_config.py     # Config expansion tests
-  test_db.py         # DB schema extension tests
+  test_config.py
+  test_db.py
 ```
 
 ## Dependencies
 
-- `croniter` -- cron expression parsing
-- `httpx` -- ntfy.sh notifications (already available for tests)
-- Docker -- container runtime (must be installed on VPS)
+- `croniter` -- cron parsing
+- `httpx` -- ntfy (move to prod deps)
+- Docker -- container runtime on VPS
