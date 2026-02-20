@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warren Settings</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: #0a0a0a;
+  color: #00ff00;
+  font-family: monospace;
+  margin: 0;
+  padding: 1.5rem;
+  font-size: 14px;
+  line-height: 1.5;
+}
+h1 { font-size: 1.5rem; margin: 0 0 1.5rem; border-bottom: 1px solid #0f03; padding-bottom: 0.5rem; }
+h2 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; color: #0f0; }
+.section {
+  background: #111;
+  border: 1px solid #0f03;
+  border-radius: 4px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+label { display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: #0f0a; }
+input[type="text"], textarea, select {
+  background: #0a0a0a;
+  color: #0f0;
+  border: 1px solid #0f04;
+  padding: 0.4rem 0.5rem;
+  font-family: monospace;
+  font-size: 13px;
+  width: 100%;
+  border-radius: 2px;
+}
+input[type="text"]:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: #0f0;
+}
+textarea { resize: vertical; min-height: 60px; }
+select { cursor: pointer; }
+select option { background: #111; color: #0f0; }
+button {
+  background: #0f0;
+  color: #000;
+  border: none;
+  padding: 0.4rem 1rem;
+  font-family: monospace;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 2px;
+  font-weight: bold;
+}
+button:hover { background: #0c0; }
+button.danger {
+  background: transparent;
+  color: #f44;
+  border: 1px solid #f443;
+  padding: 0.3rem 0.6rem;
+  font-size: 12px;
+}
+button.danger:hover { background: #f441; }
+button.secondary {
+  background: transparent;
+  color: #0f0;
+  border: 1px solid #0f04;
+}
+button.secondary:hover { background: #0f01; }
+.row {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 0.5rem;
+  align-items: start;
+  margin-bottom: 0.5rem;
+}
+.row input, .row textarea { margin: 0; }
+.actions-bar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+.status {
+  font-size: 12px;
+  margin-left: auto;
+  min-height: 1.2em;
+}
+.status.ok { color: #0f0; }
+.status.err { color: #f44; }
+.repo-card {
+  border: 1px solid #0f02;
+  border-radius: 3px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  background: #0a0a0a;
+}
+.repo-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: #0f0;
+}
+.repo-field { margin-bottom: 0.5rem; }
+.loading {
+  color: #0f08;
+  padding: 2rem;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<h1>// WARREN SETTINGS</h1>
+<div id="loading" class="loading">Loading configuration...</div>
+<div id="app" style="display:none">
+
+  <!-- Commands Section -->
+  <div class="section">
+    <h2>ACTIONS</h2>
+    <div id="actions-list"></div>
+    <div class="actions-bar">
+      <button class="secondary" id="btn-add-action">+ Add action</button>
+    </div>
+
+    <h2>TEMPLATES</h2>
+    <div id="templates-list"></div>
+    <div class="actions-bar">
+      <button class="secondary" id="btn-add-template">+ Add template</button>
+    </div>
+
+    <div class="actions-bar" style="margin-top:1rem">
+      <button id="btn-save-commands">Save commands</button>
+      <span id="cmd-status" class="status"></span>
+    </div>
+  </div>
+
+  <!-- Repos Section -->
+  <div class="section">
+    <h2>REPOS</h2>
+    <div id="repos-list"></div>
+    <div class="actions-bar">
+      <button id="btn-save-repos">Save repos</button>
+      <span id="repo-status" class="status"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  function el(id) { return document.getElementById(id); }
+
+  function makeEl(tag, attrs, children) {
+    var e = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function(k) {
+        if (k === "className") e.className = attrs[k];
+        else if (k === "textContent") e.textContent = attrs[k];
+        else if (k.indexOf("data-") === 0) e.setAttribute(k, attrs[k]);
+        else e[k] = attrs[k];
+      });
+    }
+    if (children) children.forEach(function(c) { if (c) e.appendChild(c); });
+    return e;
+  }
+
+  function showStatus(id, msg, ok) {
+    var s = el(id);
+    s.textContent = msg;
+    s.className = "status " + (ok ? "ok" : "err");
+    if (ok) setTimeout(function() { s.textContent = ""; }, 3000);
+  }
+
+  function apiFetch(url, opts) {
+    opts = opts || {};
+    opts.credentials = "include";
+    opts.headers = opts.headers || {};
+    if (opts.body && typeof opts.body === "string") {
+      opts.headers["Content-Type"] = "application/json";
+    }
+    return fetch(url, opts).then(function(r) {
+      if (r.status === 403) {
+        window.location.href = "/admin";
+        return Promise.reject(new Error("Unauthorized"));
+      }
+      return r;
+    });
+  }
+
+  // --- Editable row (for actions and templates) ---
+
+  function makeEditableRow(label, prompt, container) {
+    var div = makeEl("div", { className: "row" });
+    var labelInput = makeEl("input", { type: "text", placeholder: "Label", value: label });
+    var promptInput = makeEl("input", { type: "text", placeholder: "Prompt", value: prompt });
+    var delBtn = makeEl("button", { className: "danger", title: "Delete", textContent: "X" });
+    delBtn.addEventListener("click", function() { div.remove(); });
+    div.appendChild(labelInput);
+    div.appendChild(promptInput);
+    div.appendChild(delBtn);
+    container.appendChild(div);
+  }
+
+  function addAction(action) {
+    action = action || { label: "", prompt: "" };
+    makeEditableRow(action.label, action.prompt, el("actions-list"));
+  }
+
+  function addTemplate(tmpl) {
+    tmpl = tmpl || { label: "", prompt: "" };
+    makeEditableRow(tmpl.label, tmpl.prompt, el("templates-list"));
+  }
+
+  // --- Repo card ---
+
+  function makeRepoCard(name, repo) {
+    var card = makeEl("div", { className: "repo-card", "data-repo": name });
+
+    var heading = makeEl("h3", { textContent: name });
+    card.appendChild(heading);
+
+    // Model dropdown
+    var modelField = makeEl("div", { className: "repo-field" });
+    var modelLabel = makeEl("label", { textContent: "Model" });
+    var modelSelect = makeEl("select");
+    var models = [
+      { value: "", text: "(default)" },
+      { value: "opus", text: "opus" },
+      { value: "sonnet", text: "sonnet" },
+      { value: "haiku", text: "haiku" },
+    ];
+    models.forEach(function(m) {
+      var opt = makeEl("option", { value: m.value, textContent: m.text });
+      if (repo.model === m.value) opt.selected = true;
+      modelSelect.appendChild(opt);
+    });
+    modelField.appendChild(modelLabel);
+    modelField.appendChild(modelSelect);
+    card.appendChild(modelField);
+
+    // System prompt textarea
+    var promptField = makeEl("div", { className: "repo-field" });
+    var promptLabel = makeEl("label", { textContent: "System prompt (appended)" });
+    var promptArea = makeEl("textarea", { value: repo.append_system_prompt || "" });
+    promptField.appendChild(promptLabel);
+    promptField.appendChild(promptArea);
+    card.appendChild(promptField);
+
+    return card;
+  }
+
+  // --- Collect and save ---
+
+  function collectRows(containerId) {
+    var items = [];
+    el(containerId).querySelectorAll(".row").forEach(function(row) {
+      var inputs = row.querySelectorAll("input");
+      var label = inputs[0].value.trim();
+      var prompt = inputs[1].value.trim();
+      if (label || prompt) items.push({ label: label, prompt: prompt });
+    });
+    return items;
+  }
+
+  function saveCommands() {
+    var actions = collectRows("actions-list");
+    var templates = collectRows("templates-list");
+    apiFetch("/config/commands", {
+      method: "PUT",
+      body: JSON.stringify({ actions: actions, templates: templates }),
+    }).then(function(r) {
+      if (!r.ok) return r.text().then(function(t) { throw new Error(t); });
+      showStatus("cmd-status", "Saved", true);
+    }).catch(function(e) {
+      showStatus("cmd-status", "Error: " + e.message, false);
+    });
+  }
+
+  function saveRepos() {
+    var payload = {};
+    el("repos-list").querySelectorAll(".repo-card").forEach(function(card) {
+      var name = card.getAttribute("data-repo");
+      var model = card.querySelector("select").value;
+      var prompt = card.querySelector("textarea").value;
+      payload[name] = { model: model, append_system_prompt: prompt };
+    });
+    apiFetch("/config/repos", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }).then(function(r) {
+      if (!r.ok) return r.text().then(function(t) { throw new Error(t); });
+      showStatus("repo-status", "Saved", true);
+    }).catch(function(e) {
+      showStatus("repo-status", "Error: " + e.message, false);
+    });
+  }
+
+  // --- Event listeners ---
+
+  el("btn-add-action").addEventListener("click", function() { addAction(); });
+  el("btn-add-template").addEventListener("click", function() { addTemplate(); });
+  el("btn-save-commands").addEventListener("click", saveCommands);
+  el("btn-save-repos").addEventListener("click", saveRepos);
+
+  // --- Init ---
+
+  apiFetch("/config").then(function(r) {
+    if (!r.ok) throw new Error("Failed to load config");
+    return r.json();
+  }).then(function(data) {
+    // Render actions
+    (data.commands.actions || []).forEach(function(a) { addAction(a); });
+    // Render templates
+    (data.commands.templates || []).forEach(function(t) { addTemplate(t); });
+    // Render repos
+    Object.keys(data.repos || {}).forEach(function(name) {
+      el("repos-list").appendChild(makeRepoCard(name, data.repos[name]));
+    });
+    el("loading").style.display = "none";
+    el("app").style.display = "block";
+  }).catch(function(e) {
+    if (e.message !== "Unauthorized") {
+      el("loading").textContent = "Error loading config: " + e.message;
+      el("loading").style.color = "#f44";
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

@@ -174,6 +174,17 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         )
         return response
 
+    @app.get("/settings", dependencies=[Depends(require_admin)])
+    async def settings_page():
+        settings_candidates = [
+            Path("/app/server/settings.html"),
+            Path(__file__).parent.parent.parent / "settings.html",
+        ]
+        for candidate in settings_candidates:
+            if candidate.is_file():
+                return HTMLResponse(content=candidate.read_text())
+        raise HTTPException(status_code=404, detail="Settings page not found")
+
     @app.get("/pair", dependencies=[Depends(require_admin)])
     async def pair(db: Database = Depends(get_db)):
         token = await generate_pairing_token(db)
