@@ -17,6 +17,7 @@
     <div class="footer">
       <div class="session-footer-row">
         <button id="btn-new-session" class="btn-primary">[ + NEW ]</button>
+        <button id="btn-monitor" class="btn-cmd-lg">[ MON ]</button>
         <button id="btn-cmd-sessions" class="btn-cmd-lg">[ CMD ]</button>
       </div>
     </div>
@@ -53,6 +54,32 @@
     </div>
     <div class="footer">
       <button id="btn-start" class="btn-primary">[ EXEC ]</button>
+    </div>
+  </div>
+
+  <!-- Monitor View -->
+  <div id="view-monitor" class="view">
+    <div class="header">
+      <button id="btn-back-monitor" class="btn-back">&lt;-</button>
+      <span class="title">MONITOR</span>
+      <span id="monitor-status" class="dot dot-gray"></span>
+    </div>
+    <div id="monitor-content" class="scroll-area">
+      <div class="monitor-section">
+        <div class="monitor-section-title">HEALTH</div>
+        <div id="monitor-health"></div>
+      </div>
+      <div class="monitor-section">
+        <div class="monitor-section-title">AGENTS</div>
+        <div id="monitor-agents"></div>
+      </div>
+      <div class="monitor-section">
+        <div class="monitor-section-title">TASKS</div>
+        <div id="monitor-tasks"></div>
+      </div>
+    </div>
+    <div class="footer">
+      <button id="btn-monitor-refresh" class="btn-primary">[ REFRESH ]</button>
     </div>
   </div>
 

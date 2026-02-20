@@ -17,6 +17,7 @@
     sessions: document.getElementById("view-sessions"),
     chat: document.getElementById("view-chat"),
     new: document.getElementById("view-new"),
+    monitor: document.getElementById("view-monitor"),
   };
   const sessionList = document.getElementById("session-list");
   const chatMessages = document.getElementById("chat-messages");
@@ -27,6 +28,11 @@
   const connDot = document.getElementById("connection-dot");
   const repoSelect = document.getElementById("repo-select");
   const initialMsg = document.getElementById("initial-msg");
+  const monitorContent = document.getElementById("monitor-content");
+  const monitorHealth = document.getElementById("monitor-health");
+  const monitorAgents = document.getElementById("monitor-agents");
+  const monitorTasks = document.getElementById("monitor-tasks");
+  const monitorStatus = document.getElementById("monitor-status");
 
   // -- Helpers --
 
@@ -47,6 +53,7 @@
 
     if (name === "sessions") refreshSessions();
     if (name === "new") loadRepos();
+    if (name === "monitor") refreshMonitor();
   }
 
   // -- Sessions View --
@@ -304,6 +311,126 @@
     chatStatus.className = "dot " + (map[state] || "dot-gray");
   }
 
+  // -- Monitor View --
+
+  async function refreshMonitor() {
+    monitorStatus.className = "dot dot-yellow";
+    try {
+      const [health, agents, tasks] = await Promise.all([
+        Warren.fetchMonitorHealth(),
+        Warren.fetchMonitorAgents(),
+        Warren.fetchMonitorTasks(),
+      ]);
+      renderMonitorHealth(health);
+      renderMonitorAgents(agents);
+      renderMonitorTasks(tasks);
+      monitorStatus.className = "dot dot-green";
+    } catch (err) {
+      monitorStatus.className = "dot dot-red";
+      monitorHealth.textContent = "";
+      const errEl = document.createElement("div");
+      errEl.className = "monitor-empty";
+      errEl.textContent = "FAILED TO LOAD";
+      monitorHealth.appendChild(errEl);
+    }
+  }
+
+  function renderMonitorHealth(data) {
+    monitorHealth.textContent = "";
+    for (const [name, info] of Object.entries(data)) {
+      const item = document.createElement("div");
+      item.className = "monitor-item";
+
+      const dot = document.createElement("span");
+      dot.className = "dot " + (info.status === "ok" ? "dot-green" : "dot-red");
+
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = name;
+
+      const value = document.createElement("span");
+      value.className = "value";
+      value.textContent = info.status === "ok" ? "ok" : (info.detail || info.status);
+
+      item.appendChild(dot);
+      item.appendChild(label);
+      item.appendChild(value);
+      monitorHealth.appendChild(item);
+    }
+  }
+
+  function renderMonitorAgents(data) {
+    monitorAgents.textContent = "";
+    const sessionIds = data.active_sessions || [];
+    if (sessionIds.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "monitor-empty";
+      empty.textContent = "No active agents";
+      monitorAgents.appendChild(empty);
+      return;
+    }
+    sessionIds.forEach((sid) => {
+      const item = document.createElement("div");
+      item.className = "monitor-item";
+
+      const dot = document.createElement("span");
+      dot.className = "dot dot-green";
+
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = sid.substring(0, 12) + "...";
+
+      item.appendChild(dot);
+      item.appendChild(label);
+
+      item.addEventListener("click", () => {
+        const session = sessions.find((s) => s.id === sid);
+        if (session) openSession(session);
+      });
+
+      monitorAgents.appendChild(item);
+    });
+  }
+
+  function renderMonitorTasks(data) {
+    monitorTasks.textContent = "";
+    const taskList = data.tasks || [];
+    if (taskList.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "monitor-empty";
+      empty.textContent = "No scheduled tasks";
+      monitorTasks.appendChild(empty);
+      return;
+    }
+    taskList.forEach((task) => {
+      const item = document.createElement("div");
+      item.className = "monitor-item";
+
+      const dot = document.createElement("span");
+      dot.className = "dot " + (task.status === "active" ? "dot-green" : "dot-yellow");
+
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = task.id;
+
+      const value = document.createElement("span");
+      value.className = "value";
+      if (task.status === "paused") {
+        value.textContent = "paused";
+      } else if (task.next_run) {
+        const next = new Date(task.next_run);
+        value.textContent = next.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } else {
+        value.textContent = task.schedule_value;
+      }
+
+      item.appendChild(dot);
+      item.appendChild(label);
+      item.appendChild(value);
+      monitorTasks.appendChild(item);
+    });
+  }
+
   // -- Command Palette --
 
   const paletteOverlay = document.getElementById("view-palette");
@@ -535,6 +662,8 @@
       renderSessionList();
     } else if (currentView === "chat") {
       chatMessages.scrollTop -= 40;
+    } else if (currentView === "monitor") {
+      monitorContent.scrollTop -= 40;
     }
   });
 
@@ -547,6 +676,8 @@
       renderSessionList();
     } else if (currentView === "chat") {
       chatMessages.scrollTop += 40;
+    } else if (currentView === "monitor") {
+      monitorContent.scrollTop += 40;
     }
   });
 
@@ -618,6 +749,9 @@
   document.getElementById("btn-back-new").addEventListener("click", () => showView("sessions"));
   document.getElementById("btn-start").addEventListener("click", startSession);
   document.getElementById("btn-cmd").addEventListener("click", () => openPalette(false));
+  document.getElementById("btn-monitor").addEventListener("click", () => showView("monitor"));
+  document.getElementById("btn-back-monitor").addEventListener("click", () => showView("sessions"));
+  document.getElementById("btn-monitor-refresh").addEventListener("click", refreshMonitor);
   document.getElementById("btn-cmd-sessions").addEventListener("click", () => openPalette(true));
   document.getElementById("btn-back-palette").addEventListener("click", closePalette);
   msgInput.addEventListener("keydown", (e) => {

@@ -112,6 +112,26 @@ const Warren = (() => {
     return es;
   }
 
+  async function fetchMonitorHealth() {
+    return _fetch("/monitor/health");
+  }
+
+  async function fetchMonitorAgents() {
+    return _fetch("/monitor/agents");
+  }
+
+  async function fetchMonitorTasks() {
+    return _fetch("/monitor/tasks");
+  }
+
+  async function pauseTask(taskId) {
+    return _fetch(`/monitor/tasks/${taskId}/pause`, { method: "POST" });
+  }
+
+  async function resumeTask(taskId) {
+    return _fetch(`/monitor/tasks/${taskId}/resume`, { method: "POST" });
+  }
+
   return {
     init,
     initFromUrl,
@@ -123,6 +143,11 @@ const Warren = (() => {
     streamSession,
     fetchCommands,
     fetchHistory,
+    fetchMonitorHealth,
+    fetchMonitorAgents,
+    fetchMonitorTasks,
+    pauseTask,
+    resumeTask,
     get serverUrl() { return _serverUrl; },
     get connected() { return !!_token; },
   };
