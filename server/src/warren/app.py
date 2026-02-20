@@ -477,6 +477,121 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         await adapter.send(BackendMessage(kind="cancel", session_id=session_id))
         return {"status": "terminated"}
 
+    # -- Monitor --
+
+    @app.get("/monitor/health")
+    async def monitor_health(
+        request: Request, _token: str = Depends(require_auth),
+    ):
+        settings = request.app.state.settings
+        result = {"warren": {"status": "ok"}}
+
+        if settings.backend == "nanoclaw":
+            import os
+            backend_cfg = request.app.state.config.backend_config.get(
+                "nanoclaw", {},
+            )
+            db_path = backend_cfg.get("db_path", "data/nanoclaw.db")
+            if os.path.exists(db_path):
+                result["nanoclaw"] = {"status": "ok"}
+            else:
+                result["nanoclaw"] = {
+                    "status": "unavailable",
+                    "detail": "DB not found",
+                }
+        else:
+            result["backend"] = {
+                "status": "ok",
+                "type": settings.backend,
+            }
+
+        return result
+
+    @app.get("/monitor/agents")
+    async def monitor_agents(
+        request: Request, _token: str = Depends(require_auth),
+    ):
+        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
+        return {"active_sessions": list(queues.keys())}
+
+    @app.get("/monitor/tasks")
+    async def monitor_tasks(
+        request: Request, _token: str = Depends(require_auth),
+    ):
+        settings = request.app.state.settings
+        if settings.backend != "nanoclaw":
+            return {"tasks": []}
+
+        backend_cfg = request.app.state.config.backend_config.get(
+            "nanoclaw", {},
+        )
+        db_path = backend_cfg.get("db_path", "data/nanoclaw.db")
+
+        from warren.nanoclaw_db import NanoClawDbReader
+        reader = NanoClawDbReader(db_path)
+        tasks = await reader.list_tasks()
+        return {"tasks": tasks}
+
+    @app.post("/monitor/tasks/{task_id}/pause")
+    async def pause_task(
+        task_id: str,
+        request: Request,
+        _token: str = Depends(require_auth),
+    ):
+        settings = request.app.state.settings
+        if settings.backend != "nanoclaw":
+            raise HTTPException(
+                status_code=400, detail="Not using NanoClaw backend",
+            )
+
+        backend_cfg = request.app.state.config.backend_config.get(
+            "nanoclaw", {},
+        )
+        ipc_dir = backend_cfg.get("ipc_dir", "data/ipc")
+
+        from warren.ipc import write_ipc_task
+        write_ipc_task(
+            ipc_dir=ipc_dir,
+            group="warren",
+            task_id=f"pause-{task_id}",
+            payload={
+                "type": "pause_task",
+                "task_id": task_id,
+                "owner_group": "warren",
+            },
+        )
+        return {"status": "paused", "task_id": task_id}
+
+    @app.post("/monitor/tasks/{task_id}/resume")
+    async def resume_task(
+        task_id: str,
+        request: Request,
+        _token: str = Depends(require_auth),
+    ):
+        settings = request.app.state.settings
+        if settings.backend != "nanoclaw":
+            raise HTTPException(
+                status_code=400, detail="Not using NanoClaw backend",
+            )
+
+        backend_cfg = request.app.state.config.backend_config.get(
+            "nanoclaw", {},
+        )
+        ipc_dir = backend_cfg.get("ipc_dir", "data/ipc")
+
+        from warren.ipc import write_ipc_task
+        write_ipc_task(
+            ipc_dir=ipc_dir,
+            group="warren",
+            task_id=f"resume-{task_id}",
+            payload={
+                "type": "resume_task",
+                "task_id": task_id,
+                "owner_group": "warren",
+            },
+        )
+        return {"status": "resumed", "task_id": task_id}
+
     # -- NanoClaw internal callbacks (no auth — internal network only) --
 
     @app.post("/internal/nanoclaw/callback")
