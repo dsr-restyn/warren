@@ -93,3 +93,35 @@ Write comprehensive implementation plans assuming the engineer has zero context 
 
 ...
 
+### Prompt 11
+
+subagent-driven, let's go
+
+### Prompt 12
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/subagent-driven-development
+
+# Subagent-Driven Development
+
+Execute plan by dispatching fresh subagent per task, with two-stage review after each: spec compliance review first, then code quality review.
+
+**Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
+
+## When to Use
+
+```dot
+digraph when_to_use {
+    "Have implementat...
+
+### Prompt 13
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. **Context from previous session**: The user had previously brainstormed integrating NanoClaw with Warren. Through multiple pivots:
+   - Initially wanted deep integration (port NanoClaw to Python)
+   - Discovered NanoClaw has no REST API (it's a WhatsApp bot with file-based IPC)
+   - ...
+
