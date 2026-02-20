@@ -16,7 +16,6 @@
     "creation/js/app.js",
     "creation/js/hardware.js",
     "creation/js/notify.js",
-    "docker-compose.yml",
     "docs/plans/2026-02-19-command-palette-notifications-stt-design.md",
     "docs/plans/2026-02-19-command-palette-notifications-stt-plan.md",
     "docs/plans/2026-02-19-public-release-readiness-design.md",
@@ -72,10 +71,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 174,
-    "cache_creation_tokens": 177363,
-    "cache_read_tokens": 16953678,
-    "output_tokens": 19827,
-    "api_call_count": 147
+    "input_tokens": 138,
+    "cache_creation_tokens": 195222,
+    "cache_read_tokens": 11619291,
+    "output_tokens": 17246,
+    "api_call_count": 117
   }
 }
