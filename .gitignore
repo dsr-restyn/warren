@@ -12,7 +12,8 @@ warren.db
 .env
 
 # Dev tooling
-.claude/
+.claude/*
+!.claude/skills/
 .entire/
 
 # IDE
