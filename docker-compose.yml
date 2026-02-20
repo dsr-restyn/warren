@@ -29,6 +29,7 @@ services:
       - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - DATA_DIR=/data/nanoclaw
+      - WHATSAPP_ENABLED=false
     volumes:
       - warren-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
