@@ -40,6 +40,7 @@ class WarrenConfig(BaseModel):
     idle_timeout_minutes: int = 10
     suspend_timeout_hours: int = 2
     cleanup_days: int = 7
+    backend_config: dict[str, dict] = {}
 
 
 class Settings(BaseSettings):
@@ -54,6 +55,8 @@ class Settings(BaseSettings):
     config: str = "config.yaml"
     anthropic_api_key: str = ""
     admin_token: str = ""
+    backend: str = "direct"
+    data_dir: str = "data"
 
 
 def save_commands(path: str, commands: CommandsConfig) -> None:

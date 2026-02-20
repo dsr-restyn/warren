@@ -190,3 +190,43 @@ def test_save_repos_updates_model_and_prompt(tmp_path):
     # Other config fields preserved
     assert data["max_concurrent_sessions"] == 4
     assert data["commands"]["actions"][0]["label"] == "TEST"
+
+
+def test_settings_backend_defaults():
+    """Settings defaults to 'direct' backend."""
+    from warren.config import Settings
+
+    s = Settings(anthropic_api_key="sk-test")
+    assert s.backend == "direct"
+    assert s.data_dir == "data"
+
+
+def test_config_with_backend_config(tmp_path):
+    """backend_config section parsed from YAML."""
+    from warren.config import load_config
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {"test": {"path": "/tmp"}},
+        "backend_config": {
+            "direct": {"claude_bin": "claude", "max_concurrent": 2},
+            "nanoclaw": {"ipc_dir": "/opt/warren-data/ipc"},
+        },
+    }))
+
+    config = load_config(str(config_file))
+    assert config.backend_config["direct"]["claude_bin"] == "claude"
+    assert config.backend_config["nanoclaw"]["ipc_dir"] == "/opt/warren-data/ipc"
+
+
+def test_config_without_backend_config(tmp_path):
+    """backend_config is optional -- defaults to empty dict."""
+    from warren.config import load_config
+
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.dump({
+        "repos": {"test": {"path": "/tmp"}},
+    }))
+
+    config = load_config(str(config_file))
+    assert config.backend_config == {}
