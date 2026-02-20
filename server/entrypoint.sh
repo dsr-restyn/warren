@@ -1,6 +1,13 @@
 #!/bin/bash
 set -e
 
+# Fix volume permissions — Docker named volumes may be root-owned
+# This runs as root before switching to appuser via gosu
+if [ "$(id -u)" = "0" ]; then
+    chown appuser:appuser /data
+    exec gosu appuser "$0" "$@"
+fi
+
 # .ssh is mounted read-only from host — write known_hosts to /tmp instead
 ssh-keyscan github.com > /tmp/known_hosts 2>/dev/null
 export GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=/tmp/known_hosts"

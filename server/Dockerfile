@@ -6,6 +6,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
+# Install gosu for entrypoint user switching
+RUN apt-get update && apt-get install -y --no-install-recommends gosu \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install uv
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && cp /root/.local/bin/uv /usr/local/bin/uv
@@ -27,6 +31,9 @@ RUN mkdir -p /root/.ssh && ssh-keyscan github.com >> /root/.ssh/known_hosts
 RUN useradd -m -s /bin/bash appuser
 RUN mkdir -p /home/appuser/.ssh && cp /root/.ssh/known_hosts /home/appuser/.ssh/known_hosts && chown -R appuser:appuser /home/appuser/.ssh
 
+# Ensure data directory exists with correct ownership for the named volume
+RUN mkdir -p /data && chown appuser:appuser /data
+
 WORKDIR /app
 
 COPY server/pyproject.toml .
@@ -36,8 +43,6 @@ COPY server/entrypoint.sh .
 COPY creation/ creation/
 
 RUN uv sync --no-dev --frozen
-
-USER appuser
 
 EXPOSE 4030
 
