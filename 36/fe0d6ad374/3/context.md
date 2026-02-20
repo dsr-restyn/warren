@@ -255,3 +255,27 @@ Let me chronologically analyze the conversation:
    - A brainstorming pivot where Warren became a universal AI gateway with pluggable backend adapters
    - Implementation of 9 tasks (adapter ty...
 
+### Prompt 31
+
+push it
+
+### Prompt 32
+
+let's fork nanoclaw and get started on tasks 1 and 2
+
+### Prompt 33
+
+I am unsure how to mount the shared volume or docker socket in dokploy, and what kind of service should ergon/polis be in dokploy?
+
+### Prompt 34
+
+im realizing i mized up sessions, ignore the part about ergon/polis
+
+### Prompt 35
+
+What does it mean to make a git submodule?
+
+### Prompt 36
+
+let's do the submodule approach
+
