@@ -474,6 +474,41 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         await adapter.send(BackendMessage(kind="cancel", session_id=session_id))
         return {"status": "terminated"}
 
+    # -- NanoClaw internal callbacks (no auth — internal network only) --
+
+    @app.post("/internal/nanoclaw/callback")
+    async def nanoclaw_callback(request: Request):
+        body = await request.json()
+        session_id = body.get("session_id")
+        text = body.get("text", "")
+        event_type = body.get("type", "text")
+
+        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
+        queue = queues.get(session_id)
+        if queue:
+            if event_type == "result":
+                await queue.put({
+                    "type": "result",
+                    "summary": text,
+                    "session_id": body.get("nanoclaw_session_id", ""),
+                })
+            else:
+                await queue.put({"type": "text", "content": text})
+        return {"status": "ok"}
+
+    @app.post("/internal/nanoclaw/typing")
+    async def nanoclaw_typing(request: Request):
+        body = await request.json()
+        session_id = body.get("session_id")
+        is_typing = body.get("is_typing", False)
+
+        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
+        queue = queues.get(session_id)
+        if queue:
+            state = "working" if is_typing else "waiting"
+            await queue.put({"type": "status", "state": state})
+        return {"status": "ok"}
+
     # Prevent Cloudflare / WebView caching of creation files
     @app.middleware("http")
     async def creation_no_cache(request: Request, call_next):
