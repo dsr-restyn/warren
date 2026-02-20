@@ -3,7 +3,7 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "d3ae131c-f2ff-4cd6-81b2-99458e7eeb58",
   "strategy": "manual-commit",
-  "created_at": "2026-02-20T14:59:02.715813125Z",
+  "created_at": "2026-02-20T15:14:27.004317445Z",
   "branch": "main",
   "checkpoints_count": 1,
   "files_touched": [
@@ -11,21 +11,23 @@
     "docs/plans/2026-02-20-nanoclaw-integration-plan.md"
   ],
   "agent": "Claude Code",
-  "transcript_identifier_at_start": "86748989-5bd7-4f7c-a3f6-1293d4c8c748",
+  "transcript_identifier_at_start": "a7c959d1-c0ec-43db-a484-95d2a1978815",
+  "checkpoint_transcript_start": 184,
+  "transcript_lines_at_start": 184,
   "token_usage": {
-    "input_tokens": 41,
-    "cache_creation_tokens": 70962,
-    "cache_read_tokens": 1647846,
-    "output_tokens": 4814,
-    "api_call_count": 35
+    "input_tokens": 18,
+    "cache_creation_tokens": 56542,
+    "cache_read_tokens": 1838153,
+    "output_tokens": 5387,
+    "api_call_count": 16
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-20T14:59:02.676921578Z",
+    "calculated_at": "2026-02-20T15:14:26.929589249Z",
     "agent_lines": 0,
-    "human_added": 2747,
+    "human_added": 776,
     "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 2747,
+    "total_committed": 776,
     "agent_percentage": 0
   }
 }

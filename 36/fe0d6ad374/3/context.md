@@ -56,3 +56,9 @@ Write comprehensive implementation plans assuming the engineer has zero context 
 
 ...
 
+### Prompt 6
+
+Here's the nanoclaw repo for your reference:
+
+https://github.com/qwibitai/nanoclaw
+
