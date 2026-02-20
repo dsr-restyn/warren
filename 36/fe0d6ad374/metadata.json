@@ -13,8 +13,9 @@
     "creation/js/notify.js",
     "docs/plans/2026-02-19-command-palette-notifications-stt-design.md",
     "docs/plans/2026-02-19-command-palette-notifications-stt-plan.md",
+    "docs/plans/2026-02-20-settings-dashboard-design.md",
+    "docs/plans/2026-02-20-settings-dashboard-plan.md",
     "server/Dockerfile",
-    "server/entrypoint.sh",
     "server/src/warren/app.py",
     "server/src/warren/claude_runner.py",
     "server/src/warren/db.py",
@@ -44,10 +45,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 106,
-    "cache_creation_tokens": 147039,
-    "cache_read_tokens": 8323182,
-    "output_tokens": 13481,
-    "api_call_count": 85
+    "input_tokens": 132,
+    "cache_creation_tokens": 299597,
+    "cache_read_tokens": 9904827,
+    "output_tokens": 14349,
+    "api_call_count": 107
   }
 }
