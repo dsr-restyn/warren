@@ -1,0 +1,401 @@
+looks like someone is making a bunch of posts to my warren VPS looking for something:
+
+
+
+2026-02-19T19:57:16.741Z INFO:     172.71.123.131:0 - "POST /form/v1/documents HTTP/1.1" 404 Not Found
+2026-02-19T19:57:16.909Z INFO:     172.71.130.182:0 - "POST /form/v1/media HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.070Z INFO:     172.68.151.17:0 - "POST /form/v1/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.239Z INFO:     172.71.123.131:0 - "POST /form/v2/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.403Z INFO:     172.71.123.131:0 - "POST /form/v2/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.575Z INFO:     141.101.97.115:0 - "POST /form/admin/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.740Z INFO:     172.71.123.131:0 - "POST /form/admin/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.913Z INFO:     141.101.97.115:0 - "POST /form/admin/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:18.079Z INFO:     104.23.225.132:0 - "POST /form/user/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:18.245Z INFO:     141.101.69.81:0 - "POST /form/user/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:18.413Z INFO:     172.71.126.210:0 - "POST /form/profile/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:18.583Z INFO:     172.71.130.182:0 - "POST /form/profile/photo HTTP/1.1" 404 Not Found
+2026-02-19T19:57:18.752Z INFO:     141.101.97.115:0 - "POST /form/account/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:18.923Z INFO:     141.101.97.115:0 - "POST /form/internal/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:19.086Z INFO:     172.71.232.14:0 - "POST /form/internal/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:19.259Z INFO:     172.71.123.131:0 - "POST /form/public/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:19.430Z INFO:     172.71.123.131:0 - "POST /form/shared/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:19.595Z INFO:     141.101.69.81:0 - "POST /form/dropzone HTTP/1.1" 404 Not Found
+2026-02-19T19:57:19.760Z INFO:     172.68.151.17:0 - "POST /form/fileupload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:19.933Z INFO:     172.71.123.131:0 - "POST /form/uploadfile HTTP/1.1" 404 Not Found
+2026-02-19T19:57:20.096Z INFO:     172.68.151.17:0 - "POST /form/file-upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:20.261Z INFO:     104.23.229.14:0 - "POST /form/bulk HTTP/1.1" 404 Not Found
+2026-02-19T19:57:20.425Z INFO:     141.101.69.81:0 - "POST /form/batch HTTP/1.1" 404 Not Found
+2026-02-19T19:57:20.591Z INFO:     141.101.69.81:0 - "POST /form/multipart HTTP/1.1" 404 Not Found
+2026-02-19T19:57:20.755Z INFO:     172.68.151.17:0 - "POST /webhook/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:20.919Z INFO:     172.71.126.210:0 - "POST /webhook/uploads HTTP/1.1" 404 Not Found
+2026-02-19T19:57:21.096Z INFO:     141.101.97.115:0 - "POST /webhook/file HTTP/1.1" 404 Not Found
+2026-02-19T19:57:21.264Z INFO:     172.71.135.88:0 - "POST /webhook/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:21.429Z INFO:     172.68.151.17:0 - "POST /webhook/document HTTP/1.1" 404 Not Found
+2026-02-19T19:57:21.595Z INFO:     172.71.135.88:0 - "POST /webhook/documents HTTP/1.1" 404 Not Found
+2026-02-19T19:57:21.763Z INFO:     172.71.232.14:0 - "POST /webhook/media HTTP/1.1" 404 Not Found
+2026-02-19T19:57:21.935Z INFO:     172.71.119.55:0 - "POST /webhook/image HTTP/1.1" 404 Not Found
+2026-02-19T19:57:22.098Z INFO:     141.101.69.81:0 - "POST /webhook/images HTTP/1.1" 404 Not Found
+2026-02-19T19:57:22.272Z INFO:     172.71.123.131:0 - "POST /webhook/photo HTTP/1.1" 404 Not Found
+2026-02-19T19:57:22.437Z INFO:     172.71.135.88:0 - "POST /webhook/photos HTTP/1.1" 404 Not Found
+2026-02-19T19:57:22.612Z INFO:     172.71.126.210:0 - "POST /webhook/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:22.772Z INFO:     172.71.123.131:0 - "POST /webhook/attachment HTTP/1.1" 404 Not Found
+2026-02-19T19:57:22.946Z INFO:     141.101.97.115:0 - "POST /webhook/attachments HTTP/1.1" 404 Not Found
+2026-02-19T19:57:23.112Z INFO:     104.23.229.14:0 - "POST /webhook/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:23.280Z INFO:     172.71.123.131:0 - "POST /webhook/submit HTTP/1.1" 404 Not Found
+2026-02-19T19:57:23.438Z INFO:     172.71.123.131:0 - "POST /webhook/data HTTP/1.1" 404 Not Found
+2026-02-19T19:57:23.597Z INFO:     172.71.232.14:0 - "POST /webhook/content HTTP/1.1" 404 Not Found
+2026-02-19T19:57:23.765Z INFO:     172.71.130.182:0 - "POST /webhook/asset HTTP/1.1" 404 Not Found
+2026-02-19T19:57:23.939Z INFO:     141.101.97.115:0 - "POST /webhook/assets HTTP/1.1" 404 Not Found
+2026-02-19T19:57:24.101Z INFO:     172.71.126.210:0 - "POST /webhook/resource HTTP/1.1" 404 Not Found
+2026-02-19T19:57:24.258Z INFO:     172.71.232.14:0 - "POST /webhook/resources HTTP/1.1" 404 Not Found
+2026-02-19T19:57:24.421Z INFO:     172.68.151.17:0 - "POST /webhook/storage HTTP/1.1" 404 Not Found
+2026-02-19T19:57:24.586Z INFO:     172.71.232.14:0 - "POST /webhook/blob HTTP/1.1" 404 Not Found
+2026-02-19T19:57:24.758Z INFO:     141.101.97.115:0 - "POST /webhook/drive HTTP/1.1" 404 Not Found
+2026-02-19T19:57:24.917Z INFO:     172.71.232.14:0 - "POST /webhook/backup HTTP/1.1" 404 Not Found
+2026-02-19T19:57:25.091Z INFO:     141.101.97.115:0 - "POST /webhook/export HTTP/1.1" 404 Not Found
+2026-02-19T19:57:25.253Z INFO:     141.101.69.81:0 - "POST /webhook/api/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:25.416Z INFO:     104.23.225.132:0 - "POST /webhook/api/uploads HTTP/1.1" 404 Not Found
+2026-02-19T19:57:25.594Z INFO:     172.71.130.182:0 - "POST /webhook/api/file HTTP/1.1" 404 Not Found
+2026-02-19T19:57:25.763Z INFO:     172.71.135.88:0 - "POST /webhook/api/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:25.935Z INFO:     172.71.130.182:0 - "POST /webhook/api/document HTTP/1.1" 404 Not Found
+2026-02-19T19:57:26.096Z INFO:     172.71.232.14:0 - "POST /webhook/api/documents HTTP/1.1" 404 Not Found
+2026-02-19T19:57:26.266Z INFO:     172.71.119.55:0 - "POST /webhook/api/media HTTP/1.1" 404 Not Found
+2026-02-19T19:57:26.433Z INFO:     172.71.119.55:0 - "POST /webhook/api/image HTTP/1.1" 404 Not Found
+2026-02-19T19:57:26.598Z INFO:     104.23.225.132:0 - "POST /webhook/api/images HTTP/1.1" 404 Not Found
+2026-02-19T19:57:26.767Z INFO:     104.23.229.14:0 - "POST /webhook/api/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:26.935Z INFO:     172.71.123.131:0 - "POST /webhook/api/attachment HTTP/1.1" 404 Not Found
+2026-02-19T19:57:27.102Z INFO:     104.23.229.14:0 - "POST /webhook/api/attachments HTTP/1.1" 404 Not Found
+2026-02-19T19:57:27.277Z INFO:     172.71.130.182:0 - "POST /webhook/api/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:27.435Z INFO:     172.71.232.14:0 - "POST /webhook/api/submit HTTP/1.1" 404 Not Found
+2026-02-19T19:57:27.600Z INFO:     172.71.232.14:0 - "POST /webhook/api/content HTTP/1.1" 404 Not Found
+2026-02-19T19:57:27.773Z INFO:     141.101.97.115:0 - "POST /webhook/api/asset HTTP/1.1" 404 Not Found
+2026-02-19T19:57:27.937Z INFO:     172.68.151.17:0 - "POST /webhook/api/assets HTTP/1.1" 404 Not Found
+2026-02-19T19:57:28.110Z INFO:     172.71.123.131:0 - "POST /webhook/api/storage HTTP/1.1" 404 Not Found
+2026-02-19T19:57:28.272Z INFO:     104.23.229.14:0 - "POST /webhook/api/blob HTTP/1.1" 404 Not Found
+2026-02-19T19:57:28.442Z INFO:     172.71.123.131:0 - "POST /webhook/v1/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:28.603Z INFO:     172.71.232.14:0 - "POST /webhook/v1/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:28.767Z INFO:     104.23.225.132:0 - "POST /webhook/v1/documents HTTP/1.1" 404 Not Found
+2026-02-19T19:57:28.956Z INFO:     172.71.126.210:0 - "POST /webhook/v1/media HTTP/1.1" 404 Not Found
+2026-02-19T19:57:29.119Z INFO:     172.71.232.14:0 - "POST /webhook/v1/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:29.283Z INFO:     104.23.225.132:0 - "POST /webhook/v2/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:29.449Z INFO:     172.71.232.14:0 - "POST /webhook/v2/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:29.619Z INFO:     141.101.97.115:0 - "POST /webhook/admin/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:29.780Z INFO:     172.71.232.14:0 - "POST /webhook/admin/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:29.943Z INFO:     172.71.232.14:0 - "POST /webhook/admin/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:30.111Z INFO:     172.71.126.210:0 - "POST /webhook/user/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:30.275Z INFO:     141.101.69.81:0 - "POST /webhook/user/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:30.436Z INFO:     172.71.232.14:0 - "POST /webhook/profile/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:30.602Z INFO:     172.71.123.131:0 - "POST /webhook/profile/photo HTTP/1.1" 404 Not Found
+2026-02-19T19:57:30.771Z INFO:     172.71.123.131:0 - "POST /webhook/account/avatar HTTP/1.1" 404 Not Found
+2026-02-19T19:57:30.933Z INFO:     172.71.119.55:0 - "POST /webhook/internal/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:31.101Z INFO:     141.101.69.81:0 - "POST /webhook/internal/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:31.261Z INFO:     172.71.232.14:0 - "POST /webhook/public/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:31.426Z INFO:     104.23.229.14:0 - "POST /webhook/shared/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:31.585Z INFO:     172.71.232.14:0 - "POST /webhook/dropzone HTTP/1.1" 404 Not Found
+2026-02-19T19:57:31.755Z INFO:     141.101.69.81:0 - "POST /webhook/fileupload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:31.919Z INFO:     104.23.229.14:0 - "POST /webhook/uploadfile HTTP/1.1" 404 Not Found
+2026-02-19T19:57:32.090Z INFO:     172.71.135.88:0 - "POST /webhook/file-upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:32.251Z INFO:     172.68.151.17:0 - "POST /webhook/bulk HTTP/1.1" 404 Not Found
+2026-02-19T19:57:32.422Z INFO:     172.71.130.182:0 - "POST /webhook/batch HTTP/1.1" 404 Not Found
+2026-02-19T19:57:32.595Z INFO:     141.101.97.115:0 - "POST /webhook/multipart HTTP/1.1" 404 Not Found
+2026-02-19T19:57:32.764Z INFO:     172.71.126.210:0 - "POST /webhook-test/upload HTTP/1.1" 404 Not Found
+2026-02-19T19:57:32.932Z INFO:     172.71.135.88:0 - "POST /webhook-test/files HTTP/1.1" 404 Not Found
+2026-02-19T19:57:33.097Z INFO:     172.71.123.131:0 - "POST /webhook-test/import HTTP/1.1" 404 Not Found
+
+
+Should I be concerned?
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me analyze the conversation chronologically:
+
+1. The conversation starts with system setup messages including session hooks, skill availability, and project context (CLAUDE.md for the Warren project).
+
+2. The user's single message shares server logs from their Warren VPS showing a large number of POST requests to various paths, all returning 404 Not Found. They ask "Should I be concerned?"
+
+3. My response analyzed the logs and identified:
+   - It's an automated file upload endpoint scanner
+   - The bot is systematically probing common upload paths across various prefixes
+   - Requests are ~165ms apart, clearly scripted
+   - The purpose is to find unrestricted file upload vulnerabilities (OWASP top 10)
+   - All requests returned 404 - no endpoints were found
+   - Source IPs are Cloudflare edge nodes, meaning the VPS is properly behind Cloudflare
+   - Assessment: not concerning, standard internet background noise
+   - Recommendations: auth is in place, no file upload routes exist, Cloudflare protection is active
+
+No code was written, no files were read or modified. This was purely an observational/advisory conversation about security logs.
+
+There are no pending tasks - the user asked a question and I answered it. No follow-up was requested.
+
+The project context from CLAUDE.md tells us:
+- Warren bridges Rabbit R1 to Claude Code sessions over HTTPS
+- FastAPI server manages Claude Code CLI subprocesses
+- Key files: app.py, claude_runner.py, lifecycle.py, auth.py, db.py, config.py
+- Creation directory has R1 WebView UI
+
+Summary:
+1. Primary Request and Intent:
+   The user shared server access logs from their Warren VPS showing a large volume of POST requests to non-existent endpoints, all returning 404 Not Found. They asked whether they should be concerned about this activity.
+
+2. Key Technical Concepts:
+   - Automated file upload endpoint scanning/enumeration
+   - OWASP top 10 - unrestricted file upload vulnerability probing
+   - Cloudflare edge node IP addresses (172.71.x, 141.101.x, 104.23.x) indicating the VPS is behind Cloudflare
+   - Warren project: FastAPI server bridging Rabbit R1 to Claude Code sessions over HTTPS
+   - Warren auth model: QR pairing and device tokens (auth.py)
+   - Path prefixes probed: `/form/`, `/webhook/`, `/webhook/api/`, `/webhook/v1/`, `/webhook/v2/`, `/webhook/admin/`, `/webhook/user/`, `/webhook/profile/`, `/webhook/account/`, `/webhook/internal/`, `/webhook/public/`, `/webhook/shared/`, `/webhook-test/`
+   - Endpoint names probed: upload, files, documents, media, avatar, attachment, dropzone, import, blob, etc.
+
+3. Files and Code Sections:
+   - No files were read, modified, or created during this conversation.
+   - Project structure from CLAUDE.md:
+     - `server/src/warren/app.py` - FastAPI, endpoints, SSE
+     - `server/src/warren/claude_runner.py` - Claude CLI subprocess manager
+     - `server/src/warren/lifecycle.py` - Background session lifecycle sweep
+     - `server/src/warren/auth.py` - QR pairing, device tokens
+     - `server/src/warren/db.py` - SQLite (sessions, tokens)
+     - `server/src/warren/config.py` - pydantic-settings + YAML
+     - `creation/` - R1 WebView (vanilla HTML/CSS/JS)
+
+4. Errors and fixes:
+   - No errors encountered. This was a purely advisory conversation.
+
+5. Problem Solving:
+   - Identified the log activity as an automated vulnerability scanner probing for unrestricted file upload endpoints
+   - Confirmed all requests returned 404 (no exploitable endpoints found)
+   - Confirmed source IPs are Cloudflare edge nodes (origin IP not exposed)
+   - Assessed risk as low - standard internet background noise
+   - Suggested Cloudflare WAF/rate limiting as optional mitigation if volume is bothersome
+
+6. All user messages:
+   - "looks like someone is making a bunch of posts to my warren VPS looking for something: [large block of server access logs showing ~90+ POST requests to various /form/ and /webhook/ paths, all returning 404 Not Found, from Cloudflare edge IPs, spaced ~165ms apart] Should I be concerned?"
+
+7. Pending Tasks:
+   - None. The user asked a question and received a complete answer. No follow-up action was requested.
+
+8. Current Work:
+   The conversation consisted of a single Q&A exchange. The user shared security-relevant server logs and asked if they should be concerned. I provided a complete analysis identifying it as automated upload endpoint scanning, confirmed no damage was done (all 404s), and gave an assessment that it's standard background noise with no action required.
+
+9. Optional Next Step:
+   None. The user's question was fully answered. No further tasks were requested or implied.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Im curious abaout NanoClaw and what it could do for me. Can we take a look at it and brainstorm some ideas? https://nanoclaw.net/
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/brainstorming
+
+# Brainstorming Ideas Into Designs
+
+## Overview
+
+Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+
+<HARD-GATE>
+Do NOT invoke any implementation skill, write any code, scaffold any project, or take any implementation action until you have presented a design and the user has approved it. This applies to EVERY project regardless of perceived simplicity.
+</HARD-GATE>
+
+## Anti-Pattern: "This Is Too Simple To Need A Design"
+
+Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple projects), but you MUST present it and get approval.
+
+## Checklist
+
+You MUST create a task for each of these items and complete them in order:
+
+1. **Explore project context** — check files, docs, recent commits
+2. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
+3. **Propose 2-3 approaches** — with trade-offs and your recommendation
+4. **Present design** — in sections scaled to their complexity, get user approval after each section
+5. **Write design doc** — save to `docs/plans/YYYY-MM-DD-<topic>-design.md` and commit
+6. **Transition to implementation** — invoke writing-plans skill to create implementation plan
+
+## Process Flow
+
+```dot
+digraph brainstorming {
+    "Explore project context" [shape=box];
+    "Ask clarifying questions" [shape=box];
+    "Propose 2-3 approaches" [shape=box];
+    "Present design sections" [shape=box];
+    "User approves design?" [shape=diamond];
+    "Write design doc" [shape=box];
+    "Invoke writing-plans skill" [shape=doublecircle];
+
+    "Explore project context" -> "Ask clarifying questions";
+    "Ask clarifying questions" -> "Propose 2-3 approaches";
+    "Propose 2-3 approaches" -> "Present design sections";
+    "Present design sections" -> "User approves design?";
+    "User approves design?" -> "Present design sections" [label="no, revise"];
+    "User approves design?" -> "Write design doc" [label="yes"];
+    "Write design doc" -> "Invoke writing-plans skill";
+}
+```
+
+**The terminal state is invoking writing-plans.** Do NOT invoke frontend-design, mcp-builder, or any other implementation skill. The ONLY skill you invoke after brainstorming is writing-plans.
+
+## The Process
+
+**Understanding the idea:**
+- Check out the current project state first (files, docs, recent commits)
+- Ask questions one at a time to refine the idea
+- Prefer multiple choice questions when possible, but open-ended is fine too
+- Only one question per message - if a topic needs more exploration, break it into multiple questions
+- Focus on understanding: purpose, constraints, success criteria
+
+**Exploring approaches:**
+- Propose 2-3 different approaches with trade-offs
+- Present options conversationally with your recommendation and reasoning
+- Lead with your recommended option and explain why
+
+**Presenting the design:**
+- Once you believe you understand what you're building, present the design
+- Scale each section to its complexity: a few sentences if straightforward, up to 200-300 words if nuanced
+- Ask after each section whether it looks right so far
+- Cover: architecture, components, data flow, error handling, testing
+- Be ready to go back and clarify if something doesn't make sense
+
+## After the Design
+
+**Documentation:**
+- Write the validated design to `docs/plans/YYYY-MM-DD-<topic>-design.md`
+- Use elements-of-style:writing-clearly-and-concisely skill if available
+- Commit the design document to git
+
+**Implementation:**
+- Invoke the writing-plans skill to create a detailed implementation plan
+- Do NOT invoke any other skill. writing-plans is the next step.
+
+## Key Principles
+
+- **One question at a time** - Don't overwhelm with multiple questions
+- **Multiple choice preferred** - Easier to answer than open-ended when possible
+- **YAGNI ruthlessly** - Remove unnecessary features from all designs
+- **Explore alternatives** - Always propose 2-3 approaches before settling
+- **Incremental validation** - Present design, get approval before moving on
+- **Be flexible** - Go back and clarify when something doesn't make sense
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
+
+**Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+
+**Context:** This should be run in a dedicated worktree (created by brainstorming skill).
+
+**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
+
+## Bite-Sized Task Granularity
+
+**Each step is one action (2-5 minutes):**
+- "Write the failing test" - step
+- "Run it to make sure it fails" - step
+- "Implement the minimal code to make the test pass" - step
+- "Run the tests and make sure they pass" - step
+- "Commit" - step
+
+## Plan Document Header
+
+**Every plan MUST start with this header:**
+
+```markdown
+# [Feature Name] Implementation Plan
+
+> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+
+**Goal:** [One sentence describing what this builds]
+
+**Architecture:** [2-3 sentences about approach]
+
+**Tech Stack:** [Key technologies/libraries]
+
+---
+```
+
+## Task Structure
+
+````markdown
+### Task N: [Component Name]
+
+**Files:**
+- Create: `exact/path/to/file.py`
+- Modify: `exact/path/to/existing.py:123-145`
+- Test: `tests/exact/path/to/test.py`
+
+**Step 1: Write the failing test**
+
+```python
+def test_specific_behavior():
+    result = function(input)
+    assert result == expected
+```
+
+**Step 2: Run test to verify it fails**
+
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: FAIL with "function not defined"
+
+**Step 3: Write minimal implementation**
+
+```python
+def function(input):
+    return expected
+```
+
+**Step 4: Run test to verify it passes**
+
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: PASS
+
+**Step 5: Commit**
+
+```bash
+git add tests/path/test.py src/path/file.py
+git commit -m "feat: add specific feature"
+```
+````
+
+## Remember
+- Exact file paths always
+- Complete code in plan (not "add validation")
+- Exact commands with expected output
+- Reference relevant skills with @ syntax
+- DRY, YAGNI, TDD, frequent commits
+
+## Execution Handoff
+
+After saving the plan, offer execution choice:
+
+**"Plan complete and saved to `docs/plans/<filename>.md`. Two execution options:**
+
+**1. Subagent-Driven (this session)** - I dispatch fresh subagent per task, review between tasks, fast iteration
+
+**2. Parallel Session (separate)** - Open new session with executing-plans, batch execution with checkpoints
+
+**Which approach?"**
+
+**If Subagent-Driven chosen:**
+- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
+- Stay in this session
+- Fresh subagent per task + code review
+
+**If Parallel Session chosen:**
+- Guide them to open new session in worktree
+- **REQUIRED SUB-SKILL:** New session uses superpowers:executing-plans

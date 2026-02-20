@@ -1,0 +1,58 @@
+# Session Context
+
+## User Prompts
+
+### Prompt 1
+
+looks like someone is making a bunch of posts to my warren VPS looking for something:
+
+
+
+2026-02-19T19:57:16.741Z INFO:     172.71.123.131:0 - "POST /form/v1/documents HTTP/1.1" 404 Not Found
+2026-02-19T19:57:16.909Z INFO:     172.71.130.182:0 - "POST /form/v1/media HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.070Z INFO:     172.68.151.17:0 - "POST /form/v1/import HTTP/1.1" 404 Not Found
+2026-02-19T19:57:17.239Z INFO:     172.71.123.131:0 - "POST /form/v2/upload HTTP/1.1" 404 Not Found
+2026-02-19...
+
+### Prompt 2
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me analyze the conversation chronologically:
+
+1. The conversation starts with system setup messages including session hooks, skill availability, and project context (CLAUDE.md for the Warren project).
+
+2. The user's single message shares server logs from their Warren VPS showing a large number of POST requests to various paths, all...
+
+### Prompt 3
+
+Im curious abaout NanoClaw and what it could do for me. Can we take a look at it and brainstorm some ideas? https://nanoclaw.net/
+
+### Prompt 4
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/brainstorming
+
+# Brainstorming Ideas Into Designs
+
+## Overview
+
+Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+
+<HARD-GATE>
+Do NOT invoke any implemen...
+
+### Prompt 5
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+...
+
