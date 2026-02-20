@@ -62,3 +62,7 @@ Here's the nanoclaw repo for your reference:
 
 https://github.com/qwibitai/nanoclaw
 
+### Prompt 7
+
+I think another big selling point on nanoclaw is that its "AI native" meaning its meant to be tweaked for each users use case via AI, like yourself. How can we follow a similar philosophy with warren?
+
