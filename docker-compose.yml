@@ -36,8 +36,6 @@ services:
     restart: unless-stopped
     networks:
       - dokploy-network
-    profiles:
-      - nanoclaw
 
 volumes:
   warren-data:
