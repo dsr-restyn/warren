@@ -5,6 +5,9 @@ set -e
 # This runs as root before switching to appuser via gosu
 if [ "$(id -u)" = "0" ]; then
     chown appuser:appuser /data
+    # Ensure nanoclaw IPC dirs are writable by appuser (nanoclaw runs as root)
+    mkdir -p /data/nanoclaw/ipc/warren/messages
+    chown -R appuser:appuser /data/nanoclaw/ipc/warren
     exec gosu appuser "$0" "$@"
 fi
 
