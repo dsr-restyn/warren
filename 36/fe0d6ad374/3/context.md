@@ -867,3 +867,50 @@ looks like its having trouble cloning my repos, how should we solve that issue?
 
 It seems like that authentication method doesnt work. Should I generate a PAT? How does that work?
 
+### Prompt 129
+
+Okay its working great, but im running into a few issues. Chiefly, when I asked it to fix a bug regarding session output not appearing when I reopen the session, it somehow broke its own output and I had to talk to it via server logs. Also, when it was actually outputing, it would leave me hanging when it went to do stuff which I really don't like. I dont really know how to solve that but it bothers me
+
+### Prompt 130
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/brainstorming
+
+# Brainstorming Ideas Into Designs
+
+## Overview
+
+Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+
+<HARD-GATE>
+Do NOT invoke any implemen...
+
+### Prompt 131
+
+Yeah looks good
+
+### Prompt 132
+
+yeah
+
+### Prompt 133
+
+yeah
+
+### Prompt 134
+
+yeah let's write it up
+
+### Prompt 135
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+...
+
