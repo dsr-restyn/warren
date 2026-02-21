@@ -230,3 +230,43 @@ def test_config_without_backend_config(tmp_path):
 
     config = load_config(str(config_file))
     assert config.backend_config == {}
+
+
+def test_workflow_config_from_yaml():
+    """Workflows parsed from dict with label, steps, and optional input."""
+    from warren.config import WarrenConfig, WorkflowConfig  # noqa: F401
+
+    data = {
+        "workflows": {
+            "deploy": {
+                "label": "Deploy",
+                "steps": [
+                    "Pull latest from main",
+                    "Run the test suite",
+                    "Push to production",
+                ],
+            },
+            "pr-review": {
+                "label": "Review PR",
+                "input": "pr_url",
+                "steps": [
+                    "Fetch the PR diff",
+                    "Review for bugs and style",
+                ],
+            },
+        }
+    }
+    config = WarrenConfig(**data)
+    assert len(config.workflows) == 2
+    assert config.workflows["deploy"].label == "Deploy"
+    assert len(config.workflows["deploy"].steps) == 3
+    assert config.workflows["deploy"].input is None
+    assert config.workflows["pr-review"].input == "pr_url"
+
+
+def test_workflow_config_defaults_empty():
+    """Workflows default to empty dict when not specified."""
+    from warren.config import WarrenConfig
+
+    config = WarrenConfig()
+    assert config.workflows == {}

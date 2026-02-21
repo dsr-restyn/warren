@@ -26,6 +26,12 @@ class TemplateConfig(BaseModel):
     prompt: str
 
 
+class WorkflowConfig(BaseModel):
+    label: str
+    steps: list[str]
+    input: str | None = None
+
+
 class CommandsConfig(BaseModel):
     actions: list[ActionConfig] = []
     templates: list[TemplateConfig] = []
@@ -40,6 +46,7 @@ class WarrenConfig(BaseModel):
     idle_timeout_minutes: int = 10
     suspend_timeout_hours: int = 2
     cleanup_days: int = 7
+    workflows: dict[str, WorkflowConfig] = {}
     backend_config: dict[str, dict] = {}
 
 
