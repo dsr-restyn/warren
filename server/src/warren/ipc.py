@@ -20,9 +20,11 @@ def write_ipc_message(
     os.makedirs(msg_dir, exist_ok=True)
 
     payload = {
-        "type": "message",
-        "text": text,
+        "type": "inbound",
+        "chatJid": sender,
         "sender": sender,
+        "senderName": "Warren User",
+        "text": text,
         "timestamp": int(time.time() * 1000),
     }
 

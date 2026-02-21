@@ -656,6 +656,7 @@
       const data = await Warren.createSession(repo, msg);
       initialMsg.value = "";
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
+      appendUserMsg(msg);
     } catch (err) {
       appendRawMsg("msg-error", "Failed to create session");
     }

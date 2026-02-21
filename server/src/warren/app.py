@@ -109,7 +109,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = settings
 
         import os
-        if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        has_api_key = os.environ.get("ANTHROPIC_API_KEY")
+        has_oauth = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
+        if not has_api_key and not has_oauth:
             logger.warning(
                 "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — "
                 "Claude Code sessions will fail. Set one of these environment variables."
@@ -427,10 +429,19 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             raise HTTPException(status_code=404, detail="Session not found")
 
         config = request.app.state.config
-        repo_config = config.repos[session["repo"]]
-        repo_path = repo_config.path
         adapter = app.state.adapter
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
+
+        repo_path = ""
+        model = ""
+        append_system_prompt = ""
+        repo_name = session.get("repo", "")
+
+        if repo_name and repo_name in config.repos:
+            repo_config = config.repos[repo_name]
+            repo_path = repo_config.path
+            model = repo_config.model
+            append_system_prompt = repo_config.append_system_prompt
 
         if session_id not in queues:
             queues[session_id] = asyncio.Queue()
@@ -448,8 +459,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                 "message": body.message,
                 "repo_path": repo_path,
                 "resume_session_id": claude_sid,
-                "model": repo_config.model,
-                "append_system_prompt": repo_config.append_system_prompt,
+                "model": model,
+                "append_system_prompt": append_system_prompt,
             },
         ))
 

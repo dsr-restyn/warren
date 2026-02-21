@@ -17,8 +17,9 @@ class TestWriteIpcMessage:
         assert os.path.exists(path)
         with open(path) as f:
             data = json.load(f)
-        assert data["type"] == "message"
+        assert data["type"] == "inbound"
         assert data["text"] == "hello world"
+        assert data["chatJid"] == "warren:session-123"
         assert data["sender"] == "warren:session-123"
         assert "timestamp" in data
 
