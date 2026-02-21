@@ -1,0 +1,346 @@
+Implement the following plan:
+
+# Agent-Accessible Config via IPC
+
+## Context
+
+NanoClaw agent containers can't access Warren's `config.yaml` directly — they run in isolated containers with no HTTP access to Warren. Currently, only the admin UI can read/write config. We want agents to be able to read and update Warren's config (commands, settings) using the same file-based IPC pattern that already works for tasks.
+
+**Pattern to follow:** `current_tasks.json` (snapshot written before container launch) + task IPC files (fire-and-forget writes picked up by watcher).
+
+## Files to modify
+
+- `server/src/warren/app.py` — add internal config endpoints
+- `nanoclaw/src/channels/warren.ts` — add config fetch/update methods
+- `nanoclaw/src/container-runner.ts` — write config snapshot before spawn
+- `nanoclaw/src/ipc.ts` — handle `update_config` IPC type
+- `nanoclaw/src/index.ts` — wire config fetch into container launch
+- `nanoclaw/container/agent-runner/src/ipc-mcp-stdio.ts` — add `get_config` and `update_config` MCP tools
+
+## Implementation
+
+### Task 1: Warren internal config endpoints
+
+Add to `app.py` alongside existing `/internal/nanoclaw/*` endpoints (no auth — internal network only):
+
+**`GET /internal/nanoclaw/config`** — returns full config as JSON:
+```python
+@app.get("/internal/nanoclaw/config")
+async def nanoclaw_get_config(request: Request):
+    config = request.app.state.config
+    return config.model_dump()
+```
+
+**`PUT /internal/nanoclaw/config`** — accepts partial config, merges, persists, hot-reloads:
+```python
+@app.put("/internal/nanoclaw/config")
+async def nanoclaw_update_config(request: Request):
+    body = await request.json()
+    settings = request.app.state.settings
+    config = request.app.state.config
+
+    # Merge allowed fields
+    if "commands" in body:
+        config.commands = CommandsConfig(**body["commands"])
+    if "max_concurrent_sessions" in body:
+        config.max_concurrent_sessions = body["max_concurrent_sessions"]
+    if "idle_timeout_minutes" in body:
+        config.idle_timeout_minutes = body["idle_timeout_minutes"]
+
+    # Persist to disk
+    p = Path(settings.config)
+    data = yaml.safe_load(p.read_text()) if p.exists() else {}
+    data.update(config.model_dump())
+    p.write_text(yaml.dump(data, default_flow_style=False))
+
+    return config.model_dump()
+```
+
+Add tests for both endpoints.
+
+### Task 2: WarrenChannel config methods
+
+In `nanoclaw/src/channels/warren.ts`, add methods to the `WarrenChannel` class:
+
+```typescript
+async fetchConfig(): Promise<Record<string, unknown>> {
+    const baseUrl = this.callbackUrl.replace('/internal/nanoclaw/callback', '');
+    const resp = await fetch(`${baseUrl}/internal/nanoclaw/config`);
+    if (!resp.ok) throw new Error(`Config fetch failed: ${resp.status}`);
+    return resp.json();
+}
+
+async updateConfig(updates: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const baseUrl = this.callbackUrl.replace('/internal/nanoclaw/callback', '');
+    const resp = await fetch(`${baseUrl}/internal/nanoclaw/config`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+    });
+    if (!resp.ok) throw new Error(`Config update failed: ${resp.status}`);
+    return resp.json();
+}
+```
+
+Also expose these on the `Channel` interface in `types.ts`:
+```typescript
+fetchConfig?(): Promise<Record<string, unknown>>;
+updateConfig?(updates: Record<string, unknown>): Promise<Record<string, unknown>>;
+```
+
+### Task 3: Config snapshot before container spawn
+
+In `container-runner.ts`, add a `writeConfigSnapshot` function (mirrors `writeTasksSnapshot`):
+
+```typescript
+async function writeConfigSnapshot(groupFolder: string, channels: Channel[]): Promise<void> {
+    const warrenChannel = channels.find(c => c.fetchConfig);
+    if (!warrenChannel?.fetchConfig) return;
+
+    try {
+        const config = await warrenChannel.fetchConfig();
+        const ipcDir = path.join(DATA_DIR, 'ipc', groupFolder);
+        fs.mkdirSync(ipcDir, { recursive: true });
+        fs.writeFileSync(
+            path.join(ipcDir, 'current_config.json'),
+            JSON.stringify(config, null, 2)
+        );
+    } catch (err) {
+        logger.warn({ err }, 'Failed to write config snapshot');
+    }
+}
+```
+
+Call this alongside `writeTasksSnapshot` in:
+- `index.ts` `runAgent()` — before `runContainerAgent()`
+- `task-scheduler.ts` `runTask()` — before `runContainerAgent()`
+
+The channels list needs to be passed through (or the warren channel specifically).
+
+### Task 4: IPC watcher handles `update_config`
+
+In `ipc.ts`, add a new IPC type in `processTaskIpc`:
+
+```typescript
+case 'update_config': {
+    const warrenChannel = deps.channels?.find(c => c.updateConfig);
+    if (!warrenChannel?.updateConfig) {
+        logger.warn('No warren channel available for config update');
+        return;
+    }
+    try {
+        await warrenChannel.updateConfig(data.config);
+        // Refresh the snapshot so subsequent reads see the update
+        // (next container launch will also refresh)
+        logger.info({ updates: Object.keys(data.config) }, 'Config updated via IPC');
+    } catch (err) {
+        logger.error({ err }, 'Failed to update config via IPC');
+    }
+    break;
+}
+```
+
+The `deps` object needs the channels list (or warren channel) passed through.
+
+### Task 5: MCP tools for agents
+
+In `ipc-mcp-stdio.ts`, add two new tools:
+
+**`get_config`** — reads `/workspace/ipc/current_config.json`:
+```typescript
+{
+    name: 'get_config',
+    description: 'Get the current Warren configuration (commands, settings)',
+    inputSchema: { type: 'object', properties: {} },
+    handler: async () => {
+        const configPath = path.join(IPC_BASE_DIR, 'current_config.json');
+        if (!fs.existsSync(configPath)) {
+            return { content: [{ type: 'text', text: 'Config not available' }] };
+        }
+        const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+        return { content: [{ type: 'text', text: JSON.stringify(config, null, 2) }] };
+    }
+}
+```
+
+**`update_config`** — writes IPC file to `/workspace/ipc/tasks/`:
+```typescript
+{
+    name: 'update_config',
+    description: 'Update Warren configuration. Pass partial config object with fields to change.',
+    inputSchema: {
+        type: 'object',
+        properties: {
+            config: {
+                type: 'object',
+                description: 'Partial config to merge (e.g. {commands: {actions: [...], templates: [...]}})',
+            },
+        },
+        required: ['config'],
+    },
+    handler: async ({ config }) => {
+        writeIpcFile(TASKS_DIR, {
+            type: 'update_config',
+            config,
+            timestamp: Date.now(),
+        });
+        return { content: [{ type: 'text', text: 'Config update submitted' }] };
+    }
+}
+```
+
+## Verification
+
+1. `cd server && uv run ruff check src/ tests/` — lint
+2. `cd server && uv run pytest tests/ -v` — all tests pass
+3. `cd nanoclaw && npm run build` — compiles clean
+4. Manual: deploy, open R1, ask agent "what's my current config?" — should use `get_config` tool
+5. Manual: ask agent "add a command called 'status check' that runs 'git status'" — should use `update_config`
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+commit this
+
+---
+
+.entire/ is managed by the entire CLI. Take a look https://github.com/entireio/cli?tab=readme-ov-file
+
+---
+
+push it
+
+---
+
+Question about my dokply setup. Right now, its not behind https because I don't have a domain name for it. Whats the most secure way to access that VPS. Right now im logged in right over the plain internet
+
+---
+
+how will that affect outbound requests to other VPS's
+
+---
+
+could I use tailscale?
+
+---
+
+set up tailscale on my VPS
+
+---
+
+Base directory for this skill: /home/dakota/Work/github/dsr-restyn/warren/.claude/skills/setup
+
+# Warren Setup
+
+Deploy Warren to a Linux VPS. This skill guides you through the full process,
+fixing problems as they arise.
+
+**Principle:** Fix it. Don't tell the user to go fix it themselves — unless it
+genuinely requires their manual action (API keys, domain config).
+
+## Prerequisites
+
+Before starting, ask the user for:
+- Target VPS hostname or confirm we're running on the target machine
+- Whether they use Dokploy, systemd, or docker-compose for deployment
+- Their Anthropic API key (if not already set)
+
+## Step 1: Check Environment
+
+Run `bash .claude/skills/setup/scripts/01-check-env.sh` and parse the JSON
+output. For each component:
+
+- **ok**: Move on
+- **missing**: Install it (see Step 2)
+- **outdated**: Upgrade it
+
+Required components: Python 3.11+, uv, Node.js 22+, Docker, git
+
+## Step 2: Install Dependencies
+
+Run `bash .claude/skills/setup/scripts/02-install-deps.sh` for any missing
+components. If a package manager isn't available, install the appropriate one
+first.
+
+Then install Warren's Python dependencies:
+```
+cd server && uv sync
+```
+
+## Step 3: Configure
+
+Run `bash .claude/skills/setup/scripts/03-configure.sh` to check for existing
+configuration. Then:
+
+1. **config.yaml** — Create or update with repo paths. Ask the user which
+   repos they want Warren to manage.
+2. **.env** — Set `WARREN_ANTHROPIC_API_KEY`, `WARREN_ADMIN_TOKEN` (generate
+   if not set), `WARREN_BACKEND` (direct or nanoclaw).
+3. **Deployment** — Based on their deployment method:
+   - Dokploy: guide service creation, volume mounts, env vars
+   - systemd: create service unit file
+   - docker-compose: create compose.yaml
+
+## Step 4: Verify
+
+Run `bash .claude/skills/setup/scripts/04-verify.sh` and parse the JSON
+output. For each component:
+
+- **ok**: Report success
+- **error**: Diagnose and fix, then re-run verification
+
+Required checks: Warren starts, health endpoint responds, config loads, at
+least one repo is accessible.
+
+## Troubleshooting
+
+If any step fails:
+1. Read the error output carefully
+2. Check common causes (permissions, ports in use, missing env vars)
+3. Fix the issue
+4. Re-run the failing step
+5. If stuck after 2 attempts, ask the user for help
+
+
+ARGUMENTS: Set up Tailscale on the VPS at 143.198.144.10
+
+---
+
+yes I have ssh key access and a tailscale account
+
+---
+
+<task-notification>
+<task-id>bb43ec8</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/tmp/claude-1000/-home-dakota-Work-github-dsr-restyn-warren/tasks/bb43ec8.output</output-file>
+<status>completed</status>
+<summary>Background command "Start Tailscale and get auth URL" completed (exit code 0)</summary>
+</task-notification>
+Read the output file to retrieve the result: /tmp/claude-1000/-home-dakota-Work-github-dsr-restyn-warren/tasks/bb43ec8.output
+
+---
+
+Weird, it took me to the server setup page.
+
+---
+
+Yeah my original dashboard is fine. The new one however is forcing me to create an account again which I don't want to do. This may just not work
+
+---
+
+Nope that forces me to register as well lol. At some point I may want to migrate dokploy somewhere more secure but I guess its fine for now
+
+---
+
+can you check to see if nanoclaw needs updating?
+
+---
+
+Any way we can fix the git repo to fix the untracked content in the submodule issue?
+
+---
+
+yeah go ahead
