@@ -86,6 +86,10 @@ const Warren = (() => {
     return _fetch("/history?limit=10");
   }
 
+  async function fetchSessionMessages(sessionId) {
+    return _fetch(`/sessions/${sessionId}/messages`);
+  }
+
   /** Connect to SSE stream for a session. Returns EventSource. */
   function streamSession(sessionId, onEvent) {
     const url = `${_serverUrl}/sessions/${sessionId}/stream?token=${_token}`;
@@ -150,6 +154,7 @@ const Warren = (() => {
     streamSession,
     fetchCommands,
     fetchHistory,
+    fetchSessionMessages,
     fetchMonitorHealth,
     fetchMonitorAgents,
     fetchMonitorTasks,

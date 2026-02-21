@@ -366,6 +366,18 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
     # -- Sessions --
 
+    @app.get("/sessions/{session_id}/messages")
+    async def get_session_messages(
+        session_id: str,
+        db: Database = Depends(get_db),
+        _token: str = Depends(require_auth),
+    ):
+        session = await db.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+        messages = await db.get_session_messages(session_id)
+        return messages
+
     @app.get("/sessions")
     async def list_sessions(db: Database = Depends(get_db), _token: str = Depends(require_auth)):
         sessions = await db.list_sessions()

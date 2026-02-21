@@ -152,6 +152,15 @@ class Database:
         rows = await cursor.fetchall()
         return [dict(r) for r in rows]
 
+    async def get_session_messages(self, session_id: str) -> list[dict]:
+        cursor = await self._db.execute(
+            "SELECT content, created_at FROM messages "
+            "WHERE session_id = ? ORDER BY created_at ASC",
+            (session_id,),
+        )
+        rows = await cursor.fetchall()
+        return [dict(r) for r in rows]
+
     # -- Pairing Tokens --
 
     async def store_pairing_token(self, token: str, expires_seconds: int = 300) -> None:
