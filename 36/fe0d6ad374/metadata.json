@@ -36,10 +36,12 @@
     "server/src/warren/claude_runner.py",
     "server/src/warren/config.py",
     "server/src/warren/db.py",
+    "server/src/warren/ipc.py",
     "server/tests/test_app.py",
     "server/tests/test_claude_runner.py",
     "server/tests/test_config.py",
     "server/tests/test_integration.py",
+    "server/tests/test_ipc.py",
     "server/tests/test_streaming.py"
   ],
   "sessions": [
@@ -80,10 +82,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 190,
-    "cache_creation_tokens": 297809,
-    "cache_read_tokens": 17148768,
-    "output_tokens": 20588,
-    "api_call_count": 165
+    "input_tokens": 208,
+    "cache_creation_tokens": 470139,
+    "cache_read_tokens": 17204665,
+    "output_tokens": 25727,
+    "api_call_count": 185
   }
 }
