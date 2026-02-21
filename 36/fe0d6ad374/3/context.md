@@ -696,3 +696,15 @@ Okay I think I got it set, how can I confirm I am using the correct orgs token?
 2026-02-21T05:21:18.018Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
 2026-02-21T05:21:39.444Z INFO:     172.68.138.178:0 - "GET /moni...
 
+### Prompt 104
+
+Okay great! THen it should be working, however I can't do anything from my R1. Exec does nothing when starting a session and I have no CMDs
+
+### Prompt 105
+
+I think it has something to do with the UI changes we made, my session creation for no longer looks for a repo. I don't need to do that anymore with nanoclaw being the backend. However, the commands is another issue
+
+### Prompt 106
+
+It just has a text box for the prompt. Something isn't right here. I just fill in a prompt and get hit exec and nothing happens
+

@@ -5167,3 +5167,15 @@ Okay I think I got it set, how can I confirm I am using the correct orgs token?
 2026-02-21T05:21:39.452Z INFO:     172.68.138.178:0 - "GET /monitor/tasks HTTP/1.1" 200 OK
 
 I do have the oauth env set
+
+---
+
+Okay great! THen it should be working, however I can't do anything from my R1. Exec does nothing when starting a session and I have no CMDs
+
+---
+
+I think it has something to do with the UI changes we made, my session creation for no longer looks for a repo. I don't need to do that anymore with nanoclaw being the backend. However, the commands is another issue
+
+---
+
+It just has a text box for the prompt. Something isn't right here. I just fill in a prompt and get hit exec and nothing happens
