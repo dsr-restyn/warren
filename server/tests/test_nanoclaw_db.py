@@ -13,50 +13,53 @@ def nanoclaw_db(tmp_path):
     conn.executescript("""
         CREATE TABLE IF NOT EXISTS scheduled_tasks (
             id TEXT PRIMARY KEY,
-            group_jid TEXT NOT NULL,
+            group_folder TEXT NOT NULL,
+            chat_jid TEXT NOT NULL,
             prompt TEXT NOT NULL,
             schedule_type TEXT NOT NULL,
             schedule_value TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
-            last_run INTEGER,
-            next_run INTEGER,
-            created_at INTEGER NOT NULL
+            last_run TEXT,
+            next_run TEXT,
+            last_result TEXT,
+            created_at TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS task_run_logs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             task_id TEXT NOT NULL,
-            started_at INTEGER NOT NULL,
-            finished_at INTEGER,
+            run_at TEXT NOT NULL,
+            duration_ms INTEGER NOT NULL,
             status TEXT NOT NULL,
-            output TEXT
+            result TEXT,
+            error TEXT
         );
 
         CREATE TABLE IF NOT EXISTS chats (
             jid TEXT PRIMARY KEY,
             name TEXT,
+            last_message_time TEXT,
             channel TEXT,
-            is_group INTEGER DEFAULT 0,
-            last_activity_timestamp INTEGER
+            is_group INTEGER DEFAULT 0
         );
 
         INSERT INTO scheduled_tasks VALUES (
-            'task-1', 'warren:repo-a', 'daily report', 'cron',
-            '0 9 * * *', 'active', 1708300000000,
-            1708386000000, 1708200000000
+            'task-1', 'repo-a', 'warren:repo-a', 'daily report', 'cron',
+            '0 9 * * *', 'active', '2024-02-19T08:00:00Z',
+            '2024-02-20T09:00:00Z', NULL, '2024-02-18T00:00:00Z'
         );
         INSERT INTO scheduled_tasks VALUES (
-            'task-2', 'warren:repo-b', 'backup', 'interval',
-            '86400000', 'paused', NULL, NULL, 1708200000000
+            'task-2', 'repo-b', 'warren:repo-b', 'backup', 'interval',
+            '86400000', 'paused', NULL, NULL, NULL, '2024-02-18T00:00:00Z'
         );
 
         INSERT INTO chats VALUES
-            ('warren:session-1', 'repo-a session', 'warren', 1, 1708382400000),
-            ('warren:session-2', 'repo-b session', 'warren', 1, 1708380000000);
+            ('warren:session-1', 'repo-a session', '2024-02-19T12:00:00Z', 'warren', 1),
+            ('warren:session-2', 'repo-b session', '2024-02-19T11:00:00Z', 'warren', 1);
 
         INSERT INTO task_run_logs VALUES
-            (1, 'task-1', 1708300000000, 1708300060000, 'completed', 'Report generated'),
-            (2, 'task-1', 1708213600000, 1708213660000, 'completed', 'Report generated');
+            (1, 'task-1', '2024-02-19T08:00:00Z', 60000, 'completed', 'Report generated', NULL),
+            (2, 'task-1', '2024-02-18T08:00:00Z', 55000, 'completed', 'Report generated', NULL);
     """)
     conn.close()
     return db_path

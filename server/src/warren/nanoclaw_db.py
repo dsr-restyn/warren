@@ -32,7 +32,7 @@ class NanoClawDbReader:
             async with aiosqlite.connect(self._uri(), uri=True) as db:
                 db.row_factory = aiosqlite.Row
                 cursor = await db.execute(
-                    "SELECT id, group_jid, prompt, schedule_type, "
+                    "SELECT id, group_folder, prompt, schedule_type, "
                     "schedule_value, status, last_run, next_run "
                     "FROM scheduled_tasks ORDER BY next_run",
                 )
@@ -50,9 +50,9 @@ class NanoClawDbReader:
             async with aiosqlite.connect(self._uri(), uri=True) as db:
                 db.row_factory = aiosqlite.Row
                 cursor = await db.execute(
-                    "SELECT jid, name, channel, last_activity_timestamp "
+                    "SELECT jid, name, channel, last_message_time "
                     "FROM chats WHERE channel = 'warren' "
-                    "ORDER BY last_activity_timestamp DESC",
+                    "ORDER BY last_message_time DESC",
                 )
                 rows = await cursor.fetchall()
                 return [dict(row) for row in rows]
@@ -70,9 +70,9 @@ class NanoClawDbReader:
             async with aiosqlite.connect(self._uri(), uri=True) as db:
                 db.row_factory = aiosqlite.Row
                 cursor = await db.execute(
-                    "SELECT id, task_id, started_at, finished_at, status, output "
+                    "SELECT id, task_id, run_at, duration_ms, status, result "
                     "FROM task_run_logs WHERE task_id = ? "
-                    "ORDER BY started_at DESC LIMIT ?",
+                    "ORDER BY run_at DESC LIMIT ?",
                     (task_id, limit),
                 )
                 rows = await cursor.fetchall()
