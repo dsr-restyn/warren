@@ -25,7 +25,7 @@ services:
   nanoclaw:
     build:
       context: ./nanoclaw
-    command: ["sh", "-c", "echo STEP1 && node -e 'console.log(\"NODE_OK\")' && echo STEP2 && node -e 'import(\"./dist/index.js\").catch(e => { console.error(e); process.exit(1); })' && echo STEP3 && sleep 300"]
+    command: ["sh", "-c", "node dist/index.js & PID=$!; while kill -0 $PID 2>/dev/null; do echo \"MEM=$(cat /proc/$PID/status 2>/dev/null | grep VmRSS)\"; sleep 1; done; wait $PID; echo EXIT=$?"]
     environment:
       - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
