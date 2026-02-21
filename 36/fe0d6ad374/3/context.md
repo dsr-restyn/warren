@@ -745,3 +745,28 @@ so close I can almost taste it:
 2026-02-21T05:55:59.058Z {"level":30,"time":1771653359054,"pid":1,"hostname":"d200374907b7","msg":"WhatsApp channel disabled (WHATSAPP_ENABLED=false)"}
 2026-02-21T05:55:59.058Z {"level":30,"time":1771653359054,"pid":...
 
+### Prompt 112
+
+Initializing deployment
+Cloning Repo github.com/dsr-restyn/warren.git to /etc/dokploy/compose/warren-app-srtpzj/code: ✅
+Cloning into '/etc/dokploy/compose/warren-app-srtpzj/code'...
+remote: Enumerating objects: 87, done.
+remote: Counting objects:   1% (1/87)        
+remote: Counting objects:   2% (2/87)        
+remote: Counting objects:   3% (3/87)        
+remote: Counting objects:   4% (4/87)        
+remote: Counting objects:   5% (5/87)        
+remote: Counting objects:   6% (6/87)        
+r...
+
+### Prompt 113
+
+<local-command-stderr>Error: Error during compaction: Error: Conversation too long. Press esc twice to go up a few messages and try again.</local-command-stderr>
+
+### Prompt 114
+
+Container warren-app-srtpzj-nanoclaw-agent-1 Starting
+Container warren-app-srtpzj-nanoclaw-agent-1 Started
+Container warren-app-srtpzj-nanoclaw-agent-1 Waiting
+Container warren-app-srtpzj-nanoclaw-agent-1 Error service "nanoclaw-agent" didn't complete successfully: exit 1 looks like dokploy is still trying to run the image
+
