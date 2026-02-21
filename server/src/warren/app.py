@@ -748,6 +748,13 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             config.max_concurrent_sessions = body["max_concurrent_sessions"]
         if "idle_timeout_minutes" in body:
             config.idle_timeout_minutes = body["idle_timeout_minutes"]
+        if "workflows" in body:
+            from warren.config import WorkflowConfig
+
+            config.workflows = {
+                name: WorkflowConfig(**wf)
+                for name, wf in body["workflows"].items()
+            }
 
         p = Path(settings.config)
         data = yaml.safe_load(p.read_text()) if p.exists() else {}
