@@ -61,7 +61,9 @@ class NanoClawDbReader:
             return []
 
     async def get_task_history(
-        self, task_id: str, limit: int = 10,
+        self,
+        task_id: str,
+        limit: int = 10,
     ) -> list[dict]:
         """Get execution history for a task."""
         if not self._exists():

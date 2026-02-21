@@ -21,7 +21,8 @@ class DirectAdapter:
 
     def __init__(self, claude_bin: str = "claude", max_concurrent: int = 4):
         self._runner = ClaudeRunner(
-            claude_bin=claude_bin, max_concurrent=max_concurrent,
+            claude_bin=claude_bin,
+            max_concurrent=max_concurrent,
         )
         self._event_queue: asyncio.Queue[BackendEvent] = asyncio.Queue()
         self._tasks: dict[str, asyncio.Task] = {}
@@ -63,7 +64,8 @@ class DirectAdapter:
                     resume_session_id=payload.get("resume_session_id"),
                     model=payload.get("model", ""),
                     append_system_prompt=payload.get(
-                        "append_system_prompt", "",
+                        "append_system_prompt",
+                        "",
                     ),
                 ):
                     await self._event_queue.put(
@@ -76,30 +78,39 @@ class DirectAdapter:
             except FileNotFoundError as exc:
                 path = exc.filename or payload.get("repo_path", "unknown")
                 msg = f"Repo not found: {path}"
-                await self._event_queue.put(BackendEvent(
-                    kind="error",
-                    session_id=session_id,
-                    data={"type": "error", "message": msg},
-                ))
-                await self._event_queue.put(BackendEvent(
-                    kind="status",
-                    session_id=session_id,
-                    data={"type": "status", "state": "waiting"},
-                ))
+                await self._event_queue.put(
+                    BackendEvent(
+                        kind="error",
+                        session_id=session_id,
+                        data={"type": "error", "message": msg},
+                    )
+                )
+                await self._event_queue.put(
+                    BackendEvent(
+                        kind="status",
+                        session_id=session_id,
+                        data={"type": "status", "state": "waiting"},
+                    )
+                )
             except Exception as exc:
                 logger.exception(
-                    "Direct adapter: session %s failed", session_id,
+                    "Direct adapter: session %s failed",
+                    session_id,
                 )
-                await self._event_queue.put(BackendEvent(
-                    kind="error",
-                    session_id=session_id,
-                    data={"type": "error", "message": str(exc)},
-                ))
-                await self._event_queue.put(BackendEvent(
-                    kind="status",
-                    session_id=session_id,
-                    data={"type": "status", "state": "waiting"},
-                ))
+                await self._event_queue.put(
+                    BackendEvent(
+                        kind="error",
+                        session_id=session_id,
+                        data={"type": "error", "message": str(exc)},
+                    )
+                )
+                await self._event_queue.put(
+                    BackendEvent(
+                        kind="status",
+                        session_id=session_id,
+                        data={"type": "status", "state": "waiting"},
+                    )
+                )
             finally:
                 self._tasks.pop(session_id, None)
 

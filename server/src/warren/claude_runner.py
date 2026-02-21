@@ -71,8 +71,10 @@ class ClaudeRunner:
         """Build the claude CLI command."""
         cmd = [
             self._claude_bin,
-            "-p", message,
-            "--output-format", "stream-json",
+            "-p",
+            message,
+            "--output-format",
+            "stream-json",
             "--verbose",
             "--dangerously-skip-permissions",
         ]
@@ -99,8 +101,11 @@ class ClaudeRunner:
         """
         async with self._semaphore:
             cmd = self._build_command(
-                message, repo_path, resume_session_id,
-                model=model, append_system_prompt=append_system_prompt,
+                message,
+                repo_path,
+                resume_session_id,
+                model=model,
+                append_system_prompt=append_system_prompt,
             )
             logger.info("Spawning claude: %s (cwd=%s)", " ".join(cmd[:4]) + "...", repo_path)
 
@@ -132,7 +137,7 @@ class ClaudeRunner:
                     yield {
                         "type": "error",
                         "message": stderr.decode("utf-8", errors="replace").strip()
-                            or f"claude exited with code {proc.returncode}",
+                        or f"claude exited with code {proc.returncode}",
                     }
 
                 yield {"type": "status", "state": "waiting"}

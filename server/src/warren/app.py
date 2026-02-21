@@ -34,6 +34,7 @@ security = HTTPBearer(auto_error=False)
 
 # -- Request models --
 
+
 class ConfirmPairingRequest(BaseModel):
     pairing_token: str
     device_name: str
@@ -59,9 +60,7 @@ def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
         or f"{data_dir}/nanoclaw/store/messages.db"
     )
     ipc_dir = (
-        settings.nanoclaw_ipc_dir
-        or backend_cfg.get("ipc_dir", "")
-        or f"{data_dir}/nanoclaw/ipc"
+        settings.nanoclaw_ipc_dir or backend_cfg.get("ipc_dir", "") or f"{data_dir}/nanoclaw/ipc"
     )
     return db_path, ipc_dir
 
@@ -76,6 +75,7 @@ def create_adapter(settings: Settings, config):
         )
     if settings.backend == "nanoclaw":
         from warren.adapters.nanoclaw import NanoClawAdapter
+
         db_path, ipc_dir = _nanoclaw_paths(settings, config)
         return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
     raise ValueError(f"Unknown backend: {settings.backend}")
@@ -88,14 +88,11 @@ async def event_pump(adapter, event_queues, db):
         if queue:
             await queue.put(event.data)
             if event.kind == "result" and event.data.get("session_id"):
-                await db.update_claude_session_id(
-                    event.session_id, event.data["session_id"]
-                )
+                await db.update_claude_session_id(event.session_id, event.data["session_id"])
 
             # Save assistant responses to database
             event_type = event.data.get("type")
             if event_type in ["text", "tool", "result"]:
-                import json
                 content = ""
                 if event_type == "text":
                     content = event.data.get("content", "")
@@ -135,6 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = settings
 
         import os
+
         has_api_key = os.environ.get("ANTHROPIC_API_KEY")
         has_oauth = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
         if not has_api_key and not has_oauth:
@@ -150,17 +148,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # session_id -> asyncio.Queue for SSE events
         app.state.event_queues: dict[str, asyncio.Queue] = {}
 
-        pump_task = asyncio.create_task(event_pump(
-            adapter, app.state.event_queues, db,
-        ))
+        pump_task = asyncio.create_task(
+            event_pump(
+                adapter,
+                app.state.event_queues,
+                db,
+            )
+        )
 
         # Start lifecycle sweep background task
-        lifecycle_task = asyncio.create_task(lifecycle_loop(
-            db,
-            idle_minutes=config.idle_timeout_minutes,
-            suspend_hours=config.suspend_timeout_hours,
-            cleanup_days=config.cleanup_days,
-        ))
+        lifecycle_task = asyncio.create_task(
+            lifecycle_loop(
+                db,
+                idle_minutes=config.idle_timeout_minutes,
+                suspend_hours=config.suspend_timeout_hours,
+                cleanup_days=config.cleanup_days,
+            )
+        )
 
         yield
 
@@ -179,9 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     async def require_auth(
         request: Request,
-        credentials: Annotated[
-            HTTPAuthorizationCredentials | None, Depends(security)
-        ],
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
     ) -> str:
         # Accept Bearer header or ?token= query param (for EventSource)
         token = None
@@ -219,7 +221,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/admin", response_class=HTMLResponse)
     async def admin_page():
-        return HTMLResponse(content="""<!DOCTYPE html>
+        return HTMLResponse(
+            content="""<!DOCTYPE html>
 <html>
 <head><title>Warren Admin</title>
 <style>
@@ -235,7 +238,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 <label>ADMIN TOKEN</label>
 <input type="password" name="token" required>
 <button type="submit">LOGIN</button>
-</form></body></html>""")
+</form></body></html>"""
+        )
 
     @app.post("/admin/login")
     async def admin_login(request: Request, token: str = Form(...)):
@@ -310,13 +314,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
     async def list_commands(request: Request, _token: str = Depends(require_auth)):
         config = request.app.state.config
         return {
-            "actions": [
-                {"label": a.label, "prompt": a.prompt}
-                for a in config.commands.actions
-            ],
+            "actions": [{"label": a.label, "prompt": a.prompt} for a in config.commands.actions],
             "templates": [
-                {"label": t.label, "prompt": t.prompt}
-                for t in config.commands.templates
+                {"label": t.label, "prompt": t.prompt} for t in config.commands.templates
             ],
         }
 
@@ -326,12 +326,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         save_commands(config_path, body)
         request.app.state.config.commands = body
         return {
-            "actions": [
-                {"label": a.label, "prompt": a.prompt} for a in body.actions
-            ],
-            "templates": [
-                {"label": t.label, "prompt": t.prompt} for t in body.templates
-            ],
+            "actions": [{"label": a.label, "prompt": a.prompt} for a in body.actions],
+            "templates": [{"label": t.label, "prompt": t.prompt} for t in body.templates],
         }
 
     @app.get("/config", dependencies=[Depends(require_admin)])
@@ -340,12 +336,10 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         return {
             "commands": {
                 "actions": [
-                    {"label": a.label, "prompt": a.prompt}
-                    for a in config.commands.actions
+                    {"label": a.label, "prompt": a.prompt} for a in config.commands.actions
                 ],
                 "templates": [
-                    {"label": t.label, "prompt": t.prompt}
-                    for t in config.commands.templates
+                    {"label": t.label, "prompt": t.prompt} for t in config.commands.templates
                 ],
             },
             "repos": {
@@ -367,9 +361,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             if name in request.app.state.config.repos:
                 repo = request.app.state.config.repos[name]
                 repo.model = updates.get("model", "")
-                repo.append_system_prompt = updates.get(
-                    "append_system_prompt", ""
-                )
+                repo.append_system_prompt = updates.get("append_system_prompt", "")
         return {
             name: {
                 "model": repo.model,
@@ -407,21 +399,25 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         formatted_messages = []
         for msg in messages:
             if msg.get("role") == "user":
-                formatted_messages.append({
-                    "role": "user",
-                    "content": msg["content"],
-                })
+                formatted_messages.append(
+                    {
+                        "role": "user",
+                        "content": msg["content"],
+                    }
+                )
             elif msg.get("role") == "assistant" and msg.get("event_data"):
                 # Parse the stored event data
                 try:
                     event_data = json.loads(msg["event_data"])
                     formatted_messages.append(event_data)
-                except:
+                except (json.JSONDecodeError, KeyError, TypeError):
                     # Fallback if JSON parsing fails
-                    formatted_messages.append({
-                        "type": msg.get("event_type", "text"),
-                        "content": msg["content"],
-                    })
+                    formatted_messages.append(
+                        {
+                            "type": msg.get("event_type", "text"),
+                            "content": msg["content"],
+                        }
+                    )
 
         return formatted_messages
 
@@ -462,16 +458,18 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         queues[session_id] = asyncio.Queue()
 
-        await adapter.send(BackendMessage(
-            kind="new_session",
-            session_id=session_id,
-            payload={
-                "message": body.message,
-                "repo_path": repo_path,
-                "model": model,
-                "append_system_prompt": append_system_prompt,
-            },
-        ))
+        await adapter.send(
+            BackendMessage(
+                kind="new_session",
+                session_id=session_id,
+                payload={
+                    "message": body.message,
+                    "repo_path": repo_path,
+                    "model": model,
+                    "append_system_prompt": append_system_prompt,
+                },
+            )
+        )
 
         return {"session_id": session_id, "name": name, "repo": repo_name}
 
@@ -511,17 +509,19 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         claude_sid = session.get("claude_session_id")
 
-        await adapter.send(BackendMessage(
-            kind="user_message",
-            session_id=session_id,
-            payload={
-                "message": body.message,
-                "repo_path": repo_path,
-                "resume_session_id": claude_sid,
-                "model": model,
-                "append_system_prompt": append_system_prompt,
-            },
-        ))
+        await adapter.send(
+            BackendMessage(
+                kind="user_message",
+                session_id=session_id,
+                payload={
+                    "message": body.message,
+                    "repo_path": repo_path,
+                    "resume_session_id": claude_sid,
+                    "model": model,
+                    "append_system_prompt": append_system_prompt,
+                },
+            )
+        )
 
         return {"status": "streaming", "session_id": session_id}
 
@@ -578,13 +578,15 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
     @app.get("/monitor/health")
     async def monitor_health(
-        request: Request, _token: str = Depends(require_auth),
+        request: Request,
+        _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
         result = {"warren": {"status": "ok"}}
 
         if settings.backend == "nanoclaw":
             import os
+
             db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
             if os.path.exists(db_path):
                 result["nanoclaw"] = {"status": "ok"}
@@ -603,14 +605,16 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
     @app.get("/monitor/agents")
     async def monitor_agents(
-        request: Request, _token: str = Depends(require_auth),
+        request: Request,
+        _token: str = Depends(require_auth),
     ):
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
         return {"active_sessions": list(queues.keys())}
 
     @app.get("/monitor/tasks")
     async def monitor_tasks(
-        request: Request, _token: str = Depends(require_auth),
+        request: Request,
+        _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
         if settings.backend != "nanoclaw":
@@ -618,6 +622,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
         from warren.nanoclaw_db import NanoClawDbReader
+
         reader = NanoClawDbReader(db_path)
         tasks = await reader.list_tasks()
         return {"tasks": tasks}
@@ -631,11 +636,13 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         settings = request.app.state.settings
         if settings.backend != "nanoclaw":
             raise HTTPException(
-                status_code=400, detail="Not using NanoClaw backend",
+                status_code=400,
+                detail="Not using NanoClaw backend",
             )
 
         _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
+
         write_ipc_task(
             ipc_dir=ipc_dir,
             group="warren",
@@ -657,11 +664,13 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         settings = request.app.state.settings
         if settings.backend != "nanoclaw":
             raise HTTPException(
-                status_code=400, detail="Not using NanoClaw backend",
+                status_code=400,
+                detail="Not using NanoClaw backend",
             )
 
         _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
+
         write_ipc_task(
             ipc_dir=ipc_dir,
             group="warren",
@@ -687,11 +696,13 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         queue = queues.get(session_id)
         if queue:
             if event_type == "result":
-                await queue.put({
-                    "type": "result",
-                    "summary": text,
-                    "session_id": body.get("nanoclaw_session_id", ""),
-                })
+                await queue.put(
+                    {
+                        "type": "result",
+                        "summary": text,
+                        "session_id": body.get("nanoclaw_session_id", ""),
+                    }
+                )
             else:
                 await queue.put({"type": "text", "content": text})
         return {"status": "ok"}

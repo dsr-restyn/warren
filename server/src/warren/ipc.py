@@ -13,7 +13,10 @@ import time
 
 
 def write_ipc_message(
-    ipc_dir: str, group: str, sender: str, text: str,
+    ipc_dir: str,
+    group: str,
+    sender: str,
+    text: str,
 ) -> str:
     """Write a message file to NanoClaw's IPC directory."""
     msg_dir = os.path.join(ipc_dir, group, "messages")
@@ -45,7 +48,10 @@ def write_ipc_message(
 
 
 def write_ipc_task(
-    ipc_dir: str, group: str, task_id: str, payload: dict,
+    ipc_dir: str,
+    group: str,
+    task_id: str,
+    payload: dict,
 ) -> str:
     """Write a task file to NanoClaw's IPC directory."""
     task_dir = os.path.join(ipc_dir, group, "tasks")

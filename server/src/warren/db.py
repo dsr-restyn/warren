@@ -47,9 +47,7 @@ class Database:
         """)
         # Migrate existing DBs: add claude_session_id if missing
         try:
-            await self._db.execute(
-                "ALTER TABLE sessions ADD COLUMN claude_session_id TEXT"
-            )
+            await self._db.execute("ALTER TABLE sessions ADD COLUMN claude_session_id TEXT")
             await self._db.commit()
         except Exception:
             pass  # Column already exists
@@ -79,8 +77,14 @@ class Database:
             (session_id, name, repo, now, now),
         )
         await self._db.commit()
-        return {"id": session_id, "name": name, "repo": repo, "status": "active",
-                "created_at": now, "last_active": now}
+        return {
+            "id": session_id,
+            "name": name,
+            "repo": repo,
+            "status": "active",
+            "created_at": now,
+            "last_active": now,
+        }
 
     async def list_sessions(self, status: str | None = None) -> list[dict]:
         if status:
@@ -112,9 +116,7 @@ class Database:
         )
         await self._db.commit()
 
-    async def update_claude_session_id(
-        self, session_id: str, claude_session_id: str
-    ) -> None:
+    async def update_claude_session_id(self, session_id: str, claude_session_id: str) -> None:
         await self._db.execute(
             "UPDATE sessions SET claude_session_id = ? WHERE id = ?",
             (claude_session_id, session_id),
@@ -135,9 +137,7 @@ class Database:
         await self._db.commit()
 
     async def validate_device_token(self, token: str) -> bool:
-        cursor = await self._db.execute(
-            "SELECT 1 FROM device_tokens WHERE token = ?", (token,)
-        )
+        cursor = await self._db.execute("SELECT 1 FROM device_tokens WHERE token = ?", (token,))
         return await cursor.fetchone() is not None
 
     async def revoke_device_token(self, token: str) -> None:
@@ -199,8 +199,6 @@ class Database:
         row = await cursor.fetchone()
         if not row:
             return False
-        await self._db.execute(
-            "UPDATE pairing_tokens SET consumed = 1 WHERE token = ?", (token,)
-        )
+        await self._db.execute("UPDATE pairing_tokens SET consumed = 1 WHERE token = ?", (token,))
         await self._db.commit()
         return True

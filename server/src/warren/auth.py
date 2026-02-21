@@ -18,9 +18,7 @@ async def generate_pairing_token(db: Database, expires_seconds: int = 300) -> st
     return token
 
 
-async def confirm_pairing(
-    db: Database, pairing_token: str, device_name: str
-) -> dict | None:
+async def confirm_pairing(db: Database, pairing_token: str, device_name: str) -> dict | None:
     """Exchange a pairing token for a persistent device token."""
     if not await db.consume_pairing_token(pairing_token):
         return None
@@ -51,13 +49,15 @@ def generate_creation_qr_png(server_url: str, device_token: str) -> bytes:
     must be in the URL itself — no pairing exchange needed.
     """
     creation_url = f"{server_url}/creation/?token={device_token}"
-    payload = json.dumps({
-        "title": "Warren",
-        "url": creation_url,
-        "description": "Claude Code from your R1",
-        "iconUrl": "",
-        "themeColor": "#7aa2f7",
-    })
+    payload = json.dumps(
+        {
+            "title": "Warren",
+            "url": creation_url,
+            "description": "Claude Code from your R1",
+            "iconUrl": "",
+            "themeColor": "#7aa2f7",
+        }
+    )
     img = qrcode.make(payload)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
