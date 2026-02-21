@@ -36,12 +36,10 @@
     "server/src/warren/claude_runner.py",
     "server/src/warren/config.py",
     "server/src/warren/db.py",
-    "server/src/warren/nanoclaw_db.py",
     "server/tests/test_app.py",
     "server/tests/test_claude_runner.py",
     "server/tests/test_config.py",
     "server/tests/test_integration.py",
-    "server/tests/test_nanoclaw_db.py",
     "server/tests/test_streaming.py"
   ],
   "sessions": [
@@ -82,10 +80,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 182,
-    "cache_creation_tokens": 294808,
-    "cache_read_tokens": 15060409,
-    "output_tokens": 17988,
-    "api_call_count": 155
+    "input_tokens": 158,
+    "cache_creation_tokens": 281224,
+    "cache_read_tokens": 12735026,
+    "output_tokens": 17198,
+    "api_call_count": 137
   }
 }

@@ -5154,3 +5154,16 @@ Okay I think I got it set, how can I confirm I am using the correct orgs token?
 2026-02-21T05:18:31.121Z INFO:     104.23.213.62:0 - "GET /history?limit=10 HTTP/1.1" 200 OK
 2026-02-21T05:18:32.757Z INFO:     104.23.213.62:0 - "GET /repos HTTP/1.1" 200 OK
 2026-02-21T05:18:41.230Z INFO:     104.23.213.62:0 - "GET /sessions HTTP/1.1" 200 OK
+
+---
+
+2026-02-21T05:21:18.011Z INFO:     Started server process [21]
+2026-02-21T05:21:18.011Z INFO:     Waiting for application startup.
+2026-02-21T05:21:18.014Z ANTHROPIC_API_KEY not set — Claude Code sessions will fail. Set this environment variable before creating sessions.
+2026-02-21T05:21:18.017Z INFO:     Application startup complete.
+2026-02-21T05:21:18.018Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-21T05:21:39.444Z INFO:     172.68.138.178:0 - "GET /monitor/health HTTP/1.1" 200 OK
+2026-02-21T05:21:39.446Z INFO:     172.68.138.178:0 - "GET /monitor/agents HTTP/1.1" 200 OK
+2026-02-21T05:21:39.452Z INFO:     172.68.138.178:0 - "GET /monitor/tasks HTTP/1.1" 200 OK
+
+I do have the oauth env set
