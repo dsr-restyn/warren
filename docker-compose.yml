@@ -30,6 +30,7 @@ services:
     environment:
       - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN}
       - DATA_DIR=/data/nanoclaw
       - WHATSAPP_ENABLED=false
     volumes:
