@@ -296,25 +296,7 @@
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  // DEBUG: visible event log banner
-  function _debugBanner(msg) {
-    let banner = document.getElementById("debug-banner");
-    if (!banner) {
-      banner = document.createElement("div");
-      banner.id = "debug-banner";
-      banner.style.cssText = "position:fixed;bottom:0;left:0;width:100%;background:#000;color:#0f0;font:9px monospace;padding:2px 4px;z-index:9999;max-height:60px;overflow-y:auto;";
-      document.body.appendChild(banner);
-    }
-    const line = document.createElement("div");
-    line.textContent = new Date().toLocaleTimeString() + " " + msg;
-    banner.appendChild(line);
-    banner.scrollTop = banner.scrollHeight;
-    // Keep only last 8 lines
-    while (banner.children.length > 8) banner.removeChild(banner.firstChild);
-  }
-
   function handleEvent(event) {
-    _debugBanner("EVT:" + event.type + (event.state ? "=" + event.state : ""));
     switch (event.type) {
       case "text": {
         flushToolBuffer();
@@ -360,10 +342,8 @@
         break;
       case "status":
         flushToolBuffer();
-        console.log("[handleEvent] status event:", event.state);
         updateChatStatus(event.state);
         if (event.state === "waiting") {
-          console.log("[handleEvent] status=waiting, calling Notify.fire()");
           Notify.fire();
         }
         break;

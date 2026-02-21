@@ -43,15 +43,7 @@ const Notify = (() => {
 
   /** Fire notification if user has been idle. */
   function fire() {
-    const idleMs = Date.now() - _lastInputTime;
-    const banner = document.getElementById("debug-banner");
-    if (banner) {
-      const line = document.createElement("div");
-      line.textContent = new Date().toLocaleTimeString() + " NOTIFY idle=" + idleMs + "ms thr=" + QUIET_THRESHOLD_MS;
-      banner.appendChild(line);
-      banner.scrollTop = banner.scrollHeight;
-    }
-    if (idleMs < QUIET_THRESHOLD_MS) return;
+    if (Date.now() - _lastInputTime < QUIET_THRESHOLD_MS) return;
     _beep();
     _flash();
   }
