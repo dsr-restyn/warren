@@ -621,3 +621,37 @@ It looks like its working:
 2026-02-21T04:42:22.439Z {"level":30,"time":1771648942436,"pid":1,"hostname":"f4eb1ba566ab","msg":"WhatsApp channel disabled (WHATSAPP_ENABLED=false)"}
 2026-02-21T04:42:22.439Z {"le...
 
+### Prompt 94
+
+Will do, however it would appear that my R1 still says DB not found for nanoclaw in the monitor
+
+### Prompt 95
+
+WARREN_BACKEND is correct, and the config.yaml on the VPS seems to be outdated:
+
+root@warren:/home/deploy/warren-data# cat config.yaml 
+cleanup_days: 7
+commands:
+  actions:
+  - label: RUN TESTS
+    prompt: run the test suite
+  - label: LINT
+    prompt: run the linter and fix any issues
+  - label: DEPLOY
+    prompt: deploy to production
+  templates:
+  - label: FIX BUG
+    prompt: fix the bug in {description}
+  - label: ADD FEATURE
+    prompt: implement {description}
+  - label: REFACTOR
+    prompt...
+
+### Prompt 96
+
+Can we extract all of that to envs that I can control via dokploy?
+
+### Prompt 97
+
+Wait, why do we need the config.yaml on the vps? Can't we just do that with environment variables via dokploy?
+

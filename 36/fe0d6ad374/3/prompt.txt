@@ -5009,3 +5009,50 @@ It looks like its working:
 2026-02-21T04:42:22.439Z {"level":30,"time":1771648942436,"pid":1,"hostname":"f4eb1ba566ab","msg":"Scheduler loop started"}
 2026-02-21T04:42:22.439Z {"level":30,"time":1771648942438,"pid":1,"hostname":"f4eb1ba566ab","msg":"IPC watcher started (per-group namespaces)"}
 2026-02-21T04:42:22.439Z {"level":30,"time":1771648942438,"pid":1,"hostname":"f4eb1ba566ab","msg":"NanoClaw running (trigger: @Andy)"}
+
+---
+
+Will do, however it would appear that my R1 still says DB not found for nanoclaw in the monitor
+
+---
+
+WARREN_BACKEND is correct, and the config.yaml on the VPS seems to be outdated:
+
+root@warren:/home/deploy/warren-data# cat config.yaml 
+cleanup_days: 7
+commands:
+  actions:
+  - label: RUN TESTS
+    prompt: run the test suite
+  - label: LINT
+    prompt: run the linter and fix any issues
+  - label: DEPLOY
+    prompt: deploy to production
+  templates:
+  - label: FIX BUG
+    prompt: fix the bug in {description}
+  - label: ADD FEATURE
+    prompt: implement {description}
+  - label: REFACTOR
+    prompt: refactor {description}
+idle_timeout_minutes: 10
+max_concurrent_sessions: 4
+repos:
+  agora:
+    git_url: git@github.com:dsr-restyn/agora.git
+    path: /home/deploy/repos/agora
+  warren:
+    git_url: git@github.com:dsr-restyn/warren.git
+    path: /home/deploy/repos/warren
+  x402-tools:
+    git_url: git@github.com:dsr-restyn/x402-tools.git
+    path: /home/deploy/repos/x402-tools
+suspend_timeout_hours: 2
+
+---
+
+Can we extract all of that to envs that I can control via dokploy?
+
+---
+
+Wait, why do we need the config.yaml on the vps? Can't we just do that with environment variables via dokploy?
