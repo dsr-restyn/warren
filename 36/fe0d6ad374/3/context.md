@@ -1005,3 +1005,15 @@ I dont see the stop button in the header. Also, can we make tool call messages p
 
 yeah commit and push
 
+### Prompt 147
+
+Explain to me how our current deployment of config.yaml works and how to improve it. I want nanoclaw to be able to edit it if need be
+
+### Prompt 148
+
+option A
+
+### Prompt 149
+
+[Request interrupted by user for tool use]
+
