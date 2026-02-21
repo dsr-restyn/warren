@@ -43,7 +43,12 @@ const Notify = (() => {
 
   /** Fire notification if user has been idle. */
   function fire() {
-    if (Date.now() - _lastInputTime < QUIET_THRESHOLD_MS) return;
+    console.log("[Notify] fire() called, idle ms:", Date.now() - _lastInputTime);
+    if (Date.now() - _lastInputTime < QUIET_THRESHOLD_MS) {
+      console.log("[Notify] skipped — user active within threshold");
+      return;
+    }
+    console.log("[Notify] firing beep + flash");
     _beep();
     _flash();
   }

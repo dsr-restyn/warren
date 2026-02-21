@@ -342,8 +342,10 @@
         break;
       case "status":
         flushToolBuffer();
+        console.log("[handleEvent] status event:", event.state);
         updateChatStatus(event.state);
         if (event.state === "waiting") {
+          console.log("[handleEvent] status=waiting, calling Notify.fire()");
           Notify.fire();
         }
         break;
