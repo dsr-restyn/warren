@@ -90,19 +90,12 @@ async def event_pump(adapter, event_queues, db):
             if event.kind == "result" and event.data.get("session_id"):
                 await db.update_claude_session_id(event.session_id, event.data["session_id"])
 
-            # Save assistant responses to database
+            # Save assistant text/result to database (tool events are transient)
             event_type = event.data.get("type")
-            if event_type in ["text", "tool", "result"]:
+            if event_type in ["text", "result"]:
                 content = ""
                 if event_type == "text":
                     content = event.data.get("content", "")
-                elif event_type == "tool":
-                    if event.data.get("file"):
-                        content = f"{event.data.get('action', '')} {event.data.get('file', '')}"
-                    elif event.data.get("cmd"):
-                        content = f"$ {event.data.get('cmd', '')}"
-                    else:
-                        content = event.data.get("action", "")
                 elif event_type == "result":
                     content = event.data.get("summary", "")
 
@@ -537,6 +530,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
     @app.get("/sessions/{session_id}/stream")
     async def stream_session(
         session_id: str,
+        fresh: bool = Query(default=False),
         db: Database = Depends(get_db),
         _token: str = Depends(require_auth),
     ):
@@ -548,6 +542,14 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         if session_id not in queues:
             queues[session_id] = asyncio.Queue()
         queue = queues[session_id]
+
+        # Drain stale events when reopening a session (e.g. navigated away and back)
+        if fresh:
+            while not queue.empty():
+                try:
+                    queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
 
         async def event_generator():
             while True:
@@ -695,7 +697,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
     # -- NanoClaw internal callbacks (no auth — internal network only) --
 
     @app.post("/internal/nanoclaw/callback")
-    async def nanoclaw_callback(request: Request):
+    async def nanoclaw_callback(
+        request: Request, db: Database = Depends(get_db)
+    ):
         body = await request.json()
         session_id = body.get("session_id")
         text = body.get("text", "")
@@ -705,14 +709,22 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         queue = queues.get(session_id)
         if queue:
             if event_type == "result":
-                await queue.put(
-                    {
-                        "type": "result",
-                        "summary": text,
-                        "session_id": body.get("nanoclaw_session_id", ""),
-                    }
-                )
+                event_data = {
+                    "type": "result",
+                    "summary": text,
+                    "session_id": body.get("nanoclaw_session_id", ""),
+                }
+                await queue.put(event_data)
+                if text:
+                    await db.save_message(
+                        session_id,
+                        text,
+                        role="assistant",
+                        event_type="result",
+                        event_data=json.dumps(event_data),
+                    )
             elif event_type == "tool":
+                # Tool events are transient progress — don't persist
                 await queue.put(
                     {
                         "type": "tool",
@@ -722,6 +734,14 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                 )
             else:
                 await queue.put({"type": "text", "content": text})
+                if text:
+                    await db.save_message(
+                        session_id,
+                        text,
+                        role="assistant",
+                        event_type="text",
+                        event_data=json.dumps({"type": "text", "content": text}),
+                    )
         return {"status": "ok"}
 
     @app.post("/internal/nanoclaw/typing")

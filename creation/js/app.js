@@ -211,9 +211,9 @@
       console.error("Failed to load message history:", err);
     }
 
-    // Connect SSE
+    // Connect SSE (fresh=true drains stale events from before reconnect)
     if (eventSource) eventSource.close();
-    eventSource = Warren.streamSession(session.id, handleEvent);
+    eventSource = Warren.streamSession(session.id, handleEvent, { fresh: true });
   }
 
   // -- Chat View --
@@ -679,7 +679,6 @@
       const data = await Warren.createSession(repo, msg);
       initialMsg.value = "";
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
-      appendUserMsg(msg);
     } catch (err) {
       appendRawMsg("msg-error", "Failed to create session");
     }

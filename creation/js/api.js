@@ -91,8 +91,9 @@ const Warren = (() => {
   }
 
   /** Connect to SSE stream for a session. Returns EventSource. */
-  function streamSession(sessionId, onEvent) {
-    const url = `${_serverUrl}/sessions/${sessionId}/stream?token=${_token}`;
+  function streamSession(sessionId, onEvent, { fresh = false } = {}) {
+    const params = `token=${_token}${fresh ? "&fresh=true" : ""}`;
+    const url = `${_serverUrl}/sessions/${sessionId}/stream?${params}`;
     const es = new EventSource(url);
     let expectClose = false;
 
