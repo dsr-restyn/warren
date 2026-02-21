@@ -405,13 +405,22 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                         "content": msg["content"],
                     }
                 )
-            elif msg.get("role") == "assistant" and msg.get("event_data"):
-                # Parse the stored event data
-                try:
-                    event_data = json.loads(msg["event_data"])
-                    formatted_messages.append(event_data)
-                except (json.JSONDecodeError, KeyError, TypeError):
-                    # Fallback if JSON parsing fails
+            elif msg.get("role") == "assistant":
+                # Parse the stored event data if available
+                if msg.get("event_data"):
+                    try:
+                        event_data = json.loads(msg["event_data"])
+                        formatted_messages.append(event_data)
+                    except (json.JSONDecodeError, KeyError, TypeError):
+                        # Fallback if JSON parsing fails
+                        formatted_messages.append(
+                            {
+                                "type": msg.get("event_type", "text"),
+                                "content": msg["content"],
+                            }
+                        )
+                else:
+                    # No event_data, create a simple text event
                     formatted_messages.append(
                         {
                             "type": msg.get("event_type", "text"),
