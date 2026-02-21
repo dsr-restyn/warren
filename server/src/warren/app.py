@@ -109,10 +109,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = settings
 
         import os
-        if not os.environ.get("ANTHROPIC_API_KEY"):
+        if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
             logger.warning(
-                "ANTHROPIC_API_KEY not set — Claude Code sessions will fail. "
-                "Set this environment variable before creating sessions."
+                "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — "
+                "Claude Code sessions will fail. Set one of these environment variables."
             )
 
         adapter = create_adapter(settings, config)
