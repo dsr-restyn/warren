@@ -599,6 +599,23 @@ select.input {
   color: #33ff33;
 }
 
+.btn-stop {
+  background: transparent;
+  border: 1px solid #ff3333;
+  color: #ff3333;
+  font-family: "Courier New", "Lucida Console", monospace;
+  font-size: 9px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.btn-stop:active {
+  background: #ff3333;
+  color: #0a0a0a;
+}
+.btn-stop.hidden {
+  display: none;
+}
+
 /* Monitor View */
 .monitor-section {
   margin-bottom: 8px;

@@ -568,6 +568,25 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         return EventSourceResponse(event_generator())
 
+    @app.post("/sessions/{session_id}/stop")
+    async def stop_session(
+        session_id: str,
+        db: Database = Depends(get_db),
+        _token: str = Depends(require_auth),
+    ):
+        """Cancel current agent work but keep the session alive."""
+        session = await db.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+        await db.update_status(session_id, "idle")
+        adapter = app.state.adapter
+        await adapter.send(BackendMessage(kind="cancel", session_id=session_id))
+        queues: dict[str, asyncio.Queue] = app.state.event_queues
+        queue = queues.get(session_id)
+        if queue:
+            await queue.put({"type": "status", "state": "waiting"})
+        return {"status": "stopped"}
+
     @app.delete("/sessions/{session_id}")
     async def delete_session(
         session_id: str,

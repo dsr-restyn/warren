@@ -324,6 +324,8 @@
     }
   }
 
+  const btnStop = document.getElementById("btn-stop");
+
   function updateChatStatus(state) {
     const map = {
       working: "dot-yellow",
@@ -333,6 +335,12 @@
       error: "dot-red",
     };
     chatStatus.className = "dot " + (map[state] || "dot-gray");
+    // Show stop button when agent is working
+    if (state === "working") {
+      btnStop.classList.remove("hidden");
+    } else {
+      btnStop.classList.add("hidden");
+    }
   }
 
   // -- Monitor View --
@@ -781,6 +789,17 @@
   });
   document.getElementById("btn-back-new").addEventListener("click", () => showView("sessions"));
   document.getElementById("btn-start").addEventListener("click", startSession);
+  btnStop.addEventListener("click", async () => {
+    if (!currentSessionId) return;
+    try {
+      await Warren.stopSession(currentSessionId);
+      btnStop.classList.add("hidden");
+      updateChatStatus("waiting");
+      appendRawMsg("msg-result", "Agent stopped");
+    } catch (err) {
+      appendRawMsg("msg-error", "Failed to stop");
+    }
+  });
   document.getElementById("btn-cmd").addEventListener("click", () => openPalette(false));
   document.getElementById("btn-monitor").addEventListener("click", () => showView("monitor"));
   document.getElementById("btn-back-monitor").addEventListener("click", () => showView("sessions"));

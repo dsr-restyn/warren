@@ -74,6 +74,10 @@ const Warren = (() => {
     });
   }
 
+  async function stopSession(sessionId) {
+    return _fetch(`/sessions/${sessionId}/stop`, { method: "POST" });
+  }
+
   async function deleteSession(sessionId) {
     return _fetch(`/sessions/${sessionId}`, { method: "DELETE" });
   }
@@ -151,6 +155,7 @@ const Warren = (() => {
     listSessions,
     createSession,
     sendMessage,
+    stopSession,
     deleteSession,
     streamSession,
     fetchCommands,
