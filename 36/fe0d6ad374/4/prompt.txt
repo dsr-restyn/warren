@@ -1,0 +1,5 @@
+we are still havimg issues with the container crashing for nanoclaw. im on my phone without accesss to dokploy. please advise on how to fix this issue
+
+---
+
+yes, commit and push
