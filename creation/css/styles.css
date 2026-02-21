@@ -659,3 +659,45 @@ select.input {
   padding: 4px 8px;
   font-style: italic;
 }
+
+/* Workflow step progress */
+.step-progress {
+  padding: 4px 8px;
+  border-bottom: 1px solid #0a6e0a;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+.step-progress.hidden {
+  display: none;
+}
+
+.step-progress::-webkit-scrollbar {
+  display: none;
+}
+
+.step-item {
+  font-size: 10px;
+  padding: 1px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step-done {
+  color: #0a6e0a;
+}
+
+.step-running {
+  color: #33ff33;
+  text-shadow: 0 0 6px rgba(51, 255, 51, 0.5);
+}
+
+.step-pending {
+  color: #0a4e0a;
+}
+
+.step-failed {
+  color: #ff3333;
+  text-shadow: 0 0 4px rgba(255, 51, 51, 0.3);
+}

@@ -12,6 +12,7 @@
   let sttRecorder = null;
   let backendType = "direct";
   const sttEnabled = new URLSearchParams(window.location.search).has("stt");
+  let workflowSteps = []; // [{index, total, status, text}]
 
   // DOM refs
   const views = {
@@ -42,6 +43,23 @@
     const d = document.createElement("div");
     d.textContent = str;
     return d.innerHTML;
+  }
+
+  /** Parse [STEP:n/total:status] lines from a message, return {steps, rest}. */
+  function parseSteps(text) {
+    const stepRegex = /^\[STEP:(\d+)\/(\d+):(pending|running|done|failed)\]\s*(.*)$/;
+    const lines = text.split('\n');
+    const steps = [];
+    const rest = [];
+    for (const line of lines) {
+      const m = line.match(stepRegex);
+      if (m) {
+        steps.push({ index: parseInt(m[1]), total: parseInt(m[2]), status: m[3], text: m[4] });
+      } else if (line.trim()) {
+        rest.push(line);
+      }
+    }
+    return { steps, rest: rest.join('\n') };
   }
 
   // -- View Router --
@@ -193,6 +211,7 @@
     currentSessionId = session.id;
     chatTitle.textContent = session.name;
     chatMessages.textContent = "";
+    workflowSteps = [];
     showView("chat");
     updateChatStatus("active");
 
@@ -210,6 +229,7 @@
     } catch (err) {
       console.error("Failed to load message history:", err);
     }
+    renderStepProgress();
 
     // Connect SSE (fresh=true drains stale events from before reconnect)
     if (eventSource) eventSource.close();
@@ -278,10 +298,18 @@
 
   function handleEvent(event) {
     switch (event.type) {
-      case "text":
+      case "text": {
         flushToolBuffer();
-        appendTruncatedMsg("msg-text", event.content);
+        const { steps, rest } = parseSteps(event.content);
+        if (steps.length > 0) {
+          workflowSteps = steps;
+          renderStepProgress();
+        }
+        if (rest) {
+          appendTruncatedMsg("msg-text", rest);
+        }
         break;
+      }
       case "tool": {
         if (event.summary !== undefined) {
           // NanoClaw path: immediate one-liner
@@ -322,6 +350,27 @@
         updateChatStatus("error");
         break;
     }
+  }
+
+  function renderStepProgress() {
+    let container = document.getElementById("step-progress");
+    if (!container) return;
+    container.textContent = "";
+    if (workflowSteps.length === 0) {
+      container.classList.add("hidden");
+      return;
+    }
+    container.classList.remove("hidden");
+    workflowSteps.forEach((step) => {
+      const el = document.createElement("div");
+      el.className = "step-item step-" + step.status;
+      const icon = step.status === "done" ? "*"
+        : step.status === "running" ? ">"
+        : step.status === "failed" ? "!"
+        : "o";
+      el.textContent = icon + " " + step.text;
+      container.appendChild(el);
+    });
   }
 
   const btnStop = document.getElementById("btn-stop");
