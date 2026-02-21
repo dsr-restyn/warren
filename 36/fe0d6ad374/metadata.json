@@ -80,10 +80,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 206,
-    "cache_creation_tokens": 394547,
-    "cache_read_tokens": 16883621,
-    "output_tokens": 22624,
-    "api_call_count": 179
+    "input_tokens": 155,
+    "cache_creation_tokens": 282427,
+    "cache_read_tokens": 12212370,
+    "output_tokens": 16573,
+    "api_call_count": 134
   }
 }

@@ -5056,3 +5056,22 @@ Can we extract all of that to envs that I can control via dokploy?
 ---
 
 Wait, why do we need the config.yaml on the vps? Can't we just do that with environment variables via dokploy?
+
+---
+
+2026-02-21T05:04:58.995Z INFO:     Started server process [19]
+2026-02-21T05:04:58.995Z INFO:     Waiting for application startup.
+2026-02-21T05:04:59.003Z ERROR:    Traceback (most recent call last):
+2026-02-21T05:04:59.004Z File "/app/.venv/lib/python3.11/site-packages/starlette/routing.py", line 694, in lifespan
+2026-02-21T05:04:59.004Z async with self.lifespan_context(app) as maybe_state:
+2026-02-21T05:04:59.004Z File "/usr/local/lib/python3.11/contextlib.py", line 210, in __aenter__
+2026-02-21T05:04:59.004Z return await anext(self.gen)
+2026-02-21T05:04:59.004Z ^^^^^^^^^^^^^^^^^^^^^
+2026-02-21T05:04:59.004Z File "/app/src/warren/app.py", line 119, in lifespan
+2026-02-21T05:04:59.004Z await adapter.start()
+2026-02-21T05:04:59.004Z File "/app/src/warren/adapters/nanoclaw.py", line 33, in start
+2026-02-21T05:04:59.004Z os.makedirs(os.path.join(self._ipc_dir, "warren", "messages"), exist_ok=True)
+2026-02-21T05:04:59.004Z File "<frozen os>", line 215, in makedirs
+2026-02-21T05:04:59.004Z File "<frozen os>", line 225, in makedirs
+2026-02-21T05:04:59.004Z PermissionError: [Errno 13] Permission denied: '/data/nanoclaw/ipc/warren'
+2026-02-21T05:04:59.004Z ERROR:    Application startup failed. Exiting.

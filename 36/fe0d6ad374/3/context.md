@@ -655,3 +655,13 @@ Can we extract all of that to envs that I can control via dokploy?
 
 Wait, why do we need the config.yaml on the vps? Can't we just do that with environment variables via dokploy?
 
+### Prompt 98
+
+2026-02-21T05:04:58.995Z INFO:     Started server process [19]
+2026-02-21T05:04:58.995Z INFO:     Waiting for application startup.
+2026-02-21T05:04:59.003Z ERROR:    Traceback (most recent call last):
+2026-02-21T05:04:59.004Z File "/app/.venv/lib/python3.11/site-packages/starlette/routing.py", line 694, in lifespan
+2026-02-21T05:04:59.004Z async with self.lifespan_context(app) as maybe_state:
+2026-02-21T05:04:59.004Z File "/usr/local/lib/python3.11/contextlib.py", line 210, in __aenter__
+2026-02...
+
