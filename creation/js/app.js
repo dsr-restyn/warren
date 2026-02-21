@@ -283,14 +283,22 @@
         appendTruncatedMsg("msg-text", event.content);
         break;
       case "tool": {
-        const label = event.file
-          ? event.action + " " + event.file
-          : event.cmd
-          ? "$ " + event.cmd
-          : event.action;
-        toolBuffer.push(label);
-        clearTimeout(toolFlushTimer);
-        toolFlushTimer = setTimeout(flushToolBuffer, 300);
+        if (event.summary !== undefined) {
+          // NanoClaw path: immediate one-liner
+          flushToolBuffer();
+          const label = event.tool + " " + event.summary;
+          appendRawMsg("msg-tool", label);
+        } else {
+          // Direct adapter path: buffer and batch
+          const label = event.file
+            ? event.action + " " + event.file
+            : event.cmd
+            ? "$ " + event.cmd
+            : event.action;
+          toolBuffer.push(label);
+          clearTimeout(toolFlushTimer);
+          toolFlushTimer = setTimeout(flushToolBuffer, 300);
+        }
         break;
       }
       case "result":

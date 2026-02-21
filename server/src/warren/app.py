@@ -712,6 +712,14 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                         "session_id": body.get("nanoclaw_session_id", ""),
                     }
                 )
+            elif event_type == "tool":
+                await queue.put(
+                    {
+                        "type": "tool",
+                        "tool": body.get("tool", ""),
+                        "summary": body.get("summary", ""),
+                    }
+                )
             else:
                 await queue.put({"type": "text", "content": text})
         return {"status": "ok"}
