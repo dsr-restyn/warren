@@ -4699,3 +4699,250 @@ root@warren:~# docker run --rm \
 {"level":30,"time":1771639155532,"pid":1,"hostname":"b5f32b690791","msg":"Scheduler loop started"}
 {"level":30,"time":1771639155534,"pid":1,"hostname":"b5f32b690791","msg":"IPC watcher started (per-group namespaces)"}
 {"level":30,"time":1771639155534,"pid":1,"hostname":"b5f32b690791","msg":"NanoClaw running (trigger: @Andy)"}
+
+---
+
+do I need that directive?
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. **Session Start**: This is a continuation from a previous conversation. The previous session was about deploying Warren + NanoClaw to production via Dokploy on a DigitalOcean droplet. Multiple deployment issues were fixed (SQLite permissions, missing config, IPC paths, QR code). The last unresolved issue was NanoClaw crashing immediately on startup with no visible output.
+
+2. **Root Cause Discovery**: The previous session discovered through local testing that `ensureContainerRuntimeRunning()` in `container-runtime.ts` calls `execSync('docker info')` and throws a fatal error when it fails. The error was invisible in Dokploy because pino-pretty's worker thread transport buffers output before `process.exit(1)`.
+
+3. **My first action**: I read `container-runtime.ts` and `logger.ts` to understand the code. I then made three changes:
+   - **`logger.ts`**: Changed to use sync pino destination in production (no worker thread)
+   - **`container-runtime.ts`**: Changed `ensureContainerRuntimeRunning()` from throwing to returning boolean
+   - **`index.ts`**: Added `dockerAvailable` state tracking, guarded `processGroupMessages` with Docker availability check
+
+4. **User feedback "No we need to fix that"**: User wanted me to continue fixing the issue.
+
+5. **User feedback "We can't ignore it and move on, we need to actually fix the container runtime issues"**: User emphasized they needed the actual Docker runtime issue fixed, not just logging improvements.
+
+6. **Tests passed**: container-runtime tests (8/8), Warren tests (119/119). Built Docker image locally and verified it starts successfully without Docker socket, logging warnings and staying alive.
+
+7. **Committed and pushed**: nanoclaw commit `91cf532`, warren submodule update commit `968348d`.
+
+8. **"nope, exited same as always"**: User deployed but NanoClaw still failed. I suspected Docker layer caching - Dokploy used cached layers and didn't pick up code changes.
+
+9. **Cache busting**: Added `ARG CACHEBUST=1` before `COPY . .` in nanoclaw Dockerfile. Committed (`50f449c`), pushed, updated warren submodule (`c0da845`).
+
+10. **"That didnt seem to fix it, it broke the cache but the container still failed with no output"**: Cache was busted but still failing. User asked "It must be my config, right?"
+
+11. **Docker inspect analysis**: User provided full `docker inspect` output. Key findings:
+    - `"OOMKilled": false` — NOT OOM
+    - `"Memory": 0` — No memory limit
+    - Container ran ~11 seconds (`:29` to `:40`)
+    - Exit code 137 = SIGKILL
+    - Docker socket IS mounted: `/var/run/docker.sock`
+    - `docker logs` returned NOTHING
+    - API key was exposed (told user to rotate)
+
+12. **"There's just no way that one container takes 6+ gigs of memory"**: User confirmed plenty of memory available.
+
+13. **Dokploy screenshot**: User shared Dokploy's Remote Servers page showing Warren Server (143.198.144.10) and Agora server. Terminal showed `docker logs b4443d46ffd6` returned empty, and `docker ps -a` showed the container exited (137).
+
+14. **Manual docker run**: User ran the container manually on the VPS:
+    ```bash
+    docker run --rm -e DATA_DIR=/tmp/nc -e WHATSAPP_ENABLED=false -e NODE_ENV=production -v /var/run/docker.sock:/var/run/docker.sock warren-app-srtpzj-nanoclaw
+    ```
+    It worked perfectly! Database initialized, state loaded, WhatsApp disabled, scheduler started, IPC watcher started, NanoClaw running. No Docker runtime warnings (socket accessible).
+
+15. **Root cause identified**: The `profiles: [nanoclaw]` directive in docker-compose.yml. Dokploy doesn't support compose profiles - it starts the container then immediately stops it. The 11-second lifetime matches `docker stop` pattern (SIGTERM → 10s timeout → SIGKILL).
+
+16. **Fix**: Removed `profiles: [nanoclaw]` from docker-compose.yml. Committed (`a6471d3`), pushed.
+
+17. **"do I need that directive?"**: User asked if the profiles directive was needed. I explained it just made the service opt-in, and since they want NanoClaw running, removing it is correct.
+
+Files modified in this session:
+
+**nanoclaw/src/logger.ts**: Changed pino to use sync destination in production
+**nanoclaw/src/container-runtime.ts**: Changed `ensureContainerRuntimeRunning()` to return boolean instead of throwing
+**nanoclaw/src/container-runtime.test.ts**: Updated tests for new return type
+**nanoclaw/src/index.ts**: Added `dockerAvailable` state, guarded message processing
+**nanoclaw/Dockerfile**: Added `ARG CACHEBUST=1` for cache busting
+**warren/docker-compose.yml**: Removed `profiles: [nanoclaw]`
+
+Summary:
+1. Primary Request and Intent:
+   The user's overarching goal is deploying Warren + NanoClaw to production via Dokploy on a DigitalOcean droplet (143.198.144.10). This session focused on fixing the NanoClaw container crash — it was exiting with code 137 (SIGKILL) immediately after starting, with zero log output visible in Dokploy. The previous session identified `docker info` failing as a potential cause, but the actual root cause turned out to be Dokploy not supporting Docker Compose `profiles` — it was starting the nanoclaw container then immediately stopping it.
+
+2. Key Technical Concepts:
+   - Docker Compose `profiles` directive — makes services opt-in, requires `--profile <name>` flag
+   - Dokploy — self-hosted PaaS that deploys docker-compose projects but doesn't support the `profiles` feature
+   - pino-pretty worker thread transport — buffers output asynchronously, drops messages on `process.exit()`
+   - Exit code 137 = SIGKILL (128 + 9), classic `docker stop` pattern (SIGTERM → 10s grace → SIGKILL)
+   - `docker inspect` `OOMKilled: false` and `Memory: 0` ruling out memory issues
+   - Git submodules — nanoclaw is a submodule in warren, requires updating pointer after changes
+   - Docker layer caching — `ARG CACHEBUST` before `COPY` to invalidate cached layers
+
+3. Files and Code Sections:
+
+   - **`nanoclaw/src/logger.ts`** — Fixed pino to use synchronous destination in production so fatal errors are visible in Docker logs
+     ```typescript
+     import pino from 'pino';
+
+     const isProduction = process.env.NODE_ENV === 'production';
+
+     export const logger = pino({
+       level: process.env.LOG_LEVEL || 'info',
+       ...(isProduction
+         ? {}
+         : { transport: { target: 'pino-pretty', options: { colorize: true } } }),
+     });
+     ```
+
+   - **`nanoclaw/src/container-runtime.ts`** — Changed `ensureContainerRuntimeRunning()` from throwing fatal error to returning boolean
+     ```typescript
+     export function ensureContainerRuntimeRunning(): boolean {
+       try {
+         execSync(`${CONTAINER_RUNTIME_BIN} info`, { stdio: 'pipe', timeout: 10000 });
+         logger.debug('Container runtime available');
+         return true;
+       } catch (err) {
+         logger.warn({ err }, 'Container runtime not available — agent spawning will fail until Docker is accessible');
+         logger.warn(
+           'To fix: ensure Docker socket is mounted (-v /var/run/docker.sock:/var/run/docker.sock) and accessible',
+         );
+         return false;
+       }
+     }
+     ```
+
+   - **`nanoclaw/src/container-runtime.test.ts`** — Updated tests for new return type (returns boolean instead of throwing)
+     ```typescript
+     it('returns true when runtime is available', () => {
+       mockExecSync.mockReturnValueOnce('');
+       expect(ensureContainerRuntimeRunning()).toBe(true);
+       expect(logger.debug).toHaveBeenCalledWith('Container runtime available');
+     });
+
+     it('returns false when docker info fails', () => {
+       mockExecSync.mockImplementationOnce(() => {
+         throw new Error('Cannot connect to the Docker daemon');
+       });
+       expect(ensureContainerRuntimeRunning()).toBe(false);
+       expect(logger.warn).toHaveBeenCalled();
+     });
+     ```
+
+   - **`nanoclaw/src/index.ts`** — Added `dockerAvailable` state tracking and Docker availability check before processing messages
+     - Added `let dockerAvailable = false;` to module-level state
+     - Changed `ensureContainerSystemRunning()`:
+       ```typescript
+       function ensureContainerSystemRunning(): void {
+         dockerAvailable = ensureContainerRuntimeRunning();
+         if (dockerAvailable) {
+           cleanupOrphans();
+         }
+       }
+       ```
+     - Added Docker check guard in `processGroupMessages()`:
+       ```typescript
+       async function processGroupMessages(chatJid: string): Promise<boolean> {
+         if (!dockerAvailable) {
+           dockerAvailable = ensureContainerRuntimeRunning();
+           if (!dockerAvailable) {
+             logger.error('Cannot process messages: Docker runtime not available');
+             return false;
+           }
+         }
+         // ... rest of function
+       }
+       ```
+
+   - **`nanoclaw/Dockerfile`** — Added `ARG CACHEBUST=1` for Docker layer cache busting
+     ```dockerfile
+     ARG CACHEBUST=1
+     COPY . .
+     RUN npm run build
+     ```
+
+   - **`warren/docker-compose.yml`** — Removed `profiles: [nanoclaw]` that was causing Dokploy to kill the container
+     ```yaml
+     nanoclaw:
+       build:
+         context: ./nanoclaw
+       environment:
+         - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
+         - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+         - DATA_DIR=/data/nanoclaw
+         - WHATSAPP_ENABLED=false
+       volumes:
+         - warren-data:/data
+         - /var/run/docker.sock:/var/run/docker.sock
+       restart: unless-stopped
+       networks:
+         - dokploy-network
+     ```
+
+4. Errors and fixes:
+   - **NanoClaw container exits with code 137 (SIGKILL), zero log output**:
+     - Initial hypothesis: `docker info` failing inside container (from previous session)
+     - Fix attempt 1: Made `ensureContainerRuntimeRunning()` non-fatal (return boolean instead of throw), switched pino to sync in production — deployed but still failed with no output
+     - Fix attempt 2: Added `ARG CACHEBUST=1` to Dockerfile to bust Docker layer cache — cache broken but still failed
+     - Investigation: `docker inspect` showed `OOMKilled: false`, `Memory: 0` (no limit), container ran exactly ~11 seconds (SIGTERM + 10s grace + SIGKILL pattern)
+     - Key discovery: Running `docker run` manually on VPS worked perfectly — NanoClaw started fine with all services
+     - **Root cause**: `profiles: [nanoclaw]` in docker-compose.yml. Dokploy doesn't support Docker Compose profiles — it starts the container then immediately sends `docker stop`, resulting in SIGTERM → 10s timeout → SIGKILL
+     - **Final fix**: Removed `profiles: [nanoclaw]` from docker-compose.yml
+   
+   - **User's Anthropic API key exposed** in `docker inspect` output (`REDACTED...`). Told user to rotate it.
+
+5. Problem Solving:
+   - The NanoClaw deployment crash was a multi-layered problem requiring systematic elimination:
+     1. First fixed the code (non-fatal Docker check, sync logging) — good improvements but not the root cause
+     2. Fixed Docker caching — necessary but not the root cause
+     3. Used `docker inspect` to rule out OOM and find timing clues (11-second lifetime)
+     4. Manual `docker run` on VPS proved the image works — definitively narrowed to Dokploy's behavior
+     5. Identified `profiles` as the culprit — Dokploy doesn't pass `--profile` flags to `docker compose up`
+
+6. All user messages:
+   - "No we need to fix that"
+   - "We can't ignore it and move on, we need to actually fix the container run time issues"
+   - "nope, exited same as always."
+   - "That didnt seem to fix it, it broke the cache but the container still failed with no output. It must be my config, right?"
+   - "There's just no way that one container takes 6+ gigs of memory"
+   - [Provided full docker inspect JSON output showing container config]
+   - "There is no nanoclaw service, its a submodule in warren. I don't see any option in dokploy to control memory for a compose service"
+   - [Provided Dokploy screenshot with terminal showing docker commands]
+   - "root@warren:~# docker run --rm -e DATA_DIR=/tmp/nc -e WHATSAPP_ENABLED=false -e NODE_ENV=production -v" (truncated by Dokploy terminal)
+   - "Dokploy's built in terminal is messing everything up"
+   - [Provided successful manual docker run output showing NanoClaw starting correctly]
+   - "do I need that directive?"
+
+7. Pending Tasks:
+   - Deploy the latest changes (profiles removal) and verify NanoClaw stays running in Dokploy
+   - Rotate the exposed Anthropic API key
+
+8. Current Work:
+   The `profiles: [nanoclaw]` directive was removed from `docker-compose.yml` and pushed to git (commit `a6471d3`). The user asked "do I need that directive?" and was told no — it just made the service opt-in, and since they want NanoClaw running, removing it is the correct approach. The fix is pushed and ready for deployment.
+
+9. Optional Next Step:
+   The user should deploy the latest changes via Dokploy and verify NanoClaw stays running. If deployment is successful, the NanoClaw container should start and show JSON log output similar to what was seen in the manual `docker run` test. The user should also rotate their Anthropic API key since it was exposed in the `docker inspect` output shared earlier in this conversation.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Still dying, no logs. What else can we do?
+
+---
+
+WAIT WE CAN OVERRIDE THE COMPOSE COMMAND
+
+---
+
+docker compose -p warren-app-srtpzj -f ./docker-compose.yml up -d --build --remove-orphans is the current command
+
+---
+
+You had mentioned that the profile directive in our compose wasn't being used and thus it was failing, so I thought the override would be able to fix that. But it seems like that wouldnt really fix it, would it?
+
+---
+
+yeah let's try that
