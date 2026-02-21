@@ -24,9 +24,19 @@ services:
     networks:
       - dokploy-network
 
+  nanoclaw-agent:
+    build:
+      context: ./nanoclaw/container
+    image: nanoclaw-agent:latest
+    command: ["echo", "agent image built"]
+    restart: "no"
+
   nanoclaw:
     build:
       context: ./nanoclaw
+    depends_on:
+      nanoclaw-agent:
+        condition: service_completed_successfully
     environment:
       - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
