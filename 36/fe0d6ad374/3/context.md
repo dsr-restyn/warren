@@ -914,3 +914,32 @@ Write comprehensive implementation plans assuming the engineer has zero context 
 
 ...
 
+### Prompt 136
+
+clear context, then subagent-driven, let's go
+
+### Prompt 137
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/subagent-driven-development
+
+# Subagent-Driven Development
+
+Execute plan by dispatching fresh subagent per task, with two-stage review after each: spec compliance review first, then code quality review.
+
+**Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
+
+## When to Use
+
+```dot
+digraph when_to_use {
+    "Have implementat...
+
+### Prompt 138
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. **Session Start (continuation)**: This is a continuation from a previous conversation about deploying Warren + NanoClaw to production via Dokploy. The previous session had resolved multiple issues including IPC format mismatches, FK constraints, Dokploy service conflicts, and agent c...
+
