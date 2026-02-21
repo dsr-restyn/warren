@@ -49,6 +49,23 @@ class SendMessageRequest(BaseModel):
     message: str
 
 
+def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
+    """Resolve NanoClaw DB path and IPC dir from env vars or config.yaml."""
+    backend_cfg = config.backend_config.get("nanoclaw", {})
+    data_dir = str(Path(settings.db).parent)
+    db_path = (
+        settings.nanoclaw_db
+        or backend_cfg.get("db_path", "")
+        or f"{data_dir}/nanoclaw/store/messages.db"
+    )
+    ipc_dir = (
+        settings.nanoclaw_ipc_dir
+        or backend_cfg.get("ipc_dir", "")
+        or f"{data_dir}/nanoclaw/ipc"
+    )
+    return db_path, ipc_dir
+
+
 def create_adapter(settings: Settings, config):
     """Create the backend adapter based on settings."""
     if settings.backend == "direct":
@@ -59,12 +76,8 @@ def create_adapter(settings: Settings, config):
         )
     if settings.backend == "nanoclaw":
         from warren.adapters.nanoclaw import NanoClawAdapter
-        backend_cfg = config.backend_config.get("nanoclaw", {})
-        data_dir = str(Path(settings.db).parent)
-        return NanoClawAdapter(
-            ipc_dir=backend_cfg.get("ipc_dir", f"{data_dir}/ipc"),
-            db_path=backend_cfg.get("db_path", f"{data_dir}/nanoclaw.db"),
-        )
+        db_path, ipc_dir = _nanoclaw_paths(settings, config)
+        return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
     raise ValueError(f"Unknown backend: {settings.backend}")
 
 
@@ -489,10 +502,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         if settings.backend == "nanoclaw":
             import os
-            backend_cfg = request.app.state.config.backend_config.get(
-                "nanoclaw", {},
-            )
-            db_path = backend_cfg.get("db_path", "data/nanoclaw.db")
+            db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
             if os.path.exists(db_path):
                 result["nanoclaw"] = {"status": "ok"}
             else:
@@ -523,11 +533,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         if settings.backend != "nanoclaw":
             return {"tasks": []}
 
-        backend_cfg = request.app.state.config.backend_config.get(
-            "nanoclaw", {},
-        )
-        db_path = backend_cfg.get("db_path", "data/nanoclaw.db")
-
+        db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
         from warren.nanoclaw_db import NanoClawDbReader
         reader = NanoClawDbReader(db_path)
         tasks = await reader.list_tasks()
@@ -545,11 +551,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                 status_code=400, detail="Not using NanoClaw backend",
             )
 
-        backend_cfg = request.app.state.config.backend_config.get(
-            "nanoclaw", {},
-        )
-        ipc_dir = backend_cfg.get("ipc_dir", "data/ipc")
-
+        _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
         write_ipc_task(
             ipc_dir=ipc_dir,
@@ -575,11 +577,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                 status_code=400, detail="Not using NanoClaw backend",
             )
 
-        backend_cfg = request.app.state.config.backend_config.get(
-            "nanoclaw", {},
-        )
-        ipc_dir = backend_cfg.get("ipc_dir", "data/ipc")
-
+        _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
         write_ipc_task(
             ipc_dir=ipc_dir,

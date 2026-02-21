@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     admin_token: str = ""
     backend: str = "direct"
     data_dir: str = "data"
+    nanoclaw_db: str = ""
+    nanoclaw_ipc_dir: str = ""
 
 
 def save_commands(path: str, commands: CommandsConfig) -> None:

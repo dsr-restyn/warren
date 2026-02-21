@@ -18,6 +18,8 @@ services:
       - WARREN_CLAUDE_BIN=/usr/local/bin/claude
       - WARREN_ADMIN_TOKEN=${WARREN_ADMIN_TOKEN}
       - WARREN_BACKEND=${WARREN_BACKEND:-direct}
+      - WARREN_NANOCLAW_DB=/data/nanoclaw/store/messages.db
+      - WARREN_NANOCLAW_IPC_DIR=/data/nanoclaw/ipc
     restart: unless-stopped
     networks:
       - dokploy-network
