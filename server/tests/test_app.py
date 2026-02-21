@@ -6,6 +6,8 @@ import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
 
+from warren.config import WorkflowConfig
+
 
 @pytest.fixture
 async def client(tmp_path):
@@ -214,6 +216,27 @@ class TestCommands:
         assert data["actions"][0]["label"] == "RUN TESTS"
         assert len(data["templates"]) == 1
         assert data["templates"][0]["label"] == "FIX BUG"
+
+    async def test_commands_returns_workflows(self, client):
+        app = client._transport.app
+        app.state.config.workflows = {
+            "deploy": WorkflowConfig(
+                label="Deploy to prod",
+                steps=["run tests", "deploy"],
+                input="target environment",
+            ),
+        }
+        headers = await self._auth_header(client)
+        resp = await client.get("/commands", headers=headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "workflows" in data
+        assert len(data["workflows"]) == 1
+        wf = data["workflows"][0]
+        assert wf["name"] == "deploy"
+        assert wf["label"] == "Deploy to prod"
+        assert wf["steps"] == ["run tests", "deploy"]
+        assert wf["input"] == "target environment"
 
 
 class TestUpdateCommands:

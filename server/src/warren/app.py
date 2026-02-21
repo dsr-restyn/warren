@@ -318,6 +318,15 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             "templates": [
                 {"label": t.label, "prompt": t.prompt} for t in config.commands.templates
             ],
+            "workflows": [
+                {
+                    "name": name,
+                    "label": wf.label,
+                    "steps": wf.steps,
+                    "input": wf.input,
+                }
+                for name, wf in config.workflows.items()
+            ],
         }
 
     @app.put("/config/commands", dependencies=[Depends(require_admin)])
