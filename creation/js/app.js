@@ -343,6 +343,9 @@
       case "status":
         flushToolBuffer();
         updateChatStatus(event.state);
+        if (event.state === "waiting") {
+          Notify.fire();
+        }
         break;
       case "error":
         flushToolBuffer();
