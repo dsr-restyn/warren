@@ -296,10 +296,24 @@
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
+  // Completion detection: fire notification after response stream goes quiet
+  let _responseIdleTimer = null;
+  const RESPONSE_IDLE_MS = 3000; // 3s of silence = agent is done
+
+  function _resetResponseIdleTimer() {
+    if (_responseIdleTimer) clearTimeout(_responseIdleTimer);
+    _responseIdleTimer = setTimeout(() => {
+      _responseIdleTimer = null;
+      updateChatStatus("waiting");
+      Notify.fire();
+    }, RESPONSE_IDLE_MS);
+  }
+
   function handleEvent(event) {
     switch (event.type) {
       case "text": {
         flushToolBuffer();
+        _resetResponseIdleTimer();
         const { steps, rest } = parseSteps(event.content);
         if (steps.length > 0) {
           workflowSteps = steps;
@@ -311,6 +325,7 @@
         break;
       }
       case "tool": {
+        _resetResponseIdleTimer();
         if (event.summary !== undefined) {
           // NanoClaw path: immediate one-liner
           flushToolBuffer();
@@ -331,6 +346,7 @@
       }
       case "result":
         flushToolBuffer();
+        if (_responseIdleTimer) clearTimeout(_responseIdleTimer);
         if (event.summary) appendRawMsg("msg-result", event.summary);
         updateChatStatus("waiting");
         Notify.fire();
@@ -344,6 +360,7 @@
         flushToolBuffer();
         updateChatStatus(event.state);
         if (event.state === "waiting") {
+          if (_responseIdleTimer) clearTimeout(_responseIdleTimer);
           Notify.fire();
         }
         break;
