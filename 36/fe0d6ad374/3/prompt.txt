@@ -9305,3 +9305,15 @@ commit and push both nanoclaw and warren
 ---
 
 im using CLAUDE_CODE_OAUTH_TOKEN instead is that the issue?
+
+---
+
+Its working!
+
+---
+
+looks like its having trouble cloning my repos, how should we solve that issue?
+
+---
+
+It seems like that authentication method doesnt work. Should I generate a PAT? How does that work?

@@ -855,3 +855,15 @@ commit and push both nanoclaw and warren
 
 im using CLAUDE_CODE_OAUTH_TOKEN instead is that the issue?
 
+### Prompt 126
+
+Its working!
+
+### Prompt 127
+
+looks like its having trouble cloning my repos, how should we solve that issue?
+
+### Prompt 128
+
+It seems like that authentication method doesnt work. Should I generate a PAT? How does that work?
+
