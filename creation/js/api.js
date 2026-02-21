@@ -46,6 +46,10 @@ const Warren = (() => {
     return { ok: true };
   }
 
+  async function fetchBackend() {
+    return _fetch("/backend");
+  }
+
   async function fetchRepos() {
     return _fetch("/repos");
   }
@@ -55,9 +59,11 @@ const Warren = (() => {
   }
 
   async function createSession(repo, message, name) {
+    const payload = { message, name: name || undefined };
+    if (repo) payload.repo = repo;
     return _fetch("/sessions", {
       method: "POST",
-      body: JSON.stringify({ repo, message, name: name || undefined }),
+      body: JSON.stringify(payload),
     });
   }
 
@@ -135,6 +141,7 @@ const Warren = (() => {
   return {
     init,
     initFromUrl,
+    fetchBackend,
     fetchRepos,
     listSessions,
     createSession,

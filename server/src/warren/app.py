@@ -40,7 +40,7 @@ class ConfirmPairingRequest(BaseModel):
 
 
 class CreateSessionRequest(BaseModel):
-    repo: str
+    repo: str = ""
     message: str
     name: str | None = None
 
@@ -267,6 +267,10 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
     # -- Repos --
 
+    @app.get("/backend")
+    async def get_backend(request: Request, _token: str = Depends(require_auth)):
+        return {"backend": request.app.state.settings.backend}
+
     @app.get("/repos")
     async def list_repos(request: Request, _token: str = Depends(require_auth)):
         config = request.app.state.config
@@ -373,17 +377,26 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         config = request.app.state.config
-        if body.repo not in config.repos:
-            raise HTTPException(status_code=404, detail=f"Unknown repo: {body.repo}")
-
-        repo_config = config.repos[body.repo]
-        repo_path = repo_config.path
+        settings = request.app.state.settings
         adapter = app.state.adapter
         queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
+        repo_path = ""
+        model = ""
+        append_system_prompt = ""
+        repo_name = body.repo
+
+        if repo_name and repo_name in config.repos:
+            repo_config = config.repos[repo_name]
+            repo_path = repo_config.path
+            model = repo_config.model
+            append_system_prompt = repo_config.append_system_prompt
+        elif repo_name and settings.backend != "nanoclaw":
+            raise HTTPException(status_code=404, detail=f"Unknown repo: {repo_name}")
+
         session_id = uuid.uuid4().hex
-        name = body.name or f"{body.repo} session"
-        await db.create_session(session_id, name, body.repo)
+        name = body.name or f"{repo_name} session" if repo_name else "session"
+        await db.create_session(session_id, name, repo_name)
         await db.save_message(session_id, body.message)
 
         queues[session_id] = asyncio.Queue()
@@ -394,12 +407,12 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             payload={
                 "message": body.message,
                 "repo_path": repo_path,
-                "model": repo_config.model,
-                "append_system_prompt": repo_config.append_system_prompt,
+                "model": model,
+                "append_system_prompt": append_system_prompt,
             },
         ))
 
-        return {"session_id": session_id, "name": name, "repo": body.repo}
+        return {"session_id": session_id, "name": name, "repo": repo_name}
 
     @app.post("/sessions/{session_id}/msg")
     async def send_message(

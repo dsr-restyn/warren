@@ -10,6 +10,7 @@
   let sessions = [];
   let eventSource = null;
   let sttRecorder = null;
+  let backendType = "direct";
   const sttEnabled = new URLSearchParams(window.location.search).has("stt");
 
   // DOM refs
@@ -574,11 +575,14 @@
     }
 
     try {
-      const repos = await Warren.fetchRepos();
-      const repoName = Object.keys(repos)[0];
-      if (!repoName) {
-        appendRawMsg("msg-error", "No repos configured");
-        return;
+      let repoName = "";
+      if (backendType !== "nanoclaw") {
+        const repos = await Warren.fetchRepos();
+        repoName = Object.keys(repos)[0];
+        if (!repoName) {
+          appendRawMsg("msg-error", "No repos configured");
+          return;
+        }
       }
       const data = await Warren.createSession(repoName, item.prompt);
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
@@ -608,6 +612,13 @@
   // -- New Session View --
 
   async function loadRepos() {
+    const repoLabel = repoSelect.previousElementSibling;
+    if (backendType === "nanoclaw") {
+      repoSelect.style.display = "none";
+      if (repoLabel) repoLabel.style.display = "none";
+      initialMsg.focus();
+      return;
+    }
     try {
       const repos = await Warren.fetchRepos();
       const names = Object.keys(repos);
@@ -619,15 +630,13 @@
         repoSelect.appendChild(opt);
       });
       // Auto-hide repo picker if only one repo
-      const repoLabel = repoSelect.previousElementSibling;
       if (names.length <= 1) {
         repoSelect.style.display = "none";
-        repoLabel.style.display = "none";
+        if (repoLabel) repoLabel.style.display = "none";
       } else {
         repoSelect.style.display = "";
-        repoLabel.style.display = "";
+        if (repoLabel) repoLabel.style.display = "";
       }
-      // Focus the prompt input
       initialMsg.focus();
     } catch (err) {
       repoSelect.textContent = "";
@@ -638,9 +647,10 @@
   }
 
   async function startSession() {
-    const repo = repoSelect.value;
+    const repo = repoSelect.value || "";
     const msg = initialMsg.value.trim();
-    if (!repo || !msg) return;
+    if (!msg) return;
+    if (!repo && backendType !== "nanoclaw") return;
 
     try {
       const data = await Warren.createSession(repo, msg);
@@ -761,9 +771,13 @@
 
   // -- Init --
 
-  function initialize() {
+  async function initialize() {
     const result = Warren.initFromUrl();
     if (result.ok) {
+      try {
+        const info = await Warren.fetchBackend();
+        backendType = info.backend || "direct";
+      } catch (_) { /* default to direct */ }
       showView("sessions");
       return;
     }
