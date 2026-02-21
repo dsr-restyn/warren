@@ -189,12 +189,27 @@
     });
   }
 
-  function openSession(session) {
+  async function openSession(session) {
     currentSessionId = session.id;
     chatTitle.textContent = session.name;
     chatMessages.textContent = "";
     showView("chat");
     updateChatStatus("active");
+
+    // Load message history
+    try {
+      const messages = await Warren.fetchSessionMessages(session.id);
+      messages.forEach((msg) => {
+        if (msg.role === "user") {
+          appendUserMsg(msg.content);
+        } else {
+          // Render assistant messages using the same event handler
+          handleEvent(msg);
+        }
+      });
+    } catch (err) {
+      console.error("Failed to load message history:", err);
+    }
 
     // Connect SSE
     if (eventSource) eventSource.close();

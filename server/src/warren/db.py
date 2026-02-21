@@ -39,7 +39,10 @@ class Database:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 session_id TEXT NOT NULL,
                 content TEXT NOT NULL,
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                role TEXT DEFAULT 'user',
+                event_type TEXT,
+                event_data TEXT
             );
         """)
         # Migrate existing DBs: add claude_session_id if missing
@@ -50,6 +53,14 @@ class Database:
             await self._db.commit()
         except Exception:
             pass  # Column already exists
+
+        # Migrate existing DBs: add role, event_type, event_data to messages
+        for col in ["role", "event_type", "event_data"]:
+            try:
+                await self._db.execute(f"ALTER TABLE messages ADD COLUMN {col} TEXT")
+                await self._db.commit()
+            except Exception:
+                pass  # Column already exists
 
     async def close(self) -> None:
         if self._db:
@@ -135,10 +146,18 @@ class Database:
 
     # -- Messages --
 
-    async def save_message(self, session_id: str, content: str) -> None:
+    async def save_message(
+        self,
+        session_id: str,
+        content: str,
+        role: str = "user",
+        event_type: str | None = None,
+        event_data: str | None = None,
+    ) -> None:
         await self._db.execute(
-            "INSERT INTO messages (session_id, content, created_at) VALUES (?, ?, ?)",
-            (session_id, content, self._now()),
+            "INSERT INTO messages (session_id, content, created_at, role, event_type, event_data) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (session_id, content, self._now(), role, event_type, event_data),
         )
         await self._db.commit()
 
@@ -148,6 +167,15 @@ class Database:
             "FROM messages GROUP BY content "
             "ORDER BY MAX(created_at) DESC LIMIT ?",
             (limit,),
+        )
+        rows = await cursor.fetchall()
+        return [dict(r) for r in rows]
+
+    async def get_session_messages(self, session_id: str) -> list[dict]:
+        cursor = await self._db.execute(
+            "SELECT content, created_at, role, event_type, event_data FROM messages "
+            "WHERE session_id = ? ORDER BY created_at ASC",
+            (session_id,),
         )
         rows = await cursor.fetchall()
         return [dict(r) for r in rows]

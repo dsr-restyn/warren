@@ -92,6 +92,32 @@ async def event_pump(adapter, event_queues, db):
                     event.session_id, event.data["session_id"]
                 )
 
+            # Save assistant responses to database
+            event_type = event.data.get("type")
+            if event_type in ["text", "tool", "result"]:
+                import json
+                content = ""
+                if event_type == "text":
+                    content = event.data.get("content", "")
+                elif event_type == "tool":
+                    if event.data.get("file"):
+                        content = f"{event.data.get('action', '')} {event.data.get('file', '')}"
+                    elif event.data.get("cmd"):
+                        content = f"$ {event.data.get('cmd', '')}"
+                    else:
+                        content = event.data.get("action", "")
+                elif event_type == "result":
+                    content = event.data.get("summary", "")
+
+                if content:
+                    await db.save_message(
+                        event.session_id,
+                        content,
+                        role="assistant",
+                        event_type=event_type,
+                        event_data=json.dumps(event.data),
+                    )
+
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory."""
@@ -365,6 +391,39 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         return messages
 
     # -- Sessions --
+
+    @app.get("/sessions/{session_id}/messages")
+    async def get_session_messages(
+        session_id: str,
+        db: Database = Depends(get_db),
+        _token: str = Depends(require_auth),
+    ):
+        session = await db.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+        messages = await db.get_session_messages(session_id)
+
+        # Convert stored messages to frontend event format
+        formatted_messages = []
+        for msg in messages:
+            if msg.get("role") == "user":
+                formatted_messages.append({
+                    "role": "user",
+                    "content": msg["content"],
+                })
+            elif msg.get("role") == "assistant" and msg.get("event_data"):
+                # Parse the stored event data
+                try:
+                    event_data = json.loads(msg["event_data"])
+                    formatted_messages.append(event_data)
+                except:
+                    # Fallback if JSON parsing fails
+                    formatted_messages.append({
+                        "type": msg.get("event_type", "text"),
+                        "content": msg["content"],
+                    })
+
+        return formatted_messages
 
     @app.get("/sessions")
     async def list_sessions(db: Database = Depends(get_db), _token: str = Depends(require_auth)):
