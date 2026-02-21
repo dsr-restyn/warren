@@ -5466,3 +5466,62 @@ Sessions are starting now and even show up in the monitor but it seems like im n
 ---
 
 commit and push both nanoclaw and warren
+
+---
+
+a lot closer, this is from nanoclaw:
+
+2026-02-21T05:53:12.917Z {"level":30,"time":1771653192913,"pid":1,"hostname":"c95038475c54","msg":"Database initialized"}
+2026-02-21T05:53:12.929Z {"level":30,"time":1771653192915,"pid":1,"hostname":"c95038475c54","groupCount":0,"msg":"State loaded"}
+2026-02-21T05:53:12.929Z {"level":30,"time":1771653192915,"pid":1,"hostname":"c95038475c54","msg":"WhatsApp channel disabled (WHATSAPP_ENABLED=false)"}
+2026-02-21T05:53:12.929Z {"level":30,"time":1771653192915,"pid":1,"hostname":"c95038475c54","callbackUrl":"http://warren:4030/internal/nanoclaw/callback","msg":"Warren channel ready"}
+2026-02-21T05:53:12.929Z {"level":30,"time":1771653192915,"pid":1,"hostname":"c95038475c54","msg":"Scheduler loop started"}
+2026-02-21T05:53:12.929Z {"level":30,"time":1771653192917,"pid":1,"hostname":"c95038475c54","msg":"IPC watcher started (per-group namespaces)"}
+2026-02-21T05:53:12.929Z {"level":30,"time":1771653192925,"pid":1,"hostname":"c95038475c54","msg":"NanoClaw running (trigger: @Andy)"}
+2026-02-21T05:53:55.965Z {"level":30,"time":1771653235964,"pid":1,"hostname":"c95038475c54","jid":"warren:598b8f3fea7045fba14d87e3398f3fd8","name":"Warren User","folder":"warren","msg":"Group registered"}
+2026-02-21T05:53:55.967Z {"level":50,"time":1771653235965,"pid":1,"hostname":"c95038475c54","file":"1771653234998.json","sourceGroup":"warren","err":{"type":"SqliteError","message":"FOREIGN KEY constraint failed","stack":"SqliteError: FOREIGN KEY constraint failed\n    at Object.storeMessageDirect [as storeMessage] (file:///app/dist/db.js:198:167)\n    at Timeout.processIpcFiles [as _onTimeout] (file:///app/dist/ipc.js:69:38)\n    at listOnTimeout (node:internal/timers:588:17)\n    at process.processTimers (node:internal/timers:523:7)","code":"SQLITE_CONSTRAINT_FOREIGNKEY"},"msg":"Error processing IPC message"}
+
+---
+
+so close I can almost taste it:
+
+2026-02-21T05:55:59.053Z {"level":30,"time":1771653359052,"pid":1,"hostname":"d200374907b7","msg":"Database initialized"}
+2026-02-21T05:55:59.058Z {"level":30,"time":1771653359054,"pid":1,"hostname":"d200374907b7","groupCount":1,"msg":"State loaded"}
+2026-02-21T05:55:59.058Z {"level":30,"time":1771653359054,"pid":1,"hostname":"d200374907b7","msg":"WhatsApp channel disabled (WHATSAPP_ENABLED=false)"}
+2026-02-21T05:55:59.058Z {"level":30,"time":1771653359054,"pid":1,"hostname":"d200374907b7","callbackUrl":"http://warren:4030/internal/nanoclaw/callback","msg":"Warren channel ready"}
+2026-02-21T05:55:59.058Z {"level":30,"time":1771653359054,"pid":1,"hostname":"d200374907b7","msg":"Scheduler loop started"}
+2026-02-21T05:55:59.058Z {"level":30,"time":1771653359056,"pid":1,"hostname":"d200374907b7","msg":"IPC watcher started (per-group namespaces)"}
+2026-02-21T05:55:59.058Z {"level":30,"time":1771653359057,"pid":1,"hostname":"d200374907b7","msg":"NanoClaw running (trigger: @Andy)"}
+2026-02-21T05:56:19.092Z {"level":30,"time":1771653379091,"pid":1,"hostname":"d200374907b7","jid":"warren:a6e63814f8b746e4a325599fb78f832d","name":"Warren User","folder":"warren","msg":"Group registered"}
+2026-02-21T05:56:19.182Z {"level":30,"time":1771653379114,"pid":1,"hostname":"d200374907b7","group":"Warren User","messageCount":1,"msg":"Processing messages"}
+2026-02-21T05:56:19.182Z {"level":30,"time":1771653379168,"pid":1,"hostname":"d200374907b7","chatJid":"warren:a6e63814f8b746e4a325599fb78f832d","sourceGroup":"warren","msg":"Inbound IPC message stored"}
+2026-02-21T05:56:19.205Z {"level":30,"time":1771653379204,"pid":1,"hostname":"d200374907b7","group":"Warren User","containerName":"nanoclaw-warren-1771653379204","mountCount":4,"isMain":false,"msg":"Spawning container agent"}
+2026-02-21T05:56:19.958Z {"level":50,"time":1771653379958,"pid":1,"hostname":"d200374907b7","group":"Warren User","code":125,"duration":754,"stderr":"Unable to find image 'nanoclaw-agent:latest' locally\ndocker: Error response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","stdout":"","logFile":"/data/nanoclaw/groups/warren/logs/container-2026-02-21T05-56-19-957Z.log","msg":"Container exited with error"}
+2026-02-21T05:56:19.960Z {"level":50,"time":1771653379958,"pid":1,"hostname":"d200374907b7","group":"Warren User","error":"Container exited with code 125: rror response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","msg":"Container agent error"}
+2026-02-21T05:56:19.974Z {"level":40,"time":1771653379974,"pid":1,"hostname":"d200374907b7","group":"Warren User","msg":"Agent error, rolled back message cursor for retry"}
+2026-02-21T05:56:19.975Z {"level":30,"time":1771653379974,"pid":1,"hostname":"d200374907b7","groupJid":"warren:a6e63814f8b746e4a325599fb78f832d","retryCount":1,"delayMs":5000,"msg":"Scheduling retry with backoff"}
+2026-02-21T05:56:21.073Z {"level":30,"time":1771653381072,"pid":1,"hostname":"d200374907b7","count":1,"msg":"New messages"}
+2026-02-21T05:56:21.097Z {"level":30,"time":1771653381092,"pid":1,"hostname":"d200374907b7","group":"Warren User","messageCount":1,"msg":"Processing messages"}
+2026-02-21T05:56:21.099Z {"level":30,"time":1771653381099,"pid":1,"hostname":"d200374907b7","group":"Warren User","containerName":"nanoclaw-warren-1771653381099","mountCount":4,"isMain":false,"msg":"Spawning container agent"}
+2026-02-21T05:56:21.860Z {"level":50,"time":1771653381860,"pid":1,"hostname":"d200374907b7","group":"Warren User","code":125,"duration":760,"stderr":"Unable to find image 'nanoclaw-agent:latest' locally\ndocker: Error response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","stdout":"","logFile":"/data/nanoclaw/groups/warren/logs/container-2026-02-21T05-56-21-859Z.log","msg":"Container exited with error"}
+2026-02-21T05:56:21.862Z {"level":50,"time":1771653381860,"pid":1,"hostname":"d200374907b7","group":"Warren User","error":"Container exited with code 125: rror response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","msg":"Container agent error"}
+2026-02-21T05:56:21.879Z {"level":40,"time":1771653381878,"pid":1,"hostname":"d200374907b7","group":"Warren User","msg":"Agent error, rolled back message cursor for retry"}
+2026-02-21T05:56:21.879Z {"level":30,"time":1771653381879,"pid":1,"hostname":"d200374907b7","groupJid":"warren:a6e63814f8b746e4a325599fb78f832d","retryCount":2,"delayMs":10000,"msg":"Scheduling retry with backoff"}
+2026-02-21T05:56:24.985Z {"level":30,"time":1771653384985,"pid":1,"hostname":"d200374907b7","group":"Warren User","messageCount":1,"msg":"Processing messages"}
+2026-02-21T05:56:24.992Z {"level":30,"time":1771653384992,"pid":1,"hostname":"d200374907b7","group":"Warren User","containerName":"nanoclaw-warren-1771653384992","mountCount":4,"isMain":false,"msg":"Spawning container agent"}
+2026-02-21T05:56:25.755Z {"level":50,"time":1771653385755,"pid":1,"hostname":"d200374907b7","group":"Warren User","code":125,"duration":763,"stderr":"Unable to find image 'nanoclaw-agent:latest' locally\ndocker: Error response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","stdout":"","logFile":"/data/nanoclaw/groups/warren/logs/container-2026-02-21T05-56-25-754Z.log","msg":"Container exited with error"}
+2026-02-21T05:56:25.757Z {"level":50,"time":1771653385755,"pid":1,"hostname":"d200374907b7","group":"Warren User","error":"Container exited with code 125: rror response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","msg":"Container agent error"}
+2026-02-21T05:56:25.771Z {"level":40,"time":1771653385771,"pid":1,"hostname":"d200374907b7","group":"Warren User","msg":"Agent error, rolled back message cursor for retry"}
+2026-02-21T05:56:25.772Z {"level":30,"time":1771653385771,"pid":1,"hostname":"d200374907b7","groupJid":"warren:a6e63814f8b746e4a325599fb78f832d","retryCount":3,"delayMs":20000,"msg":"Scheduling retry with backoff"}
+2026-02-21T05:56:31.890Z {"level":30,"time":1771653391890,"pid":1,"hostname":"d200374907b7","group":"Warren User","messageCount":1,"msg":"Processing messages"}
+2026-02-21T05:56:31.897Z {"level":30,"time":1771653391896,"pid":1,"hostname":"d200374907b7","group":"Warren User","containerName":"nanoclaw-warren-1771653391896","mountCount":4,"isMain":false,"msg":"Spawning container agent"}
+2026-02-21T05:56:32.633Z {"level":50,"time":1771653392633,"pid":1,"hostname":"d200374907b7","group":"Warren User","code":125,"duration":737,"stderr":"Unable to find image 'nanoclaw-agent:latest' locally\ndocker: Error response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","stdout":"","logFile":"/data/nanoclaw/groups/warren/logs/container-2026-02-21T05-56-32-633Z.log","msg":"Container exited with error"}
+2026-02-21T05:56:32.637Z {"level":50,"time":1771653392633,"pid":1,"hostname":"d200374907b7","group":"Warren User","error":"Container exited with code 125: rror response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","msg":"Container agent error"}
+2026-02-21T05:56:32.649Z {"level":40,"time":1771653392648,"pid":1,"hostname":"d200374907b7","group":"Warren User","msg":"Agent error, rolled back message cursor for retry"}
+2026-02-21T05:56:32.649Z {"level":30,"time":1771653392648,"pid":1,"hostname":"d200374907b7","groupJid":"warren:a6e63814f8b746e4a325599fb78f832d","retryCount":4,"delayMs":40000,"msg":"Scheduling retry with backoff"}
+2026-02-21T05:56:45.783Z {"level":30,"time":1771653405783,"pid":1,"hostname":"d200374907b7","group":"Warren User","messageCount":1,"msg":"Processing messages"}
+2026-02-21T05:56:45.792Z {"level":30,"time":1771653405792,"pid":1,"hostname":"d200374907b7","group":"Warren User","containerName":"nanoclaw-warren-1771653405792","mountCount":4,"isMain":false,"msg":"Spawning container agent"}
+2026-02-21T05:56:46.536Z {"level":50,"time":1771653406535,"pid":1,"hostname":"d200374907b7","group":"Warren User","code":125,"duration":744,"stderr":"Unable to find image 'nanoclaw-agent:latest' locally\ndocker: Error response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","stdout":"","logFile":"/data/nanoclaw/groups/warren/logs/container-2026-02-21T05-56-46-535Z.log","msg":"Container exited with error"}
+2026-02-21T05:56:46.537Z {"level":50,"time":1771653406535,"pid":1,"hostname":"d200374907b7","group":"Warren User","error":"Container exited with code 125: rror response from daemon: pull access denied for nanoclaw-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied.\nSee 'docker run --help'.\n","msg":"Container agent error"}
+2026-02-21T05:56:46.553Z {"level":40,"time":1771653406553,"pid":1,"hostname":"d200374907b7","group":"Warren User","msg":"Agent error, rolled back message cursor for retry"}
+2026-02-21T05:56:46.554Z {"level":30,"time":1771653406553,"pid":1,"hostname":"d200374907b7","groupJid":"warren:a6e63814f8b746e4a325599fb78f832d","retryCount":5,"delayMs":80000,"msg":"Scheduling retry with backoff"}
