@@ -381,6 +381,61 @@ class TestConfigEndpoints:
         assert data["repos"]["test-repo"]["append_system_prompt"] == "New prompt."
 
 
+class TestInternalConfigEndpoints:
+    """Tests for /internal/nanoclaw/config (no auth — internal only)."""
+
+    async def test_get_internal_config(self, client):
+        resp = await client.get("/internal/nanoclaw/config")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "commands" in data
+        assert "max_concurrent_sessions" in data
+        assert data["max_concurrent_sessions"] == 2
+
+    async def test_put_internal_config_updates_commands(self, client):
+        resp = await client.put(
+            "/internal/nanoclaw/config",
+            json={
+                "commands": {
+                    "actions": [{"label": "STATUS", "prompt": "git status"}],
+                    "templates": [],
+                },
+            },
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["commands"]["actions"]) == 1
+        assert data["commands"]["actions"][0]["label"] == "STATUS"
+
+    async def test_put_internal_config_updates_settings(self, client):
+        resp = await client.put(
+            "/internal/nanoclaw/config",
+            json={"idle_timeout_minutes": 30},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["idle_timeout_minutes"] == 30
+
+    async def test_put_internal_config_persists_to_disk(self, client):
+        import yaml
+
+        await client.put(
+            "/internal/nanoclaw/config",
+            json={"max_concurrent_sessions": 8},
+        )
+        config_path = client._transport.app.state.settings.config
+        with open(config_path) as f:
+            on_disk = yaml.safe_load(f)
+        assert on_disk["max_concurrent_sessions"] == 8
+
+    async def test_put_internal_config_round_trip(self, client):
+        await client.put(
+            "/internal/nanoclaw/config",
+            json={"idle_timeout_minutes": 99},
+        )
+        resp = await client.get("/internal/nanoclaw/config")
+        assert resp.json()["idle_timeout_minutes"] == 99
+
+
 class TestRepoConfig:
     async def test_create_session_passes_config_to_adapter(self, authed_client):
         """Session creation passes repo config via BackendMessage."""

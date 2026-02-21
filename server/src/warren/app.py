@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
+import yaml
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -720,6 +721,31 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         return {"status": "resumed", "task_id": task_id}
 
     # -- NanoClaw internal callbacks (no auth — internal network only) --
+
+    @app.get("/internal/nanoclaw/config")
+    async def nanoclaw_get_config(request: Request):
+        config = request.app.state.config
+        return config.model_dump()
+
+    @app.put("/internal/nanoclaw/config")
+    async def nanoclaw_update_config(request: Request):
+        body = await request.json()
+        settings = request.app.state.settings
+        config = request.app.state.config
+
+        if "commands" in body:
+            config.commands = CommandsConfig(**body["commands"])
+        if "max_concurrent_sessions" in body:
+            config.max_concurrent_sessions = body["max_concurrent_sessions"]
+        if "idle_timeout_minutes" in body:
+            config.idle_timeout_minutes = body["idle_timeout_minutes"]
+
+        p = Path(settings.config)
+        data = yaml.safe_load(p.read_text()) if p.exists() else {}
+        data.update(config.model_dump())
+        p.write_text(yaml.dump(data, default_flow_style=False))
+
+        return config.model_dump()
 
     @app.post("/internal/nanoclaw/callback")
     async def nanoclaw_callback(
