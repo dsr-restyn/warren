@@ -25,7 +25,7 @@ services:
   nanoclaw:
     build:
       context: ./nanoclaw
-    command: ["sh", "-c", "echo NANOCLAW_START && node --trace-warnings dist/index.js 2>&1 || echo EXIT_CODE=$?"]
+    command: ["sh", "-c", "echo NANOCLAW_ALIVE && sleep 300 && echo NANOCLAW_DONE"]
     environment:
       - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
