@@ -587,3 +587,8 @@ its staying alive atm
 
 No logs again
 
+### Prompt 87
+
+2026-02-21T02:18:18.682Z CGROUP_LIMIT=max
+2026-02-21T02:18:18.683Z FREE=no-free
+
