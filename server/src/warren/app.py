@@ -90,14 +90,20 @@ async def event_pump(adapter, event_queues, db):
             if event.kind == "result" and event.data.get("session_id"):
                 await db.update_claude_session_id(event.session_id, event.data["session_id"])
 
-            # Save assistant text/result to database (tool events are transient)
+            # Save assistant messages to database
             event_type = event.data.get("type")
-            if event_type in ["text", "result"]:
+            if event_type in ["text", "result", "tool"]:
                 content = ""
                 if event_type == "text":
                     content = event.data.get("content", "")
                 elif event_type == "result":
                     content = event.data.get("summary", "")
+                elif event_type == "tool":
+                    tool = event.data.get("action", event.data.get("tool", ""))
+                    detail = event.data.get(
+                        "file", event.data.get("cmd", event.data.get("summary", ""))
+                    )
+                    content = f"{tool} {detail}".strip()
 
                 if content:
                     await db.save_message(
@@ -743,13 +749,20 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                         event_data=json.dumps(event_data),
                     )
             elif event_type == "tool":
-                # Tool events are transient progress — don't persist
-                await queue.put(
-                    {
-                        "type": "tool",
-                        "tool": body.get("tool", ""),
-                        "summary": body.get("summary", ""),
-                    }
+                tool_name = body.get("tool", "")
+                summary = body.get("summary", "")
+                event_data = {
+                    "type": "tool",
+                    "tool": tool_name,
+                    "summary": summary,
+                }
+                await queue.put(event_data)
+                await db.save_message(
+                    session_id,
+                    f"{tool_name} {summary}",
+                    role="assistant",
+                    event_type="tool",
+                    event_data=json.dumps(event_data),
                 )
             else:
                 await queue.put({"type": "text", "content": text})

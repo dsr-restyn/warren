@@ -335,8 +335,8 @@
       error: "dot-red",
     };
     chatStatus.className = "dot " + (map[state] || "dot-gray");
-    // Show stop button when agent is working
-    if (state === "working") {
+    // Show stop button when agent is active or working
+    if (state === "working" || state === "active") {
       btnStop.classList.remove("hidden");
     } else {
       btnStop.classList.add("hidden");
