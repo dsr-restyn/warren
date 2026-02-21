@@ -99,3 +99,42 @@ Any way we can fix the git repo to fix the untracked content in the submodule is
 
 yeah go ahead
 
+### Prompt 18
+
+How is nanoclaw determining the model its using? And can we make that configurable?
+
+### Prompt 19
+
+No, I wont change it that often and claude code can switch it up when it needs to. I just want to CLI to default to opus 4.6 for now. When I asked it via warren what model it was running it said sonnet 4.5 which was not great
+
+### Prompt 20
+
+Okay that looks like its working now. How can we make robust, interactive, development workflows that I can use via my rabbit R1 using this tech?
+
+### Prompt 21
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/brainstorming
+
+# Brainstorming Ideas Into Designs
+
+## Overview
+
+Help turn ideas into fully formed designs and specs through natural collaborative dialogue.
+
+Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
+
+<HARD-GATE>
+Do NOT invoke any implemen...
+
+### Prompt 22
+
+yeah that sounds right, keep going
+
+### Prompt 23
+
+I think that works
+
+### Prompt 24
+
+yeah write it up
+

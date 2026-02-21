@@ -3,29 +3,33 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "19840874-a105-4de7-82da-afdf65d84c22",
   "strategy": "manual-commit",
-  "created_at": "2026-02-21T18:00:41.788258801Z",
+  "created_at": "2026-02-21T19:17:02.755521175Z",
   "branch": "main",
-  "checkpoints_count": 2,
+  "checkpoints_count": 1,
   "files_touched": [
     ".gitmodules",
+    "docs/plans/2026-02-21-r1-workflow-engine-design.md",
     "server/src/warren/app.py",
     "server/tests/test_app.py"
   ],
   "agent": "Claude Code",
+  "transcript_identifier_at_start": "60be24fd-5982-40c5-be46-79e059869088",
+  "checkpoint_transcript_start": 509,
+  "transcript_lines_at_start": 509,
   "token_usage": {
-    "input_tokens": 156,
-    "cache_creation_tokens": 111270,
-    "cache_read_tokens": 12570092,
-    "output_tokens": 8125,
-    "api_call_count": 122
+    "input_tokens": 42,
+    "cache_creation_tokens": 11136,
+    "cache_read_tokens": 3620953,
+    "output_tokens": 1725,
+    "api_call_count": 26
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-21T18:00:41.692899067Z",
-    "agent_lines": 1,
-    "human_added": 81,
+    "calculated_at": "2026-02-21T19:17:02.643306894Z",
+    "agent_lines": 0,
+    "human_added": 148,
     "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 82,
-    "agent_percentage": 1.2195121951219512
+    "total_committed": 148,
+    "agent_percentage": 0
   }
 }
