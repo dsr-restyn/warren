@@ -373,6 +373,12 @@
     });
   }
 
+  function composeWorkflowPrompt(steps) {
+    const preamble = "Execute this workflow step by step. After completing each step, report progress using the format: [STEP:n/total:status] description (status: pending, running, done, failed). Stop on failure and report the error.\n\nSteps:";
+    const numbered = steps.map((s, i) => (i + 1) + ". " + s).join("\n");
+    return preamble + "\n" + numbered;
+  }
+
   const btnStop = document.getElementById("btn-stop");
 
   function updateChatStatus(state) {
@@ -568,6 +574,29 @@
         });
       }
 
+      // Workflows
+      if (cmds.workflows && cmds.workflows.length > 0) {
+        const header = document.createElement("div");
+        header.className = "palette-section";
+        header.textContent = "WORKFLOWS";
+        paletteList.appendChild(header);
+
+        cmds.workflows.forEach((w) => {
+          paletteItems.push({
+            type: "workflow",
+            label: w.label,
+            steps: w.steps,
+            input: w.input,
+            name: w.name,
+          });
+          const el = document.createElement("div");
+          el.className = "palette-item";
+          el.textContent = w.label;
+          el.addEventListener("click", () => selectPaletteItem(paletteItems.length - 1));
+          paletteList.appendChild(el);
+        });
+      }
+
       // Recents
       if (history.length > 0) {
         const header = document.createElement("div");
@@ -622,6 +651,20 @@
       return;
     }
 
+    if (item.type === "workflow") {
+      if (item.input) {
+        msgInput.value = "";
+        msgInput.placeholder = item.input + "...";
+        msgInput.dataset.workflowSteps = JSON.stringify(item.steps);
+        msgInput.focus();
+      } else {
+        const prompt = composeWorkflowPrompt(item.steps);
+        msgInput.value = prompt;
+        sendMsg();
+      }
+      return;
+    }
+
     if (item.type === "template") {
       // Pre-fill input with template, select placeholder for overtype
       const match = item.prompt.match(/\{[^}]+\}/);
@@ -642,6 +685,31 @@
   }
 
   async function createSessionFromPalette(item) {
+    if (item.type === "workflow") {
+      if (item.input) {
+        showView("new");
+        initialMsg.value = "";
+        initialMsg.placeholder = item.input + "...";
+        initialMsg.dataset.workflowSteps = JSON.stringify(item.steps);
+        initialMsg.focus();
+      } else {
+        try {
+          let repoName = "";
+          if (backendType !== "nanoclaw") {
+            const repos = await Warren.fetchRepos();
+            repoName = Object.keys(repos)[0];
+            if (!repoName) { appendRawMsg("msg-error", "No repos configured"); return; }
+          }
+          const prompt = composeWorkflowPrompt(item.steps);
+          const data = await Warren.createSession(repoName, prompt);
+          openSession({ id: data.session_id, name: data.name, repo: data.repo });
+        } catch (err) {
+          appendRawMsg("msg-error", "Failed to create session");
+        }
+      }
+      return;
+    }
+
     if (item.type === "template") {
       showView("new");
       initialMsg.value = item.prompt;
@@ -672,7 +740,14 @@
   }
 
   async function sendMsg() {
-    const text = msgInput.value.trim();
+    let text = msgInput.value.trim();
+    const wfSteps = msgInput.dataset.workflowSteps;
+    if (wfSteps) {
+      const steps = JSON.parse(wfSteps);
+      text = composeWorkflowPrompt(steps) + "\n\nInput: " + text;
+      delete msgInput.dataset.workflowSteps;
+      msgInput.placeholder = "> _";
+    }
     if (!text || !currentSessionId) return;
     Notify.markActivity();
     msgInput.value = "";
@@ -732,8 +807,17 @@
     if (!msg) return;
     if (!repo && backendType !== "nanoclaw") return;
 
+    const wfSteps = initialMsg.dataset.workflowSteps;
+    let finalMsg = msg;
+    if (wfSteps) {
+      const steps = JSON.parse(wfSteps);
+      finalMsg = composeWorkflowPrompt(steps) + "\n\nInput: " + msg;
+      delete initialMsg.dataset.workflowSteps;
+      initialMsg.placeholder = "enter command...";
+    }
+
     try {
-      const data = await Warren.createSession(repo, msg);
+      const data = await Warren.createSession(repo, finalMsg);
       initialMsg.value = "";
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
     } catch (err) {
