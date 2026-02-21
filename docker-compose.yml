@@ -25,7 +25,6 @@ services:
   nanoclaw:
     build:
       context: ./nanoclaw
-    command: ["sh", "-c", "echo CGROUP_LIMIT=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo unknown) && echo FREE=$(free -m 2>/dev/null || echo no-free) && sleep 300"]
     environment:
       - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
