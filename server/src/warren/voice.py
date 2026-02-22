@@ -20,6 +20,7 @@ from warren.bus import SessionBus
 from warren.db import Database
 from warren.voice_protocol import (
     build_challenge,
+    build_chat_ack,
     build_chat_event,
     build_hello_error,
     build_hello_ok,
@@ -141,6 +142,7 @@ async def voice_handler(
     async def handle_chat_send(msg: dict) -> None:
         """Route a voice message to the active session."""
         nonlocal run_id, chat_seq
+        request_id = msg.get("id", "")
         params = msg.get("params", {})
         message = params.get("message", "")
         if not message:
@@ -152,6 +154,11 @@ async def voice_handler(
         chat_seq = 0
 
         session_id = await find_or_create_session()
+        session_key = params.get("sessionKey", session_id)
+
+        # Acknowledge the request immediately
+        ack = build_chat_ack(request_id, run_id, session_key)
+        await ws.send_text(json.dumps(ack))
         session = await db.get_session(session_id)
 
         repo_path = ""

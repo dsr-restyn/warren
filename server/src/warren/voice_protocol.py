@@ -95,6 +95,19 @@ def build_chat_event(
     }
 
 
+def build_chat_ack(request_id: str, run_id: str, session_key: str) -> dict:
+    """Build a response acknowledging a chat.send request."""
+    return {
+        "type": "res",
+        "id": request_id,
+        "ok": True,
+        "payload": {
+            "runId": run_id,
+            "sessionKey": session_key,
+        },
+    }
+
+
 def build_tick() -> dict:
     """Build a keepalive tick event."""
     return {
