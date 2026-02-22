@@ -117,3 +117,11 @@ Execute plan by dispatching fresh subagent per task, with two-stage review after
 digraph when_to_use {
     "Have implementat...
 
+### Prompt 22
+
+go ahead and push an we'll try it out
+
+### Prompt 23
+
+When I scanned it said unsupported protocol
+
