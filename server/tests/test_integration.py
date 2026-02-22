@@ -1,10 +1,13 @@
 """End-to-end integration test: full flow with mocked Claude runner."""
 
+import asyncio
 from unittest.mock import patch
 
 import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
+
+from warren.bus import SessionBus
 
 
 @pytest.fixture
@@ -37,7 +40,7 @@ async def client(tmp_path):
     adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
     await adapter.start()
     app.state.adapter = adapter
-    app.state.event_queues = {}
+    app.state.bus = SessionBus()
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
@@ -112,13 +115,15 @@ class TestFullFlow:
             assert msg_resp.status_code == 200
             assert msg_resp.json()["status"] == "streaming"
 
-        # 6. Pre-populate the event queue so the SSE stream can drain it
-        queue = app.state.event_queues.get(session_id)
-        assert queue is not None
-        await queue.put({"type": "status", "state": "waiting"})
+        # 6. Publish a waiting event shortly after the SSE stream subscribes
+        async def _delayed_publish():
+            await asyncio.sleep(0.1)
+            await app.state.bus.publish(session_id, {"type": "status", "state": "waiting"})
 
+        publish_task = asyncio.create_task(_delayed_publish())
         stream_resp = await client.get(f"/sessions/{session_id}/stream", headers=headers)
         assert stream_resp.status_code == 200
+        await publish_task
 
         # 7. Terminate session
         with patch.object(app.state.adapter, "send", side_effect=mock_send_msg):

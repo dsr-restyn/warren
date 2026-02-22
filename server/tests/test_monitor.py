@@ -73,7 +73,7 @@ class TestMonitorAgents:
     async def test_returns_active_sessions(
         self, monitor_app, auth_headers,
     ):
-        monitor_app.state.event_queues["session-1"] = asyncio.Queue()
+        monitor_app.state.bus.subscribe("session-1")
 
         async with AsyncClient(
             transport=ASGITransport(app=monitor_app),

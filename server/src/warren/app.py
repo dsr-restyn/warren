@@ -25,6 +25,7 @@ from warren.auth import (
     generate_pairing_token,
     generate_qr_png,
 )
+from warren.bus import SessionBus
 from warren.config import CommandsConfig, Settings, load_config, save_commands, save_repos
 from warren.db import Database
 from warren.lifecycle import lifecycle_loop
@@ -82,38 +83,36 @@ def create_adapter(settings: Settings, config):
     raise ValueError(f"Unknown backend: {settings.backend}")
 
 
-async def event_pump(adapter, event_queues, db):
+async def event_pump(adapter, bus: SessionBus, db):
     """Route backend events to per-session SSE queues."""
     async for event in adapter.events():
-        queue = event_queues.get(event.session_id)
-        if queue:
-            await queue.put(event.data)
-            if event.kind == "result" and event.data.get("session_id"):
-                await db.update_claude_session_id(event.session_id, event.data["session_id"])
+        await bus.publish(event.session_id, event.data)
+        if event.kind == "result" and event.data.get("session_id"):
+            await db.update_claude_session_id(event.session_id, event.data["session_id"])
 
-            # Save assistant messages to database
-            event_type = event.data.get("type")
-            if event_type in ["text", "result", "tool"]:
-                content = ""
-                if event_type == "text":
-                    content = event.data.get("content", "")
-                elif event_type == "result":
-                    content = event.data.get("summary", "")
-                elif event_type == "tool":
-                    tool = event.data.get("action", event.data.get("tool", ""))
-                    detail = event.data.get(
-                        "file", event.data.get("cmd", event.data.get("summary", ""))
-                    )
-                    content = f"{tool} {detail}".strip()
+        # Save assistant messages to database
+        event_type = event.data.get("type")
+        if event_type in ["text", "result", "tool"]:
+            content = ""
+            if event_type == "text":
+                content = event.data.get("content", "")
+            elif event_type == "result":
+                content = event.data.get("summary", "")
+            elif event_type == "tool":
+                tool = event.data.get("action", event.data.get("tool", ""))
+                detail = event.data.get(
+                    "file", event.data.get("cmd", event.data.get("summary", ""))
+                )
+                content = f"{tool} {detail}".strip()
 
-                if content:
-                    await db.save_message(
-                        event.session_id,
-                        content,
-                        role="assistant",
-                        event_type=event_type,
-                        event_data=json.dumps(event.data),
-                    )
+            if content:
+                await db.save_message(
+                    event.session_id,
+                    content,
+                    role="assistant",
+                    event_type=event_type,
+                    event_data=json.dumps(event.data),
+                )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -145,13 +144,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await adapter.start()
         app.state.adapter = adapter
 
-        # session_id -> asyncio.Queue for SSE events
-        app.state.event_queues: dict[str, asyncio.Queue] = {}
+        app.state.bus = SessionBus()
 
         pump_task = asyncio.create_task(
             event_pump(
                 adapter,
-                app.state.event_queues,
+                app.state.bus,
                 db,
             )
         )
@@ -454,7 +452,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         config = request.app.state.config
         settings = request.app.state.settings
         adapter = app.state.adapter
-        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
         repo_path = ""
         model = ""
@@ -473,8 +470,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         name = body.name or f"{repo_name} session" if repo_name else "session"
         await db.create_session(session_id, name, repo_name)
         await db.save_message(session_id, body.message)
-
-        queues[session_id] = asyncio.Queue()
 
         await adapter.send(
             BackendMessage(
@@ -505,7 +500,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         config = request.app.state.config
         adapter = app.state.adapter
-        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
 
         repo_path = ""
         model = ""
@@ -517,9 +511,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             repo_path = repo_config.path
             model = repo_config.model
             append_system_prompt = repo_config.append_system_prompt
-
-        if session_id not in queues:
-            queues[session_id] = asyncio.Queue()
 
         await db.touch(session_id)
         await db.save_message(session_id, body.message)
@@ -554,10 +545,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
 
-        queues: dict[str, asyncio.Queue] = app.state.event_queues
-        if session_id not in queues:
-            queues[session_id] = asyncio.Queue()
-        queue = queues[session_id]
+        bus: SessionBus = app.state.bus
+        queue = bus.subscribe(session_id)
 
         # Drain stale events when reopening a session (e.g. navigated away and back)
         if fresh:
@@ -568,19 +557,22 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                     break
 
         async def event_generator():
-            while True:
-                try:
-                    event = await asyncio.wait_for(queue.get(), timeout=30.0)
-                    yield {
-                        "event": event.get("type", "message"),
-                        "data": json.dumps(event),
-                    }
-                    # Stop streaming after final status
-                    if event.get("type") == "status" and event.get("state") == "waiting":
-                        break
-                except asyncio.TimeoutError:
-                    # Send keepalive
-                    yield {"event": "ping", "data": ""}
+            try:
+                while True:
+                    try:
+                        event = await asyncio.wait_for(queue.get(), timeout=30.0)
+                        yield {
+                            "event": event.get("type", "message"),
+                            "data": json.dumps(event),
+                        }
+                        # Stop streaming after final status
+                        if event.get("type") == "status" and event.get("state") == "waiting":
+                            break
+                    except asyncio.TimeoutError:
+                        # Send keepalive
+                        yield {"event": "ping", "data": ""}
+            finally:
+                bus.unsubscribe(session_id, queue)
 
         return EventSourceResponse(event_generator())
 
@@ -597,10 +589,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         await db.update_status(session_id, "idle")
         adapter = app.state.adapter
         await adapter.send(BackendMessage(kind="cancel", session_id=session_id))
-        queues: dict[str, asyncio.Queue] = app.state.event_queues
-        queue = queues.get(session_id)
-        if queue:
-            await queue.put({"type": "status", "state": "waiting"})
+        bus: SessionBus = app.state.bus
+        await bus.publish(session_id, {"type": "status", "state": "waiting"})
         return {"status": "stopped"}
 
     @app.delete("/sessions/{session_id}")
@@ -613,9 +603,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
         await db.update_status(session_id, "terminated")
-        # Clean up queue
-        queues: dict[str, asyncio.Queue] = app.state.event_queues
-        queues.pop(session_id, None)
+        # Clean up subscribers
+        bus: SessionBus = app.state.bus
+        bus.remove_session(session_id)
         adapter = app.state.adapter
         await adapter.send(BackendMessage(kind="cancel", session_id=session_id))
         return {"status": "terminated"}
@@ -654,8 +644,8 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         request: Request,
         _token: str = Depends(require_auth),
     ):
-        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
-        return {"active_sessions": list(queues.keys())}
+        bus: SessionBus = request.app.state.bus
+        return {"active_sessions": bus.active_sessions()}
 
     @app.get("/monitor/tasks")
     async def monitor_tasks(
@@ -772,50 +762,48 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         text = body.get("text", "")
         event_type = body.get("type", "text")
 
-        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
-        queue = queues.get(session_id)
-        if queue:
-            if event_type == "result":
-                event_data = {
-                    "type": "result",
-                    "summary": text,
-                    "session_id": body.get("nanoclaw_session_id", ""),
-                }
-                await queue.put(event_data)
-                if text:
-                    await db.save_message(
-                        session_id,
-                        text,
-                        role="assistant",
-                        event_type="result",
-                        event_data=json.dumps(event_data),
-                    )
-            elif event_type == "tool":
-                tool_name = body.get("tool", "")
-                summary = body.get("summary", "")
-                event_data = {
-                    "type": "tool",
-                    "tool": tool_name,
-                    "summary": summary,
-                }
-                await queue.put(event_data)
+        bus: SessionBus = request.app.state.bus
+        if event_type == "result":
+            event_data = {
+                "type": "result",
+                "summary": text,
+                "session_id": body.get("nanoclaw_session_id", ""),
+            }
+            await bus.publish(session_id, event_data)
+            if text:
                 await db.save_message(
                     session_id,
-                    f"{tool_name} {summary}",
+                    text,
                     role="assistant",
-                    event_type="tool",
+                    event_type="result",
                     event_data=json.dumps(event_data),
                 )
-            else:
-                await queue.put({"type": "text", "content": text})
-                if text:
-                    await db.save_message(
-                        session_id,
-                        text,
-                        role="assistant",
-                        event_type="text",
-                        event_data=json.dumps({"type": "text", "content": text}),
-                    )
+        elif event_type == "tool":
+            tool_name = body.get("tool", "")
+            summary = body.get("summary", "")
+            event_data = {
+                "type": "tool",
+                "tool": tool_name,
+                "summary": summary,
+            }
+            await bus.publish(session_id, event_data)
+            await db.save_message(
+                session_id,
+                f"{tool_name} {summary}",
+                role="assistant",
+                event_type="tool",
+                event_data=json.dumps(event_data),
+            )
+        else:
+            await bus.publish(session_id, {"type": "text", "content": text})
+            if text:
+                await db.save_message(
+                    session_id,
+                    text,
+                    role="assistant",
+                    event_type="text",
+                    event_data=json.dumps({"type": "text", "content": text}),
+                )
         return {"status": "ok"}
 
     @app.post("/internal/nanoclaw/typing")
@@ -824,11 +812,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         session_id = body.get("session_id")
         is_typing = body.get("is_typing", False)
 
-        queues: dict[str, asyncio.Queue] = request.app.state.event_queues
-        queue = queues.get(session_id)
-        if queue:
-            state = "working" if is_typing else "waiting"
-            await queue.put({"type": "status", "state": state})
+        bus: SessionBus = request.app.state.bus
+        state = "working" if is_typing else "waiting"
+        await bus.publish(session_id, {"type": "status", "state": state})
         return {"status": "ok"}
 
     # Prevent Cloudflare / WebView caching of creation files

@@ -31,7 +31,7 @@ class TestNanoClawCallback:
     async def test_callback_pushes_event_to_queue(self, app_with_callbacks):
         app = app_with_callbacks
         session_id = "test-session"
-        app.state.event_queues[session_id] = asyncio.Queue()
+        queue = app.state.bus.subscribe(session_id)
 
         async with AsyncClient(
             transport=ASGITransport(app=app),
@@ -43,7 +43,6 @@ class TestNanoClawCallback:
             )
             assert resp.status_code == 200
 
-        queue = app.state.event_queues[session_id]
         assert not queue.empty()
         event = queue.get_nowait()
         assert event["type"] == "text"
@@ -65,7 +64,7 @@ class TestNanoClawCallback:
     async def test_typing_indicator(self, app_with_callbacks):
         app = app_with_callbacks
         session_id = "test-session"
-        app.state.event_queues[session_id] = asyncio.Queue()
+        queue = app.state.bus.subscribe(session_id)
 
         async with AsyncClient(
             transport=ASGITransport(app=app),
@@ -77,7 +76,6 @@ class TestNanoClawCallback:
             )
             assert resp.status_code == 200
 
-        queue = app.state.event_queues[session_id]
         event = queue.get_nowait()
         assert event["type"] == "status"
         assert event["state"] == "working"
