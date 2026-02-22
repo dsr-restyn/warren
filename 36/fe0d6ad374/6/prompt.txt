@@ -1192,3 +1192,37 @@ Still didn't work, but here are the logs:
 2026-02-22T20:36:46.198Z If you're testing the connection, everything is wor
 2026-02-22T20:36:49.043Z Voice client disconnected: 1f2b3681
 2026-02-22T20:36:49.043Z INFO:     connection closed
+
+---
+
+Still something wrong with what we are sending back:
+
+2026-02-22T20:44:24.506Z INFO:     Started server process [25]
+2026-02-22T20:44:24.506Z INFO:     Waiting for application startup.
+2026-02-22T20:44:24.519Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:44:24.522Z INFO:     Application startup complete.
+2026-02-22T20:44:24.522Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:44:38.223Z INFO:     172.71.190.198:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:44:38.655Z INFO:     162.158.79.17:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T20:44:41.967Z INFO:     172.68.245.101:0 - "WebSocket /" [accepted]
+2026-02-22T20:44:41.968Z INFO:     connection open
+2026-02-22T20:44:42.135Z Voice connect: {"type":"req","id":"7f745ced-2ca9-4ed6-93f2-44c8c27a6462","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T20:44:42.136Z Voice handshake: invalid token: (empty)
+2026-02-22T20:44:42.260Z INFO:     connection closed
+2026-02-22T20:44:44.653Z INFO:     172.70.134.223:0 - "WebSocket /" [accepted]
+2026-02-22T20:44:44.654Z INFO:     connection open
+2026-02-22T20:44:44.817Z Voice connect: {"type":"req","id":"4c2401be-6de3-4d94-97a9-f9f71bf1fefb","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T20:44:44.818Z Voice authenticated: 1752b098
+2026-02-22T20:45:22.073Z Voice recv: {"type":"req","id":"919138bc-2876-4e30-bfbe-a1220159eb29","method":"chat.send","params":{"sessionKey":"main","message":"This is another test.","idempotencyKey":"b12f549e-b509-40e6-b225-37cfbfb29502"}}
+2026-02-22T20:45:22.073Z Voice chat.send: This is another test.
+2026-02-22T20:45:23.693Z INFO:     10.0.1.101:39602 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:45:23.694Z Voice relay event: status
+2026-02-22T20:45:27.552Z Voice relay event: tool
+2026-02-22T20:45:27.559Z INFO:     10.0.1.101:39602 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:45:27.793Z Voice relay event: text
+2026-02-22T20:45:27.801Z INFO:     10.0.1.101:39602 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:45:32.798Z Voice relay: idle final: Got it ✓ — connection is solid both ways. Standing by whenever you're ready.
+2026-02-22T20:45:37.097Z Voice client disconnected: 1752b098
+2026-02-22T20:45:37.097Z INFO:     connection closed
+
+That or we are terminating the connection
