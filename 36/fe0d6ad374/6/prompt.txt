@@ -1254,3 +1254,7 @@ It hasn't disconnected yet but I saw no response:
 2026-02-22T20:48:10.976Z Voice relay event: text
 2026-02-22T20:48:10.984Z INFO:     10.0.1.101:45108 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
 2026-02-22T20:48:15.980Z Voice relay: idle final: ✓
+
+---
+
+Still the same issue, it feels so close!
