@@ -34,6 +34,9 @@ services:
       - GITHUB_TOKEN=${GITHUB_TOKEN}
       - DATA_DIR=/data/nanoclaw
       - WHATSAPP_ENABLED=false
+      - NTFY_SERVER=${NTFY_SERVER:-https://ntfy.sh}
+      - NTFY_TOPIC=${NTFY_TOPIC:-}
+      - NTFY_TOKEN=${NTFY_TOKEN:-}
     volumes:
       - warren-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
