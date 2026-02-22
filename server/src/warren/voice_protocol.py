@@ -78,7 +78,7 @@ def build_hello_error(request_id: str, reason: str) -> dict:
 
 
 def build_chat_event(
-    session_key: str, run_id: str, seq: int, state: str, message: str,
+    session_key: str, run_id: str, seq: int, state: str, text: str,
     *, stop_reason: str | None = None,
 ) -> dict:
     """Build a chat event (delta or final)."""
@@ -87,8 +87,13 @@ def build_chat_event(
         "sessionKey": session_key,
         "seq": seq,
         "state": state,
-        "message": message,
     }
+    if text:
+        payload["message"] = {
+            "role": "assistant",
+            "content": [{"type": "text", "text": text}],
+            "timestamp": int(time.time() * 1000),
+        }
     if stop_reason:
         payload["stopReason"] = stop_reason
     return {

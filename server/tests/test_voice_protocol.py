@@ -46,7 +46,9 @@ def test_build_chat_delta():
     assert msg["type"] == "event"
     assert msg["event"] == "chat"
     assert msg["payload"]["state"] == "delta"
-    assert msg["payload"]["message"] == "partial text"
+    assert msg["payload"]["message"]["role"] == "assistant"
+    assert msg["payload"]["message"]["content"] == [{"type": "text", "text": "partial text"}]
+    assert "timestamp" in msg["payload"]["message"]
     assert msg["payload"]["sessionKey"] == "sess-1"
     assert msg["payload"]["runId"] == "run-1"
     assert msg["payload"]["seq"] == 1
@@ -58,7 +60,7 @@ def test_build_chat_final():
     assert msg["type"] == "event"
     assert msg["event"] == "chat"
     assert msg["payload"]["state"] == "final"
-    assert msg["payload"]["message"] == "full response"
+    assert msg["payload"]["message"]["content"] == [{"type": "text", "text": "full response"}]
     assert msg["payload"]["stopReason"] == "end_turn"
 
 
