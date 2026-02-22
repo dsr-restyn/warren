@@ -949,6 +949,11 @@
 
   // -- Init --
 
+  // Attach API probe (triple-click connection dot to activate)
+  if (typeof Probe !== "undefined") {
+    Probe.attach(connDot, sessionList);
+  }
+
   async function initialize() {
     const result = Warren.initFromUrl();
     if (result.ok) {
