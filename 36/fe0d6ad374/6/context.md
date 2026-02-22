@@ -129,3 +129,7 @@ When I scanned it said unsupported protocol
 
 add 18789:4030 to the ports and push
 
+### Prompt 25
+
+Closer! It said Secure connection required for external gateway!
+
