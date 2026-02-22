@@ -877,17 +877,30 @@
       appendRawMsg("msg-error", "SpeechRecognition not available");
       return;
     }
-    // Don't start a new one if already listening
     if (sttRec) return;
 
     const rec = new SpeechRecognition();
-    rec.continuous = true;       // keep listening until we stop
-    rec.interimResults = true;   // show partial results
+    rec.continuous = true;
+    rec.interimResults = true;
     rec.lang = "en-US";
 
     let finalTranscript = "";
+    let gotResult = false;
+
+    rec.onstart = () => {
+      pttIndicator.textContent = "[STT ACTIVE]";
+    };
+
+    rec.onaudiostart = () => {
+      pttIndicator.textContent = "[MIC OPEN]";
+    };
+
+    rec.onspeechstart = () => {
+      pttIndicator.textContent = "[HEARING SPEECH...]";
+    };
 
     rec.onresult = (event) => {
+      gotResult = true;
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const t = event.results[i][0].transcript;
@@ -897,34 +910,50 @@
           interim += t;
         }
       }
-      // Show live preview in the input field
-      msgInput.value = finalTranscript + interim;
+      const preview = finalTranscript + interim;
+      msgInput.value = preview;
+      pttIndicator.textContent = "[GOT: " + preview.substring(0, 30) + "]";
     };
 
     rec.onerror = (event) => {
-      appendRawMsg("msg-error", "STT: " + event.error);
-      pttIndicator.classList.add("hidden");
+      pttIndicator.textContent = "[ERR: " + event.error + "]";
+      // Keep indicator visible for 3s so user can read error
+      setTimeout(() => {
+        pttIndicator.classList.add("hidden");
+      }, 3000);
       sttRec = null;
     };
 
     rec.onend = () => {
-      pttIndicator.classList.add("hidden");
-      // If we got a transcript, put it in the input (don't auto-send)
       if (finalTranscript.trim()) {
         msgInput.value = finalTranscript.trim();
         msgInput.focus();
+        pttIndicator.textContent = "[DONE]";
+      } else {
+        pttIndicator.textContent = gotResult ? "[EMPTY RESULT]" : "[NO RESULTS]";
       }
+      // Keep indicator visible briefly so user sees status
+      setTimeout(() => {
+        pttIndicator.classList.add("hidden");
+      }, 2000);
       sttRec = null;
     };
 
-    rec.start();
-    pttIndicator.textContent = "Listening...";
-    pttIndicator.classList.remove("hidden");
-    sttRec = rec;
+    try {
+      rec.start();
+      pttIndicator.textContent = "[STARTING...]";
+      pttIndicator.classList.remove("hidden");
+      sttRec = rec;
+    } catch (err) {
+      pttIndicator.textContent = "[START FAIL: " + err.message + "]";
+      pttIndicator.classList.remove("hidden");
+      setTimeout(() => pttIndicator.classList.add("hidden"), 3000);
+    }
   });
 
   Hardware.bind("longPressEnd", () => {
     if (sttRec) {
+      pttIndicator.textContent = "[STOPPING...]";
       try { sttRec.stop(); } catch (_) {}
     }
   });
