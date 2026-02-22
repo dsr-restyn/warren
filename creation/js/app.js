@@ -9,9 +9,9 @@
   let selectedIndex = 0;
   let sessions = [];
   let eventSource = null;
-  let sttRecorder = null;
+  let sttRec = null; // active SpeechRecognition instance
   let backendType = "direct";
-  const sttEnabled = new URLSearchParams(window.location.search).has("stt");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let workflowSteps = []; // [{index, total, status, text}]
 
   // DOM refs
@@ -870,44 +870,62 @@
     }
   });
 
+  // -- PTT via webkitSpeechRecognition --
   Hardware.bind("longPressStart", () => {
-    if (currentView !== "chat" || !sttEnabled) return;
-
-    // STT spike: test if R1 WebView grants mic access
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      appendRawMsg("msg-error", "MediaDevices API not available");
+    if (currentView !== "chat") return;
+    if (!SpeechRecognition) {
+      appendRawMsg("msg-error", "SpeechRecognition not available");
       return;
     }
+    // Don't start a new one if already listening
+    if (sttRec) return;
 
-    navigator.mediaDevices.getUserMedia({ audio: true })
-      .then((stream) => {
-        appendRawMsg("msg-result", "MIC ACCESS GRANTED");
-        // Record audio
-        const recorder = new MediaRecorder(stream);
-        const chunks = [];
-        recorder.ondataavailable = (e) => chunks.push(e.data);
-        recorder.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(chunks, { type: recorder.mimeType });
-          appendRawMsg("msg-tool", "Recorded " + Math.round(blob.size / 1024) + "KB audio");
-          // TODO: send to /transcribe when endpoint exists
-        };
-        recorder.start();
-        pttIndicator.classList.remove("hidden");
+    const rec = new SpeechRecognition();
+    rec.continuous = true;       // keep listening until we stop
+    rec.interimResults = true;   // show partial results
+    rec.lang = "en-US";
 
-        // Store recorder reference for longPressEnd
-        sttRecorder = recorder;
-      })
-      .catch((err) => {
-        appendRawMsg("msg-error", "MIC DENIED: " + err.message);
-      });
+    let finalTranscript = "";
+
+    rec.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += t;
+        } else {
+          interim += t;
+        }
+      }
+      // Show live preview in the input field
+      msgInput.value = finalTranscript + interim;
+    };
+
+    rec.onerror = (event) => {
+      appendRawMsg("msg-error", "STT: " + event.error);
+      pttIndicator.classList.add("hidden");
+      sttRec = null;
+    };
+
+    rec.onend = () => {
+      pttIndicator.classList.add("hidden");
+      // If we got a transcript, put it in the input (don't auto-send)
+      if (finalTranscript.trim()) {
+        msgInput.value = finalTranscript.trim();
+        msgInput.focus();
+      }
+      sttRec = null;
+    };
+
+    rec.start();
+    pttIndicator.textContent = "Listening...";
+    pttIndicator.classList.remove("hidden");
+    sttRec = rec;
   });
 
   Hardware.bind("longPressEnd", () => {
-    if (sttRecorder && sttRecorder.state === "recording") {
-      sttRecorder.stop();
-      sttRecorder = null;
-      pttIndicator.classList.add("hidden");
+    if (sttRec) {
+      try { sttRec.stop(); } catch (_) {}
     }
   });
 
@@ -915,9 +933,9 @@
 
   document.getElementById("btn-new-session").addEventListener("click", () => showView("new"));
   document.getElementById("btn-back").addEventListener("click", () => {
-    if (sttRecorder && sttRecorder.state === "recording") {
-      sttRecorder.stop();
-      sttRecorder = null;
+    if (sttRec) {
+      try { sttRec.stop(); } catch (_) {}
+      sttRec = null;
       pttIndicator.classList.add("hidden");
     }
     if (eventSource) eventSource.close();
