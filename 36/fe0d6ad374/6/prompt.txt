@@ -1,0 +1,155 @@
+Implement the following plan:
+
+# Auto-Mount Repos + Proper Agent Context
+
+## Context
+
+NanoClaw agent containers (especially Warren sessions) make poor coding decisions because:
+1. **No repo access** — agents can't see the code they're modifying
+2. **Wrong persona** — agents inherit the "Andy" chatbot persona with WhatsApp formatting rules
+3. **No architecture context** — Warren's CLAUDE.md lacks R1 constraints, event flow docs, and coding guidelines
+
+The fix: NanoClaw already fetches Warren's config (which contains repo paths) before every container launch. It should use that config to auto-mount repos. Claude Code's `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` (already enabled) then auto-loads each repo's CLAUDE.md, giving the agent full codebase context.
+
+## Files to modify
+
+**NanoClaw (nanoclaw/):**
+- `src/container-runner.ts` — return config from `writeConfigSnapshot`, add `extractRepoMounts`, pass config mounts through `buildVolumeMounts` and `runContainerAgent`
+- `src/index.ts` — capture returned config, extract repo mounts, pass to `runContainerAgent`
+- `src/task-scheduler.ts` — same as index.ts
+- `container/agent-runner/src/index.ts` — skip global CLAUDE.md when group has its own
+- `groups/warren/CLAUDE.md` — NEW: coding-agent persona for Warren sessions
+
+**Warren (warren/):**
+- `CLAUDE.md` — add R1 constraints, event flow, SSE event types, coding guidelines
+- `creation/js/app.js` — remove dead `_responseIdleTimer` workaround code
+
+## Implementation
+
+### Task 1: Auto-mount repos from Warren config
+
+**`src/container-runner.ts`:**
+
+1. Export `VolumeMount` interface (currently unexported at line 109)
+
+2. Change `writeConfigSnapshot` return type from `Promise<void>` to `Promise<Record<string, unknown> | null>`:
+   - Return `config` on success, `null` on failure or when no warren channel exists
+   - No other logic changes — still writes `current_config.json` as before
+
+3. Add new exported function `extractRepoMounts`:
+```typescript
+export function extractRepoMounts(
+  config: Record<string, unknown> | null,
+): VolumeMount[] {
+  if (!config) return [];
+  const repos = config.repos as Record<string, { path?: string }> | undefined;
+  if (!repos || typeof repos !== 'object') return [];
+
+  const mounts: VolumeMount[] = [];
+  for (const [name, repo] of Object.entries(repos)) {
+    if (!repo.path) continue;
+    mounts.push({
+      hostPath: toHostPath(repo.path),
+      containerPath: `/workspace/extra/${name}`,
+      readonly: false,
+    });
+  }
+  return mounts;
+}
+```
+
+4. Add optional `configMounts?: VolumeMount[]` parameter to `buildVolumeMounts` (line 115). Append them after existing mounts, before return:
+```typescript
+if (configMounts) {
+  mounts.push(...configMounts);
+}
+```
+
+5. Add optional `configMounts?: VolumeMount[]` parameter to `runContainerAgent` (line 285). Pass it to `buildVolumeMounts`:
+```typescript
+const mounts = buildVolumeMounts(group, input.isMain, configMounts);
+```
+
+**`src/index.ts`:**
+
+6. Add `extractRepoMounts` to imports from `./container-runner.js`
+
+7. In `runAgent` (line 274), capture config return and extract mounts:
+```typescript
+const warrenConfig = await writeConfigSnapshot(group.folder, channels);
+const configMounts = extractRepoMounts(warrenConfig);
+```
+
+8. Pass `configMounts` as last arg to `runContainerAgent` (line 298)
+
+**`src/task-scheduler.ts`:**
+
+9. Same pattern: add `extractRepoMounts` import, capture config, pass to `runContainerAgent`
+
+### Task 2: Warren group CLAUDE.md
+
+**`groups/warren/CLAUDE.md`** — NEW file with coding-agent persona:
+- Identity: "You are a software engineer working on Warren + NanoClaw"
+- Coding discipline: fix root causes, no debug code, run lints/tests
+- R1 constraints: 240x282, no console, touch-only, vanilla JS
+- Communication: `<internal>` tags, `send_message` for progress
+- Workspace paths: `/workspace/group/`, `/workspace/extra/{repo}/`, `/workspace/ipc/`
+
+### Task 3: Skip global CLAUDE.md when group has its own
+
+**`container/agent-runner/src/index.ts`** (lines 439-444):
+
+Change the global CLAUDE.md injection condition to also check for group CLAUDE.md:
+
+```typescript
+const groupClaudeMdPath = '/workspace/group/CLAUDE.md';
+if (!containerInput.isMain && !fs.existsSync(groupClaudeMdPath) && fs.existsSync(globalClaudeMdPath)) {
+  globalClaudeMd = fs.readFileSync(globalClaudeMdPath, 'utf-8');
+}
+```
+
+If group has its own CLAUDE.md → global Andy persona is not injected. Groups without their own CLAUDE.md still get the global (backwards compatible).
+
+### Task 4: Enhance Warren's CLAUDE.md
+
+**`warren/CLAUDE.md`** — append sections:
+
+- **R1 Creation Constraints**: 240x282 viewport, no devtools, touch-only, vanilla JS, CRT theme
+- **Event Flow**: NanoClaw → callback → SSE → browser pipeline
+- **SSE Event Types**: table of text/tool/result/status/error with fields and triggers
+- **Callback Types**: NanoClaw → Warren POST formats
+- **Coding Guidelines**: fix root causes, run lint/tests, no debug artifacts
+
+### Task 5: Remove dead `_responseIdleTimer` code
+
+**`creation/js/app.js`** — remove:
+- Lines 299-310: `_responseIdleTimer` variable, `RESPONSE_IDLE_MS` constant, `_resetResponseIdleTimer` function
+- Line 316: `_resetResponseIdleTimer()` call in `case "text"`
+- Line 328: `_resetResponseIdleTimer()` call in `case "tool"`
+- Line 349: `clearTimeout(_responseIdleTimer)` in `case "result"`
+- Line 363: `clearTimeout(_responseIdleTimer)` in `case "status"` waiting branch
+
+This was a client-side workaround the agent added. Now fixed server-side with `sendResult`.
+
+## Verification
+
+1. `cd nanoclaw && npm run build` — TypeScript compiles clean
+2. `cd nanoclaw && npx tsc --noEmit` — no type errors in agent-runner
+3. `cd server && uv run ruff check src/ tests/` — lint clean
+4. `cd server && uv run pytest tests/ -v` — all tests pass
+5. Deploy and verify: agent should see repos mounted at `/workspace/extra/`, CLAUDE.md loaded, and no idle timer false notifications
+
+
+If you need specific details from before exiting plan mode (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Can you explain to me how groups work exactly?
+
+---
+
+Okay great so Warren as a communication channel gets its own "group", while we propose groups AND repos get their own claude.md
+
+---
+
+commit this
