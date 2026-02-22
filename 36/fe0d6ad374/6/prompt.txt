@@ -181,3 +181,552 @@ No its theres a PR in the warren repo
 ---
 
 yeah close it and implement fresh
+
+---
+
+Alright, ive been messing around with warren and its been doing a lot better. We discussed a way to get PTT working and we pushed our findings as a design/plan on a feature branch. Want to take a look with me?
+
+---
+
+Lets review the plan step by step and determine if its actually up to snuff.
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me go through the conversation chronologically:
+
+1. **First task: Implement a 5-task plan for auto-mount repos + proper agent context**
+   - User provided a detailed implementation plan
+   - I read all relevant files: container-runner.ts, index.ts, task-scheduler.ts, agent-runner/src/index.ts, warren/CLAUDE.md, creation/js/app.js
+   - Implemented 5 tasks:
+     - Task 1: Auto-mount repos from Warren config (container-runner.ts, index.ts, task-scheduler.ts)
+     - Task 2: Create Warren group CLAUDE.md (new file)
+     - Task 3: Skip global CLAUDE.md when group has its own (agent-runner/src/index.ts)
+     - Task 4: Enhance Warren's CLAUDE.md
+     - Task 5: Remove dead _responseIdleTimer code (creation/js/app.js)
+   - Task 6: Build verification - all passed
+   - Errors: groups/warren was gitignored, had to update .gitignore
+
+2. **User asked to explain how groups work**
+   - I used an Explore agent to research the groups system
+   - Provided detailed explanation of groups, main vs non-main, per-group isolation, channels, registration flow
+
+3. **User confirmed understanding about groups and repos getting their own CLAUDE.md**
+   - I confirmed the two-layer CLAUDE.md architecture
+
+4. **User asked to commit**
+   - Committed nanoclaw changes, pushed, updated submodule, committed warren changes
+   - Had to handle submodule workflow: push standalone checkout first, fetch in submodule, update pointer
+
+5. **User asked to push**
+   - Pushed warren to remote
+
+6. **User asked about configuration needed**
+   - Explained the data flow: config.yaml repos → fetchConfig → extractRepoMounts → container mounts
+   - No extra configuration needed - works with existing repos config
+
+7. **R1 creation cache issue**
+   - User noted creation was cached
+   - Bumped v=15 to v=16 in index.html
+   - Committed and pushed
+
+8. **Git cleanup after nanoclaw did work**
+   - Warren was 5 commits behind origin (agent pushed directly)
+   - Fast-forwarded with git pull --ff-only
+
+9. **Review ntfy.sh feature branch**
+   - User pointed out there's a PR (#2) in warren repo
+   - PR was CONFLICTING - submodule pointed to non-existent commit (9f1422e)
+   - Branch had only plans/docs, no actual implementation
+   - Closed the PR
+
+10. **Implement ntfy fresh**
+    - Created src/channels/ntfy.ts
+    - Wired into index.ts startup
+    - Added docker-compose env vars
+    - Committed and pushed both repos
+
+11. **OpenClaw voice feature branch review**
+    - Found feat/openclaw-voice branch
+    - Read design doc (311 lines) and implementation plan (1446 lines)
+    - Same submodule issue - 7e6f931 doesn't exist
+    - Reviewed all 8 tasks in the plan
+    - Provided detailed task-by-task assessment
+    - Identified Task 6 (Warren pairing endpoint) as weak - fragile fs.watch approach
+    - Task 7 lacking automated integration test
+    - Asked user if I should rework tasks 6-7
+
+12. **User asked for summary** - current request
+
+Key files modified/created:
+- nanoclaw/src/container-runner.ts - exported VolumeMount, changed writeConfigSnapshot return type, added extractRepoMounts, added configMounts param
+- nanoclaw/src/index.ts - capture config, extract mounts, pass to runContainerAgent
+- nanoclaw/src/task-scheduler.ts - same pattern
+- nanoclaw/container/agent-runner/src/index.ts - skip global CLAUDE.md when group has its own
+- nanoclaw/groups/warren/CLAUDE.md - NEW: coding agent persona
+- nanoclaw/.gitignore - added warren group exceptions
+- nanoclaw/src/channels/ntfy.ts - NEW: ntfy.sh outbound channel
+- warren/CLAUDE.md - enhanced with R1 constraints, event flow, SSE types
+- warren/creation/js/app.js - removed dead _responseIdleTimer code
+- warren/creation/index.html - bumped cache version v=15→v=16
+- warren/docker-compose.yml - added ntfy env vars
+
+Commits made:
+- nanoclaw: 911dfb4 (auto-mount + per-group CLAUDE.md)
+- nanoclaw: ab8101e (ntfy channel)
+- warren: 8dac87e (auto-mount + agent context)
+- warren: 09b7675 (cache version bump)
+- warren: a19f909 (ntfy push notifications)
+
+The most recent work was reviewing the OpenClaw voice channel plan, identifying issues with Task 6 (pairing endpoint) and Task 7 (integration tests), and asking the user if I should rework those tasks before implementing.
+
+Summary:
+1. Primary Request and Intent:
+   - Implement a 5-task plan for auto-mounting repos from Warren config + proper agent context in NanoClaw containers
+   - Commit and push all changes, handling nanoclaw submodule workflow correctly
+   - Fix git state after nanoclaw agent pushed directly to warren remote
+   - Review and close broken ntfy.sh PR (#2), then implement ntfy fresh
+   - Review OpenClaw voice channel feature branch (feat/openclaw-voice) and assess whether its implementation plan is good enough to execute
+   - The user wants to go through the OpenClaw plan step by step before implementing
+
+2. Key Technical Concepts:
+   - **NanoClaw groups system**: RegisteredGroup type, per-group container isolation (volumes, sessions, IPC), main vs non-main privileges, group registration via IPC
+   - **Two-layer CLAUDE.md**: Group CLAUDE.md defines agent persona (who), Repo CLAUDE.md defines project architecture (what). Groups with their own CLAUDE.md skip the global Andy chatbot persona.
+   - **Submodule workflow**: Changes must be pushed from standalone nanoclaw checkout first, then submodule fetches and checks out the commit, then warren's pointer is updated with `git add nanoclaw`
+   - **Channel interface**: `Channel` from `src/types.ts` — name, connect/disconnect, sendMessage, ownsJid, optional sendProgress/sendResult/setTyping/fetchConfig
+   - **DinD path translation**: `toHostPath()` translates container-internal paths to Docker host paths when running inside a container
+   - **Warren config pipeline**: config.yaml repos → `/internal/nanoclaw/config` endpoint → `writeConfigSnapshot()` → `extractRepoMounts()` → container volume mounts at `/workspace/extra/{name}/`
+   - **OpenClaw protocol**: R1 native STT/TTS over WebSocket, 3-step handshake, `chat.send` for inbound voice transcripts, `chat` events for streaming responses
+   - **Creation cache busting**: `?v=N` query params on script/css tags in index.html
+
+3. Files and Code Sections:
+
+   - **nanoclaw/src/container-runner.ts**
+     - Core file for container spawning and volume mount configuration
+     - Exported `VolumeMount` interface (was unexported)
+     - Changed `writeConfigSnapshot` return type from `Promise<void>` to `Promise<Record<string, unknown> | null>` — returns config on success, null on failure
+     - Added `extractRepoMounts()` function:
+     ```typescript
+     export function extractRepoMounts(
+       config: Record<string, unknown> | null,
+     ): VolumeMount[] {
+       if (!config) return [];
+       const repos = config.repos as Record<string, { path?: string }> | undefined;
+       if (!repos || typeof repos !== 'object') return [];
+       const mounts: VolumeMount[] = [];
+       for (const [name, repo] of Object.entries(repos)) {
+         if (!repo.path) continue;
+         mounts.push({
+           hostPath: toHostPath(repo.path),
+           containerPath: `/workspace/extra/${name}`,
+           readonly: false,
+         });
+       }
+       return mounts;
+     }
+     ```
+     - Added optional `configMounts?: VolumeMount[]` parameter to `buildVolumeMounts` and `runContainerAgent`
+     - In `buildVolumeMounts`, config mounts are appended after additional mounts, before return
+
+   - **nanoclaw/src/index.ts**
+     - Main NanoClaw entry point with message loop and agent orchestration
+     - Added `extractRepoMounts` to imports from container-runner
+     - In `runAgent()`, captured config return and extracted mounts:
+     ```typescript
+     const warrenConfig = await writeConfigSnapshot(group.folder, channels);
+     const configMounts = extractRepoMounts(warrenConfig);
+     ```
+     - Passed `configMounts` as last arg to `runContainerAgent`
+     - Added ntfy channel initialization after Warren channel block:
+     ```typescript
+     if (process.env.NTFY_TOPIC) {
+       const { NtfyChannel } = await import('./channels/ntfy.js');
+       const ntfyChannel = new NtfyChannel({
+         serverUrl: process.env.NTFY_SERVER || 'https://ntfy.sh',
+         topic: process.env.NTFY_TOPIC,
+         token: process.env.NTFY_TOKEN,
+       });
+       channels.push(ntfyChannel);
+       await ntfyChannel.connect();
+     }
+     ```
+
+   - **nanoclaw/src/task-scheduler.ts**
+     - Scheduled task runner — same pattern as index.ts
+     - Added `extractRepoMounts` import, captured config, passed configMounts to `runContainerAgent`
+
+   - **nanoclaw/container/agent-runner/src/index.ts**
+     - Runs inside agent containers, manages Claude Code SDK queries
+     - Added group CLAUDE.md check to skip global Andy persona:
+     ```typescript
+     const globalClaudeMdPath = '/workspace/global/CLAUDE.md';
+     const groupClaudeMdPath = '/workspace/group/CLAUDE.md';
+     let globalClaudeMd: string | undefined;
+     if (!containerInput.isMain && !fs.existsSync(groupClaudeMdPath) && fs.existsSync(globalClaudeMdPath)) {
+       globalClaudeMd = fs.readFileSync(globalClaudeMdPath, 'utf-8');
+     }
+     ```
+     - Already had code to discover `/workspace/extra/*` directories and pass them as `additionalDirectories` to the SDK
+
+   - **nanoclaw/groups/warren/CLAUDE.md** (NEW)
+     - Coding-agent persona for Warren sessions replacing the Andy chatbot persona
+     - Contains: identity, coding discipline, R1 constraints, communication guidelines (`<internal>` tags, `send_message`), workspace paths, event flow documentation
+
+   - **nanoclaw/.gitignore**
+     - Added exceptions for `groups/warren/` and `groups/warren/CLAUDE.md` following existing pattern for main/global
+
+   - **nanoclaw/src/channels/ntfy.ts** (NEW)
+     - Outbound-only push notification channel via ntfy.sh HTTP API
+     ```typescript
+     export class NtfyChannel implements Channel {
+       name = 'ntfy';
+       private url: string;
+       private token?: string;
+       // ownsJid returns false — never claims inbound messages
+       // sendMessage, sendProgress, sendResult all POST to ntfy topic
+       // Private post() method handles truncation (500 chars), auth header, error handling
+     }
+     ```
+
+   - **warren/CLAUDE.md**
+     - Enhanced with: R1 Creation Constraints (240x282, no devtools, touch-only, vanilla JS, CRT theme), Event Flow diagram, SSE Event Types table (text/tool/result/status/error), NanoClaw Callback Types, Coding Guidelines
+
+   - **warren/creation/js/app.js**
+     - Removed dead `_responseIdleTimer` workaround code: variable, `RESPONSE_IDLE_MS` constant, `_resetResponseIdleTimer` function, and all 4 call sites (in text, tool, result, and status cases of handleEvent)
+
+   - **warren/creation/index.html**
+     - Bumped cache version `v=15` → `v=16` on all 5 asset references
+
+   - **warren/docker-compose.yml**
+     - Added ntfy env vars to nanoclaw service: `NTFY_SERVER`, `NTFY_TOPIC`, `NTFY_TOKEN`
+
+   - **nanoclaw/src/types.ts** (read only)
+     - Channel interface definition with optional methods: setTyping, sendProgress, sendResult, fetchConfig, updateConfig
+
+   - **nanoclaw/src/channels/warren.ts** (read only)
+     - Reference implementation for the Channel interface — stateless HTTP callbacks
+
+   - **OpenClaw design doc** (on branch, read only)
+     - 311-line design document covering: problem (webkitSpeechRecognition broken on R1), solution (OpenClaw-compatible WS gateway), architecture diagram, protocol subset (handshake, chat.send, chat events, tick), pairing system (QR → token → device token), JID convention (`openclaw:{deviceId}`), Docker/networking, error handling, testing strategy
+
+   - **OpenClaw implementation plan** (on branch, read only)
+     - 1446-line TDD plan with 8 tasks, full code for each:
+       - Task 1: Protocol types + message builders (~150 lines, 9 tests)
+       - Task 2: Device store for pairing persistence (~120 lines, 9 tests)
+       - Task 3: OpenClawChannel core — WS server, handshake, chat routing (~500 lines, 8 tests)
+       - Task 4: Wire into NanoClaw startup
+       - Task 5: Docker + env config
+       - Task 6: Warren pairing endpoint (weakest — fs.watch approach is fragile)
+       - Task 7: Integration test (just manual wscat, no automated test)
+       - Task 8: Push branch + submodule
+
+4. Errors and Fixes:
+   - **groups/warren gitignored**: `git add groups/warren/CLAUDE.md` failed because `groups/*` was in .gitignore. Fixed by adding exceptions to .gitignore: `!groups/warren/`, `groups/warren/*`, `!groups/warren/CLAUDE.md`
+   - **Submodule commit not found**: After committing in standalone nanoclaw checkout, tried to checkout commit in submodule but it didn't exist yet. Fixed by pushing from standalone first (`git push origin main`), then fetching in submodule.
+   - **Warren behind remote by 5 commits**: The nanoclaw agent pushed commits directly to warren's remote. Fixed with `git pull --ff-only origin main`.
+   - **ntfy PR broken submodule**: PR #2 pointed nanoclaw submodule to commit 9f1422e that was never pushed (made inside ephemeral container). Closed PR, reimplemented fresh on main.
+   - **OpenClaw branch same issue**: feat/openclaw-voice submodule points to 7e6f931 which doesn't exist. Branch only has docs, not code.
+   - **Edit tool error**: Tried to `replace_all` on index.html without reading it first — tool requires a read before edit. Fixed by reading the file first.
+   - **No-op edit error**: Tried to edit task-scheduler.ts but old_string and new_string were identical. Had to find the correct closing of the multi-line `runContainerAgent` call to add the `configMounts` parameter.
+
+5. Problem Solving:
+   - Solved the agent context problem: NanoClaw agents now get repo access via auto-mounted volumes + proper coding persona via group CLAUDE.md
+   - Solved the submodule divergence pattern: established workflow of push standalone → fetch in submodule → update pointer
+   - Solved lost container commits: identified that nanoclaw agent commits made inside ephemeral containers are lost if not pushed to the nanoclaw remote
+   - Identified weaknesses in OpenClaw plan: Task 6's fs.watch approach for cross-process pairing token exchange is fragile, Task 7 lacks automated integration tests
+
+6. All User Messages:
+   - "Implement the following plan: [detailed 5-task plan for auto-mount repos + proper agent context]"
+   - "Can you explain to me how groups work exactly?"
+   - "Okay great so Warren as a communication channel gets its own 'group', while we propose groups AND repos get their own claude.md"
+   - "commit this"
+   - "push it"
+   - "What do I need to configure to make this work?"
+   - "Seems the r1 creation is cached, did we bump the version when we fixed the client hack that nanoclaw did?"
+   - "I had nanoclaw do some work and now our git is a little wonky, can you fix it?"
+   - "take a look at our ntfy.sh feature branch and tell me if its good to merge and if so how to deploy"
+   - "maybe thats the issue" (referring to the PR being the source of the broken branch)
+   - "yeah close it and implement fresh"
+   - "Alright, ive been messing around with warren and its been doing a lot better. We discussed a way to get PTT working and we pushed our findings as a design/plan on a feature branch. Want to take a look with me?"
+   - "Lets review the plan step by step and determine if its actually up to snuff."
+
+7. Pending Tasks:
+   - Rework OpenClaw voice channel plan Tasks 6-7 (pairing endpoint and integration tests) — awaiting user confirmation
+   - Implement the OpenClaw voice channel — awaiting plan approval
+   - Close the feat/openclaw-voice branch (has same broken submodule issue as ntfy)
+
+8. Current Work:
+   Reviewing the OpenClaw voice channel implementation plan from the `feat/openclaw-voice` branch. Read both the design doc (311 lines) and full implementation plan (1446 lines, 8 tasks). Provided a detailed task-by-task assessment. Identified that Tasks 1-5 are solid but Task 6 (Warren pairing endpoint) needs a rewrite due to fragile `fs.watch` shared-volume approach for cross-process token exchange, and Task 7 lacks an automated integration test. Asked the user: "should I rework tasks 6-7 and then we implement?"
+
+9. Optional Next Step:
+   The user's last message was "Lets review the plan step by step and determine if its actually up to snuff." I completed that review and asked "should I rework tasks 6-7 and then we implement?" — awaiting user's response on whether to rework those tasks. The next step would be to revise the plan for Task 6 (replacing fs.watch with a cleaner approach like an HTTP endpoint on NanoClaw or POSTing to NanoClaw's callback URL) and Task 7 (adding an automated integration test), then implement the full OpenClaw voice channel.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Okay I had to compact. I want to really nail down what exactly warren is in respect to nanoclaw as an AI assistant and what this new addition would realistically do. Right now, the Warren creation and API gives me a mini claude code essentially. The session management doesnt really work and the monitor is not exactly helpful, but its interactive and a good portal into nanoclaw for my needs right now. What would this new channel do as far as integrations with warrens creation specifically? Or are we opting for removing the creation entirely and making warren strictly a gateway for rabbits existing openclaw integration? Warren could be a "translation layer" between different AI assistent protocols. Maybe thats crazy to imagine, I dont know.
+
+---
+
+I think that makes sense. Do we need to call it openclaw or is there a more generic name we can utilize that serves the purpose
+
+---
+
+yeah rework the design and plan
+
+---
+
+With this design, how would I actually enable it on my R1?
+
+---
+
+So R1 has a support openclaw integration and the idea was that we would use that flow but point it at warren instead
+
+---
+
+I think this actually works, lets go!
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/subagent-driven-development
+
+# Subagent-Driven Development
+
+Execute plan by dispatching fresh subagent per task, with two-stage review after each: spec compliance review first, then code quality review.
+
+**Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
+
+## When to Use
+
+```dot
+digraph when_to_use {
+    "Have implementation plan?" [shape=diamond];
+    "Tasks mostly independent?" [shape=diamond];
+    "Stay in this session?" [shape=diamond];
+    "subagent-driven-development" [shape=box];
+    "executing-plans" [shape=box];
+    "Manual execution or brainstorm first" [shape=box];
+
+    "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
+    "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
+    "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
+    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
+    "Stay in this session?" -> "subagent-driven-development" [label="yes"];
+    "Stay in this session?" -> "executing-plans" [label="no - parallel session"];
+}
+```
+
+**vs. Executing Plans (parallel session):**
+- Same session (no context switch)
+- Fresh subagent per task (no context pollution)
+- Two-stage review after each task: spec compliance first, then code quality
+- Faster iteration (no human-in-loop between tasks)
+
+## The Process
+
+```dot
+digraph process {
+    rankdir=TB;
+
+    subgraph cluster_per_task {
+        label="Per Task";
+        "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
+        "Implementer subagent asks questions?" [shape=diamond];
+        "Answer questions, provide context" [shape=box];
+        "Implementer subagent implements, tests, commits, self-reviews" [shape=box];
+        "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [shape=box];
+        "Spec reviewer subagent confirms code matches spec?" [shape=diamond];
+        "Implementer subagent fixes spec gaps" [shape=box];
+        "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [shape=box];
+        "Code quality reviewer subagent approves?" [shape=diamond];
+        "Implementer subagent fixes quality issues" [shape=box];
+        "Mark task complete in TodoWrite" [shape=box];
+    }
+
+    "Read plan, extract all tasks with full text, note context, create TodoWrite" [shape=box];
+    "More tasks remain?" [shape=diamond];
+    "Dispatch final code reviewer subagent for entire implementation" [shape=box];
+    "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+
+    "Read plan, extract all tasks with full text, note context, create TodoWrite" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer subagent asks questions?";
+    "Implementer subagent asks questions?" -> "Answer questions, provide context" [label="yes"];
+    "Answer questions, provide context" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Implementer subagent asks questions?" -> "Implementer subagent implements, tests, commits, self-reviews" [label="no"];
+    "Implementer subagent implements, tests, commits, self-reviews" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)";
+    "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" -> "Spec reviewer subagent confirms code matches spec?";
+    "Spec reviewer subagent confirms code matches spec?" -> "Implementer subagent fixes spec gaps" [label="no"];
+    "Implementer subagent fixes spec gaps" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [label="re-review"];
+    "Spec reviewer subagent confirms code matches spec?" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="yes"];
+    "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" -> "Code quality reviewer subagent approves?";
+    "Code quality reviewer subagent approves?" -> "Implementer subagent fixes quality issues" [label="no"];
+    "Implementer subagent fixes quality issues" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="re-review"];
+    "Code quality reviewer subagent approves?" -> "Mark task complete in TodoWrite" [label="yes"];
+    "Mark task complete in TodoWrite" -> "More tasks remain?";
+    "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
+    "More tasks remain?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
+    "Dispatch final code reviewer subagent for entire implementation" -> "Use superpowers:finishing-a-development-branch";
+}
+```
+
+## Prompt Templates
+
+- `./implementer-prompt.md` - Dispatch implementer subagent
+- `./spec-reviewer-prompt.md` - Dispatch spec compliance reviewer subagent
+- `./code-quality-reviewer-prompt.md` - Dispatch code quality reviewer subagent
+
+## Example Workflow
+
+```
+You: I'm using Subagent-Driven Development to execute this plan.
+
+[Read plan file once: docs/plans/feature-plan.md]
+[Extract all 5 tasks with full text and context]
+[Create TodoWrite with all tasks]
+
+Task 1: Hook installation script
+
+[Get Task 1 text and context (already extracted)]
+[Dispatch implementation subagent with full task text + context]
+
+Implementer: "Before I begin - should the hook be installed at user or system level?"
+
+You: "User level (~/.config/superpowers/hooks/)"
+
+Implementer: "Got it. Implementing now..."
+[Later] Implementer:
+  - Implemented install-hook command
+  - Added tests, 5/5 passing
+  - Self-review: Found I missed --force flag, added it
+  - Committed
+
+[Dispatch spec compliance reviewer]
+Spec reviewer: ✅ Spec compliant - all requirements met, nothing extra
+
+[Get git SHAs, dispatch code quality reviewer]
+Code reviewer: Strengths: Good test coverage, clean. Issues: None. Approved.
+
+[Mark Task 1 complete]
+
+Task 2: Recovery modes
+
+[Get Task 2 text and context (already extracted)]
+[Dispatch implementation subagent with full task text + context]
+
+Implementer: [No questions, proceeds]
+Implementer:
+  - Added verify/repair modes
+  - 8/8 tests passing
+  - Self-review: All good
+  - Committed
+
+[Dispatch spec compliance reviewer]
+Spec reviewer: ❌ Issues:
+  - Missing: Progress reporting (spec says "report every 100 items")
+  - Extra: Added --json flag (not requested)
+
+[Implementer fixes issues]
+Implementer: Removed --json flag, added progress reporting
+
+[Spec reviewer reviews again]
+Spec reviewer: ✅ Spec compliant now
+
+[Dispatch code quality reviewer]
+Code reviewer: Strengths: Solid. Issues (Important): Magic number (100)
+
+[Implementer fixes]
+Implementer: Extracted PROGRESS_INTERVAL constant
+
+[Code reviewer reviews again]
+Code reviewer: ✅ Approved
+
+[Mark Task 2 complete]
+
+...
+
+[After all tasks]
+[Dispatch final code-reviewer]
+Final reviewer: All requirements met, ready to merge
+
+Done!
+```
+
+## Advantages
+
+**vs. Manual execution:**
+- Subagents follow TDD naturally
+- Fresh context per task (no confusion)
+- Parallel-safe (subagents don't interfere)
+- Subagent can ask questions (before AND during work)
+
+**vs. Executing Plans:**
+- Same session (no handoff)
+- Continuous progress (no waiting)
+- Review checkpoints automatic
+
+**Efficiency gains:**
+- No file reading overhead (controller provides full text)
+- Controller curates exactly what context is needed
+- Subagent gets complete information upfront
+- Questions surfaced before work begins (not after)
+
+**Quality gates:**
+- Self-review catches issues before handoff
+- Two-stage review: spec compliance, then code quality
+- Review loops ensure fixes actually work
+- Spec compliance prevents over/under-building
+- Code quality ensures implementation is well-built
+
+**Cost:**
+- More subagent invocations (implementer + 2 reviewers per task)
+- Controller does more prep work (extracting all tasks upfront)
+- Review loops add iterations
+- But catches issues early (cheaper than debugging later)
+
+## Red Flags
+
+**Never:**
+- Start implementation on main/master branch without explicit user consent
+- Skip reviews (spec compliance OR code quality)
+- Proceed with unfixed issues
+- Dispatch multiple implementation subagents in parallel (conflicts)
+- Make subagent read plan file (provide full text instead)
+- Skip scene-setting context (subagent needs to understand where task fits)
+- Ignore subagent questions (answer before letting them proceed)
+- Accept "close enough" on spec compliance (spec reviewer found issues = not done)
+- Skip review loops (reviewer found issues = implementer fixes = review again)
+- Let implementer self-review replace actual review (both are needed)
+- **Start code quality review before spec compliance is ✅** (wrong order)
+- Move to next task while either review has open issues
+
+**If subagent asks questions:**
+- Answer clearly and completely
+- Provide additional context if needed
+- Don't rush them into implementation
+
+**If reviewer finds issues:**
+- Implementer (same subagent) fixes them
+- Reviewer reviews again
+- Repeat until approved
+- Don't skip the re-review
+
+**If subagent fails task:**
+- Dispatch fix subagent with specific instructions
+- Don't try to fix manually (context pollution)
+
+## Integration
+
+**Required workflow skills:**
+- **superpowers:using-git-worktrees** - REQUIRED: Set up isolated workspace before starting
+- **superpowers:writing-plans** - Creates the plan this skill executes
+- **superpowers:requesting-code-review** - Code review template for reviewer subagents
+- **superpowers:finishing-a-development-branch** - Complete development after all tasks
+
+**Subagents should use:**
+- **superpowers:test-driven-development** - Subagents follow TDD for each task
+
+**Alternative workflow:**
+- **superpowers:executing-plans** - Use for parallel session instead of same-session execution

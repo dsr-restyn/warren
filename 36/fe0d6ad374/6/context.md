@@ -57,3 +57,63 @@ No its theres a PR in the warren repo
 
 yeah close it and implement fresh
 
+### Prompt 12
+
+Alright, ive been messing around with warren and its been doing a lot better. We discussed a way to get PTT working and we pushed our findings as a design/plan on a feature branch. Want to take a look with me?
+
+### Prompt 13
+
+Lets review the plan step by step and determine if its actually up to snuff.
+
+### Prompt 14
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me go through the conversation chronologically:
+
+1. **First task: Implement a 5-task plan for auto-mount repos + proper agent context**
+   - User provided a detailed implementation plan
+   - I read all relevant files: container-runner.ts, index.ts, task-scheduler.ts, agent-runner/src/index.ts, warren/CLAUDE.md, creation/js/app.js
+ ...
+
+### Prompt 15
+
+Okay I had to compact. I want to really nail down what exactly warren is in respect to nanoclaw as an AI assistant and what this new addition would realistically do. Right now, the Warren creation and API gives me a mini claude code essentially. The session management doesnt really work and the monitor is not exactly helpful, but its interactive and a good portal into nanoclaw for my needs right now. What would this new channel do as far as integrations with warrens creation specifically? Or are...
+
+### Prompt 16
+
+I think that makes sense. Do we need to call it openclaw or is there a more generic name we can utilize that serves the purpose
+
+### Prompt 17
+
+yeah rework the design and plan
+
+### Prompt 18
+
+With this design, how would I actually enable it on my R1?
+
+### Prompt 19
+
+So R1 has a support openclaw integration and the idea was that we would use that flow but point it at warren instead
+
+### Prompt 20
+
+I think this actually works, lets go!
+
+### Prompt 21
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/subagent-driven-development
+
+# Subagent-Driven Development
+
+Execute plan by dispatching fresh subagent per task, with two-stage review after each: spec compliance review first, then code quality review.
+
+**Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
+
+## When to Use
+
+```dot
+digraph when_to_use {
+    "Have implementat...
+

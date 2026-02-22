@@ -3,7 +3,7 @@
   "checkpoint_id": "36fe0d6ad374",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 5,
+  "checkpoints_count": 6,
   "files_touched": [
     ".claude/skills/customize/SKILL.md",
     ".claude/skills/debug/SKILL.md",
@@ -44,6 +44,8 @@
     "docs/plans/2026-02-21-agent-progress-stream-plan.md",
     "docs/plans/2026-02-21-r1-workflow-engine-design.md",
     "docs/plans/2026-02-21-r1-workflow-engine-plan.md",
+    "docs/plans/2026-02-22-voice-channel-design.md",
+    "docs/plans/2026-02-22-voice-channel-plan.md",
     "nanoclaw/Dockerfile",
     "scripts/update-commands.sh",
     "server/Dockerfile",
@@ -121,10 +123,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3846,
-    "cache_creation_tokens": 552278,
-    "cache_read_tokens": 24074027,
-    "output_tokens": 32816,
-    "api_call_count": 245
+    "input_tokens": 3883,
+    "cache_creation_tokens": 684618,
+    "cache_read_tokens": 26917173,
+    "output_tokens": 35875,
+    "api_call_count": 273
   }
 }
