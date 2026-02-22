@@ -214,3 +214,13 @@ Voice handshake: invalid token: (empty)
 
 No it just loaded and then lost connection
 
+### Prompt 37
+
+Here are the logs, the empty token log is when I tried to reopen the openclaw mode after it disconnected:
+
+2026-02-22T20:25:51.116Z INFO:     Started server process [25]
+2026-02-22T20:25:51.116Z INFO:     Waiting for application startup.
+2026-02-22T20:25:51.129Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:25:51.132Z INFO:     Application startup complete.
+2026-02-22T20:25:51.132Z INFO:     Uvi...
+

@@ -1121,3 +1121,38 @@ Voice handshake: invalid token: (empty)
 ---
 
 No it just loaded and then lost connection
+
+---
+
+Here are the logs, the empty token log is when I tried to reopen the openclaw mode after it disconnected:
+
+2026-02-22T20:25:51.116Z INFO:     Started server process [25]
+2026-02-22T20:25:51.116Z INFO:     Waiting for application startup.
+2026-02-22T20:25:51.129Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:25:51.132Z INFO:     Application startup complete.
+2026-02-22T20:25:51.132Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:26:24.938Z INFO:     172.70.42.134:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:26:25.430Z INFO:     162.158.79.17:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T20:26:30.066Z INFO:     162.158.152.130:0 - "WebSocket /" [accepted]
+2026-02-22T20:26:30.067Z INFO:     connection open
+2026-02-22T20:26:30.253Z Voice connect msg: {"type":"req","id":"1293e423-749a-40b1-aa3d-ef43c018657e","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"],"device":{"id":"647adeb7a74811ca6de0a6c37fd84da81ccae4c4e609aef38015ec94eaff5ca3","publicKey":"REDACTED","signature":"REDACTED
+2026-02-22T20:26:30.254Z Voice handshake: invalid token: (empty)
+2026-02-22T20:26:30.356Z INFO:     connection closed
+2026-02-22T20:26:33.896Z INFO:     104.23.211.99:0 - "WebSocket /" [accepted]
+2026-02-22T20:26:33.896Z INFO:     connection open
+2026-02-22T20:26:34.046Z Voice connect msg: {"type":"req","id":"b58e139e-b340-4315-aadf-97a6d42c76d0","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"],"auth":{"token":"c87dcc99fccdeb0860a70d959c645f030a2f57630aa8573b4f9ac9059fac24f8"},"device":{"id":"647adeb7a74811ca6de0a6c37fd84da81ccae4c4e609aef38015ec94eaff5ca3","publicKey":"RoDc1zrUT_XRoGcBl87
+2026-02-22T20:26:42.843Z Voice recv: {"type":"req","id":"1e2334c5-565d-4d99-851f-faebe4f1c230","method":"chat.send","params":{"sessionKey":"main","message":"Hello.","idempotencyKey":"c0bc5e37-2fea-4557-97b4-4d78f257e595"}}
+2026-02-22T20:26:42.843Z Voice chat.send: Hello.
+2026-02-22T20:26:45.059Z INFO:     10.0.1.101:51250 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:26:45.060Z Voice relay got event: status
+2026-02-22T20:26:49.339Z Voice relay got event: tool
+2026-02-22T20:26:49.346Z INFO:     10.0.1.101:33434 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:26:49.434Z Voice relay got event: text
+2026-02-22T20:26:49.439Z INFO:     10.0.1.101:33434 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:26:57.890Z Voice client disconnected: c87dcc99
+2026-02-22T20:26:57.891Z INFO:     connection closed
+2026-02-22T20:27:08.348Z INFO:     104.23.209.98:0 - "WebSocket /" [accepted]
+2026-02-22T20:27:08.348Z INFO:     connection open
+2026-02-22T20:27:08.517Z Voice connect msg: {"type":"req","id":"650cdb35-3626-4f2f-ac0d-960f17d65794","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"],"device":{"id":"647adeb7a74811ca6de0a6c37fd84da81ccae4c4e609aef38015ec94eaff5ca3","publicKey":"REDACTED","signature":"REDACTED
+2026-02-22T20:27:08.518Z Voice handshake: invalid token: (empty)
+2026-02-22T20:27:08.636Z INFO:     connection closed
