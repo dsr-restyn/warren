@@ -54,6 +54,7 @@ def generate_voice_qr_png(server_host: str, port: int, device_token: str) -> byt
             "ips": [server_host],
             "port": port,
             "token": device_token,
+            "protocol": "ws",
         }
     )
     img = qrcode.make(payload)

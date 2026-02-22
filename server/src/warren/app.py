@@ -298,7 +298,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         device_token = secrets.token_hex(32)
         await db.store_device_token(device_token, "R1 Voice")
         server_host = request.base_url.hostname
-        png = generate_voice_qr_png(server_host, settings.port, device_token)
+        png = generate_voice_qr_png(server_host, settings.voice_port, device_token)
         return Response(content=png, media_type="image/png")
 
     @app.post("/pair/confirm")
@@ -832,8 +832,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
     # -- Voice WebSocket --
 
-    @app.websocket("/ws/voice")
-    async def voice_ws(websocket: WebSocket):
+    async def _handle_voice(websocket: WebSocket):
         await voice_handler(
             ws=websocket,
             bus=app.state.bus,
@@ -842,6 +841,16 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             config=app.state.config,
             voice_enabled=settings.voice_enabled,
         )
+
+    # R1 connects to ws://<ip>:<port>/ (root path) after OpenClaw pairing
+    @app.websocket("/")
+    async def voice_ws_root(websocket: WebSocket):
+        await _handle_voice(websocket)
+
+    # Also available at /ws/voice for direct use
+    @app.websocket("/ws/voice")
+    async def voice_ws(websocket: WebSocket):
+        await _handle_voice(websocket)
 
     # Prevent Cloudflare / WebView caching of creation files
     @app.middleware("http")
