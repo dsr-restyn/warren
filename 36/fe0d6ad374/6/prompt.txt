@@ -1042,3 +1042,16 @@ Same error, but the connection seemed to come through:
 2026-02-22T19:58:48.404Z INFO:     172.68.245.219:0 - "WebSocket /" [accepted]
 2026-02-22T19:58:48.405Z INFO:     connection open
 2026-02-22T19:58:49.871Z INFO:     connection closed
+
+---
+
+2026-02-22T20:01:34.208Z INFO:     Started server process [23]
+2026-02-22T20:01:34.209Z INFO:     Waiting for application startup.
+2026-02-22T20:01:34.222Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:01:34.225Z INFO:     Application startup complete.
+2026-02-22T20:01:34.226Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:01:39.502Z INFO:     104.23.211.215:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:01:50.231Z INFO:     172.68.138.179:0 - "WebSocket /" [accepted]
+2026-02-22T20:01:50.232Z INFO:     connection open
+2026-02-22T20:01:51.762Z INFO:     connection closed
+2026-02-22T20:01:51.762Z Voice handshake: no connect message received (timeout or disconnect)
