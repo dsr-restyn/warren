@@ -1,7 +1,8 @@
 """Voice WebSocket handler -- OpenClaw protocol for R1 PTT.
 
-Handles the handshake, routes chat.send messages to the active session
-via the adapter, and streams responses back as chat events for TTS.
+Handles the OpenClaw gateway protocol handshake, routes chat.send
+requests to the active session via the adapter, and streams responses
+back as chat events for TTS.
 """
 
 from __future__ import annotations
@@ -19,12 +20,11 @@ from warren.bus import SessionBus
 from warren.db import Database
 from warren.voice_protocol import (
     build_challenge,
-    build_chat_delta,
-    build_chat_final,
+    build_chat_event,
     build_hello_error,
     build_hello_ok,
     build_tick,
-    parse_client_message,
+    parse_frame,
 )
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ async def voice_handler(
     # --- Handshake ---
     nonce = secrets.token_hex(16)
     challenge = json.dumps(build_challenge(nonce))
-    logger.info("Voice handshake: sending challenge: %s", challenge)
+    logger.info("Voice: sending challenge")
     await ws.send_text(challenge)
 
     try:
@@ -58,8 +58,6 @@ async def voice_handler(
     except asyncio.TimeoutError:
         logger.warning("Voice handshake: timeout waiting for connect")
         return
-
-    logger.info("Voice handshake: raw receive: %s", data)
 
     if data.get("type") == "websocket.disconnect":
         code = data.get("code", "?")
@@ -69,7 +67,6 @@ async def voice_handler(
     raw = data.get("text") or ""
     if not raw and data.get("bytes"):
         raw = data["bytes"].decode("utf-8", errors="replace")
-        logger.info("Voice handshake: got binary frame, decoded: %s", raw[:500])
 
     if not raw:
         logger.warning("Voice handshake: empty message received")
@@ -78,34 +75,41 @@ async def voice_handler(
     logger.info("Voice handshake received: %s", raw[:500])
 
     try:
-        msg = parse_client_message(raw)
+        msg = parse_frame(raw)
     except ValueError:
-        logger.warning("Voice handshake: invalid message: %s", raw[:200])
-        await ws.send_text(json.dumps(build_hello_error("invalid message")))
+        logger.warning("Voice handshake: invalid frame: %s", raw[:200])
         await ws.close()
         return
 
-    if msg.get("type") != "connect":
-        logger.warning("Voice handshake: expected connect, got %s", msg.get("type"))
-        await ws.send_text(json.dumps(build_hello_error("expected connect")))
+    # Expect: {"type": "req", "id": "...", "method": "connect", "params": {...}}
+    if msg.get("type") != "req" or msg.get("method") != "connect":
+        logger.warning(
+            "Voice handshake: expected req/connect, got %s/%s",
+            msg.get("type"), msg.get("method"),
+        )
         await ws.close()
         return
 
-    token = msg.get("authToken", "")
+    request_id = msg.get("id", "")
+    params = msg.get("params", {})
+    auth = params.get("auth", {})
+    token = auth.get("token", "") or auth.get("deviceToken", "")
+
     if not await db.validate_device_token(token):
-        tok_preview = token[:8] if token else "(empty)"
-        logger.warning("Voice handshake: invalid token: %s", tok_preview)
-        await ws.send_text(json.dumps(build_hello_error("invalid token")))
+        logger.warning("Voice handshake: invalid token: %s", token[:8] if token else "(empty)")
+        await ws.send_text(json.dumps(build_hello_error(request_id, "invalid token")))
         await ws.close()
         return
 
     device_id = token[:8]
-    await ws.send_text(json.dumps(build_hello_ok(device_id)))
+    await ws.send_text(json.dumps(build_hello_ok(request_id, token)))
     logger.info("Voice client authenticated: %s", device_id)
 
     # --- Session state ---
     active_session_id: str | None = None
     event_queue: asyncio.Queue | None = None
+    run_id = uuid.uuid4().hex[:12]
+    chat_seq = 0
 
     async def find_or_create_session() -> str:
         """Find the most recent active session or create one."""
@@ -124,7 +128,6 @@ async def voice_handler(
             repo_name = next(iter(config.repos), "")
             await db.create_session(sid, "voice session", repo_name)
 
-        # Subscribe to events for this session
         if event_queue and active_session_id:
             bus.unsubscribe(active_session_id, event_queue)
         event_queue = bus.subscribe(sid)
@@ -133,10 +136,14 @@ async def voice_handler(
 
     async def handle_chat_send(msg: dict) -> None:
         """Route a voice message to the active session."""
-        data = msg.get("data", {})
-        message = data.get("message", "")
+        nonlocal run_id, chat_seq
+        params = msg.get("params", {})
+        message = params.get("message", "")
         if not message:
             return
+
+        run_id = uuid.uuid4().hex[:12]
+        chat_seq = 0
 
         session_id = await find_or_create_session()
         session = await db.get_session(session_id)
@@ -182,8 +189,8 @@ async def voice_handler(
             pass
 
     async def event_relay():
-        """Relay session events to voice client as chat messages."""
-        nonlocal event_queue
+        """Relay session events to voice client as chat events."""
+        nonlocal event_queue, chat_seq
         accumulated_text = ""
         try:
             while True:
@@ -195,15 +202,24 @@ async def voice_handler(
                 except asyncio.TimeoutError:
                     continue
 
+                session_key = active_session_id or ""
                 event_type = event.get("type")
                 if event_type == "text":
                     content = event.get("content", "")
                     if content:
                         accumulated_text += content
-                        await ws.send_text(json.dumps(build_chat_delta(content)))
+                        chat_seq += 1
+                        msg = build_chat_event(
+                            session_key, run_id, chat_seq, "delta", content,
+                        )
+                        await ws.send_text(json.dumps(msg))
                 elif event_type == "result":
                     summary = event.get("summary", "") or accumulated_text
-                    await ws.send_text(json.dumps(build_chat_final(summary)))
+                    chat_seq += 1
+                    msg = build_chat_event(
+                        session_key, run_id, chat_seq, "final", summary,
+                    )
+                    await ws.send_text(json.dumps(msg))
                     accumulated_text = ""
         except (WebSocketDisconnect, Exception):
             pass
@@ -216,11 +232,11 @@ async def voice_handler(
         while True:
             raw = await ws.receive_text()
             try:
-                msg = parse_client_message(raw)
+                msg = parse_frame(raw)
             except ValueError:
                 continue
 
-            if msg["type"] == "chat.send":
+            if msg.get("type") == "req" and msg.get("method") == "chat.send":
                 await handle_chat_send(msg)
     except WebSocketDisconnect:
         logger.info("Voice client disconnected: %s", device_id)

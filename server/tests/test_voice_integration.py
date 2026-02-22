@@ -71,18 +71,43 @@ def _get_device_token(client: TestClient) -> str:
 
 
 def _do_handshake(ws, device_token: str) -> dict:
-    """Helper: complete the OpenClaw handshake."""
+    """Helper: complete the OpenClaw protocol handshake."""
     challenge = json.loads(ws.receive_text())
-    assert challenge["type"] == "connect.challenge"
+    assert challenge["type"] == "event"
+    assert challenge["event"] == "connect.challenge"
+    nonce = challenge["payload"]["nonce"]
     ws.send_text(json.dumps({
-        "type": "connect",
-        "authToken": device_token,
-        "nonce": challenge["nonce"],
-        "protocol": "1.0",
+        "type": "req",
+        "id": "connect-1",
+        "method": "connect",
+        "params": {
+            "minProtocol": 3,
+            "maxProtocol": 3,
+            "auth": {"token": device_token},
+            "client": {"id": "test", "version": "1.0", "platform": "test"},
+            "role": "node",
+            "device": {"id": "test-device", "nonce": nonce},
+        },
     }))
     hello = json.loads(ws.receive_text())
-    assert hello["type"] == "hello-ok"
+    assert hello["type"] == "res"
+    assert hello["ok"] is True
+    assert hello["payload"]["type"] == "hello-ok"
     return hello
+
+
+def _chat_send(ws, message: str) -> None:
+    """Helper: send a chat.send request."""
+    ws.send_text(json.dumps({
+        "type": "req",
+        "id": "chat-1",
+        "method": "chat.send",
+        "params": {
+            "sessionKey": "default",
+            "message": message,
+            "idempotencyKey": "idem-1",
+        },
+    }))
 
 
 def test_full_handshake_flow(client):
@@ -102,11 +127,7 @@ def test_chat_send_creates_session(client):
 
     with client.websocket_connect("/ws/voice") as ws:
         _do_handshake(ws, token)
-        ws.send_text(json.dumps({
-            "type": "chat.send",
-            "data": {"message": "hello from voice"},
-        }))
-        # Give the handler thread time to process the message
+        _chat_send(ws, "hello from voice")
         time.sleep(0.2)
 
     # Session should now exist
@@ -129,11 +150,7 @@ def test_chat_send_reuses_existing_session(client):
 
     with client.websocket_connect("/ws/voice") as ws:
         _do_handshake(ws, token)
-        ws.send_text(json.dumps({
-            "type": "chat.send",
-            "data": {"message": "follow up from voice"},
-        }))
-        # Give the handler thread time to process the message
+        _chat_send(ws, "follow up from voice")
         time.sleep(0.2)
 
     # Should still be one session (not two)
@@ -157,11 +174,7 @@ def test_chat_send_saves_message(client):
 
     with client.websocket_connect("/ws/voice") as ws:
         _do_handshake(ws, token)
-        ws.send_text(json.dumps({
-            "type": "chat.send",
-            "data": {"message": "persist me"},
-        }))
-        # Give the handler thread time to process the message
+        _chat_send(ws, "persist me")
         time.sleep(0.2)
 
     # Retrieve the session that was created
@@ -188,11 +201,7 @@ def test_chat_send_calls_adapter(client):
 
     with client.websocket_connect("/ws/voice") as ws:
         _do_handshake(ws, token)
-        ws.send_text(json.dumps({
-            "type": "chat.send",
-            "data": {"message": "delegate me"},
-        }))
-        # Give the handler thread time to process the message
+        _chat_send(ws, "delegate me")
         time.sleep(0.2)
 
     adapter = app.state.adapter

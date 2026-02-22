@@ -100,6 +100,23 @@ def _get_device_token(client: TestClient) -> str:
     return resp.json()["device_token"]
 
 
+def _connect_req(token: str, nonce: str) -> str:
+    """Build an OpenClaw connect request frame."""
+    return json.dumps({
+        "type": "req",
+        "id": "connect-1",
+        "method": "connect",
+        "params": {
+            "minProtocol": 3,
+            "maxProtocol": 3,
+            "auth": {"token": token},
+            "client": {"id": "test", "version": "1.0", "platform": "test"},
+            "role": "node",
+            "device": {"id": "test-device", "nonce": nonce},
+        },
+    })
+
+
 class TestVoiceDisabled:
     def test_voice_disabled_rejects_connection(self, disabled_client):
         with pytest.raises(Exception):
@@ -111,63 +128,46 @@ class TestVoiceHandshake:
     def test_handshake_sends_challenge(self, voice_client):
         with voice_client.websocket_connect("/ws/voice") as ws:
             msg = json.loads(ws.receive_text())
-            assert msg["type"] == "connect.challenge"
-            assert "nonce" in msg
+            assert msg["type"] == "event"
+            assert msg["event"] == "connect.challenge"
+            assert "nonce" in msg["payload"]
+            assert "ts" in msg["payload"]
 
     def test_handshake_valid_token(self, voice_client):
         device_token = _get_device_token(voice_client)
         with voice_client.websocket_connect("/ws/voice") as ws:
             challenge = json.loads(ws.receive_text())
-            ws.send_text(
-                json.dumps(
-                    {
-                        "type": "connect",
-                        "authToken": device_token,
-                        "nonce": challenge["nonce"],
-                        "protocol": "1.0",
-                    }
-                )
-            )
+            nonce = challenge["payload"]["nonce"]
+            ws.send_text(_connect_req(device_token, nonce))
             hello = json.loads(ws.receive_text())
-            assert hello["type"] == "hello-ok"
-            assert hello["deviceId"] == device_token[:8]
+            assert hello["type"] == "res"
+            assert hello["ok"] is True
+            assert hello["payload"]["type"] == "hello-ok"
+            assert hello["payload"]["auth"]["deviceToken"] == device_token
 
     def test_handshake_invalid_token(self, voice_client):
         with voice_client.websocket_connect("/ws/voice") as ws:
             challenge = json.loads(ws.receive_text())
-            ws.send_text(
-                json.dumps(
-                    {
-                        "type": "connect",
-                        "authToken": "bad-token",
-                        "nonce": challenge["nonce"],
-                        "protocol": "1.0",
-                    }
-                )
-            )
+            nonce = challenge["payload"]["nonce"]
+            ws.send_text(_connect_req("bad-token", nonce))
             hello = json.loads(ws.receive_text())
-            assert hello["type"] == "hello-error"
-            assert hello["reason"] == "invalid token"
+            assert hello["type"] == "res"
+            assert hello["ok"] is False
+            assert hello["error"]["message"] == "invalid token"
 
-    def test_handshake_wrong_message_type(self, voice_client):
+    def test_handshake_wrong_method(self, voice_client):
         with voice_client.websocket_connect("/ws/voice") as ws:
             ws.receive_text()  # consume challenge
-            ws.send_text(
-                json.dumps(
-                    {
-                        "type": "chat.send",
-                        "data": {"message": "hi"},
-                    }
-                )
-            )
-            hello = json.loads(ws.receive_text())
-            assert hello["type"] == "hello-error"
-            assert hello["reason"] == "expected connect"
+            ws.send_text(json.dumps({
+                "type": "req",
+                "id": "1",
+                "method": "chat.send",
+                "params": {"message": "hi"},
+            }))
+            # Server closes without sending a response for wrong method
 
     def test_handshake_invalid_json(self, voice_client):
         with voice_client.websocket_connect("/ws/voice") as ws:
             _ = json.loads(ws.receive_text())  # challenge
             ws.send_text("not valid json {{{")
-            hello = json.loads(ws.receive_text())
-            assert hello["type"] == "hello-error"
-            assert hello["reason"] == "invalid message"
+            # Server closes without sending a response for invalid frames

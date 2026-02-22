@@ -1,59 +1,111 @@
-"""OpenClaw voice protocol message builders and parsers.
+"""OpenClaw gateway protocol message builders and parsers.
 
-Implements the minimal subset of the OpenClaw WebSocket protocol needed
-for R1 PTT voice input/output. Pure functions, no I/O.
+Implements the minimal subset of the OpenClaw WebSocket protocol (v3)
+needed for R1 PTT voice input/output. Pure functions, no I/O.
+
+Frame types (per OpenClaw spec):
+  req:   {type:"req",   id, method, params?}
+  res:   {type:"res",   id, ok, payload?, error?}
+  event: {type:"event", event, payload?, seq?}
 
 Protocol flow:
-  S->C: connect.challenge {nonce}
-  C->S: connect {authToken, nonce, protocol}
-  S->C: hello-ok {deviceId} | hello-error {reason}
-  C->S: chat.send {data: {message}}
-  S->C: chat {data: {state: "delta"|"final", text}}
-  S->C: tick {timestamp}
+  S->C: event  connect.challenge {nonce, ts}
+  C->S: req    connect           {auth:{token}, client:{...}, ...}
+  S->C: res    hello-ok          {protocol, policy, auth}
+  C->S: req    chat.send         {sessionKey, message, idempotencyKey}
+  S->C: event  chat              {sessionKey, state:"delta"|"final", message}
+  S->C: event  tick              {ts}
 """
 
 from __future__ import annotations
 
 import json
 import time
+import uuid
+
+# --- Event builders (server -> client) ---
 
 
 def build_challenge(nonce: str) -> dict:
-    """Build a connect.challenge message sent to client after WS open."""
-    return {"type": "connect.challenge", "nonce": nonce}
+    """Build a connect.challenge event sent after WS open."""
+    return {
+        "type": "event",
+        "event": "connect.challenge",
+        "payload": {
+            "nonce": nonce,
+            "ts": int(time.time() * 1000),
+        },
+    }
 
 
-def build_hello_ok(device_id: str) -> dict:
-    """Build a hello-ok message confirming successful authentication."""
-    return {"type": "hello-ok", "deviceId": device_id}
+def build_hello_ok(request_id: str, device_token: str) -> dict:
+    """Build a hello-ok response confirming successful authentication."""
+    return {
+        "type": "res",
+        "id": request_id,
+        "ok": True,
+        "payload": {
+            "type": "hello-ok",
+            "protocol": 3,
+            "server": {"version": "warren/0.1.0", "connId": uuid.uuid4().hex[:12]},
+            "features": {"methods": [], "events": []},
+            "snapshot": {},
+            "auth": {
+                "deviceToken": device_token,
+                "role": "node",
+                "scopes": [],
+            },
+            "policy": {
+                "maxPayload": 1048576,
+                "maxBufferedBytes": 4194304,
+                "tickIntervalMs": 15000,
+            },
+        },
+    }
 
 
-def build_hello_error(reason: str) -> dict:
-    """Build a hello-error message for failed authentication."""
-    return {"type": "hello-error", "reason": reason}
+def build_hello_error(request_id: str, reason: str) -> dict:
+    """Build an error response for failed authentication."""
+    return {
+        "type": "res",
+        "id": request_id,
+        "ok": False,
+        "error": {"code": "AUTH_FAILED", "message": reason},
+    }
 
 
-def build_chat_delta(text: str) -> dict:
-    """Build a streaming chat delta (partial response)."""
-    return {"type": "chat", "data": {"state": "delta", "text": text}}
-
-
-def build_chat_final(text: str) -> dict:
-    """Build a final chat message (complete response)."""
-    return {"type": "chat", "data": {"state": "final", "text": text}}
+def build_chat_event(
+    session_key: str, run_id: str, seq: int, state: str, message: str,
+) -> dict:
+    """Build a chat event (delta or final)."""
+    return {
+        "type": "event",
+        "event": "chat",
+        "payload": {
+            "runId": run_id,
+            "sessionKey": session_key,
+            "seq": seq,
+            "state": state,
+            "message": {"text": message},
+        },
+    }
 
 
 def build_tick() -> dict:
-    """Build a keepalive tick with current timestamp in milliseconds."""
-    return {"type": "tick", "timestamp": int(time.time() * 1000)}
+    """Build a keepalive tick event."""
+    return {
+        "type": "event",
+        "event": "tick",
+        "payload": {"ts": int(time.time() * 1000)},
+    }
 
 
-def parse_client_message(raw: str) -> dict:
-    """Parse a client WebSocket message. Raises ValueError on bad input."""
+def parse_frame(raw: str) -> dict:
+    """Parse a client WebSocket frame. Raises ValueError on bad input."""
     try:
         msg = json.loads(raw)
     except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid message: {e}") from e
+        raise ValueError(f"Invalid JSON: {e}") from e
     if "type" not in msg:
-        raise ValueError("Missing 'type' field in message")
+        raise ValueError("Missing 'type' field")
     return msg
