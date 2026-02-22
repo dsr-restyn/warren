@@ -949,9 +949,10 @@
 
   // -- Init --
 
-  // Attach API probe (triple-click connection dot to activate)
+  // Attach API probe (triple-tap "WARREN://" title to activate)
   if (typeof Probe !== "undefined") {
-    Probe.attach(connDot, sessionList);
+    const probeTarget = document.querySelector("#view-sessions .title");
+    if (probeTarget) Probe.attach(probeTarget, sessionList);
   }
 
   async function initialize() {

@@ -7,16 +7,21 @@ const Probe = (() => {
   let clickCount = 0;
   let clickTimer = null;
 
-  function attach(dotEl, containerEl) {
-    dotEl.addEventListener("click", () => {
+  function attach(triggerEl, containerEl) {
+    function onTap() {
       clickCount++;
       if (clickTimer) clearTimeout(clickTimer);
       if (clickCount >= 3) {
         clickCount = 0;
         run(containerEl);
       } else {
-        clickTimer = setTimeout(() => { clickCount = 0; }, 600);
+        clickTimer = setTimeout(() => { clickCount = 0; }, 800);
       }
+    }
+    triggerEl.addEventListener("click", onTap);
+    triggerEl.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      onTap();
     });
   }
 
