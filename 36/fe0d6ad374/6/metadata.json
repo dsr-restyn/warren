@@ -3,33 +3,30 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "50c0bb06-3c22-441c-b4e8-4dc9fb54c8be",
   "strategy": "manual-commit",
-  "created_at": "2026-02-22T19:27:38.569147404Z",
+  "created_at": "2026-02-22T19:29:06.735360063Z",
   "branch": "main",
   "checkpoints_count": 1,
   "files_touched": [
-    "docker-compose.yml",
-    "server/src/warren/app.py",
-    "server/src/warren/auth.py",
-    "server/src/warren/config.py"
+    "docker-compose.yml"
   ],
   "agent": "Claude Code",
-  "transcript_identifier_at_start": "f89f40d9-224f-4a8a-bd9f-f0ffde30d0c9",
-  "checkpoint_transcript_start": 1352,
-  "transcript_lines_at_start": 1352,
+  "transcript_identifier_at_start": "7c4912b8-84f2-4a0c-8c50-5ef7c7d10e42",
+  "checkpoint_transcript_start": 1478,
+  "transcript_lines_at_start": 1478,
   "token_usage": {
-    "input_tokens": 32,
-    "cache_creation_tokens": 20784,
-    "cache_read_tokens": 4046969,
-    "output_tokens": 4321,
-    "api_call_count": 28
+    "input_tokens": 6,
+    "cache_creation_tokens": 1585,
+    "cache_read_tokens": 625203,
+    "output_tokens": 414,
+    "api_call_count": 4
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-22T19:27:38.127048924Z",
+    "calculated_at": "2026-02-22T19:29:06.297522813Z",
     "agent_lines": 0,
-    "human_added": 53,
-    "human_modified": 109,
+    "human_added": 2,
+    "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 162,
+    "total_committed": 2,
     "agent_percentage": 0
   }
 }

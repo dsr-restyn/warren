@@ -125,3 +125,7 @@ go ahead and push an we'll try it out
 
 When I scanned it said unsupported protocol
 
+### Prompt 24
+
+add 18789:4030 to the ports and push
+
