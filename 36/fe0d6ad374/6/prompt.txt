@@ -1156,3 +1156,39 @@ Here are the logs, the empty token log is when I tried to reopen the openclaw mo
 2026-02-22T20:27:08.517Z Voice connect msg: {"type":"req","id":"650cdb35-3626-4f2f-ac0d-960f17d65794","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"],"device":{"id":"647adeb7a74811ca6de0a6c37fd84da81ccae4c4e609aef38015ec94eaff5ca3","publicKey":"REDACTED","signature":"REDACTED
 2026-02-22T20:27:08.518Z Voice handshake: invalid token: (empty)
 2026-02-22T20:27:08.636Z INFO:     connection closed
+
+---
+
+What happens on device reset?
+
+---
+
+leave it in mem for now
+
+---
+
+Still didn't work, but here are the logs:
+
+2026-02-22T20:34:23.199Z INFO:     Started server process [25]
+2026-02-22T20:34:23.199Z INFO:     Waiting for application startup.
+2026-02-22T20:34:23.214Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:34:23.217Z INFO:     Application startup complete.
+2026-02-22T20:34:23.218Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:36:20.432Z INFO:     104.23.211.214:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:36:20.907Z INFO:     162.158.79.17:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T20:36:24.879Z INFO:     104.23.211.196:0 - "WebSocket /" [accepted]
+2026-02-22T20:36:24.880Z INFO:     connection open
+2026-02-22T20:36:25.110Z Voice connect: {"type":"req","id":"d27b5a49-7558-4a20-805c-e18247d60f35","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T20:36:25.111Z Voice authenticated: 1f2b3681
+2026-02-22T20:36:34.004Z Voice recv: {"type":"req","id":"857b9ef1-f9bb-4731-9626-9967c1c385a7","method":"chat.send","params":{"sessionKey":"main","message":"This is a test.","idempotencyKey":"e3922085-a920-4129-bee2-67acac58a587"}}
+2026-02-22T20:36:34.004Z Voice chat.send: This is a test.
+2026-02-22T20:36:35.346Z INFO:     10.0.1.101:43882 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:36:35.347Z Voice relay event: status
+2026-02-22T20:36:40.328Z Voice relay event: tool
+2026-02-22T20:36:40.336Z INFO:     10.0.1.101:39442 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:36:41.193Z Voice relay event: text
+2026-02-22T20:36:41.208Z INFO:     10.0.1.101:39442 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:36:46.198Z Voice relay: idle final: Received! Loud and clear. 🟢
+2026-02-22T20:36:46.198Z If you're testing the connection, everything is wor
+2026-02-22T20:36:49.043Z Voice client disconnected: 1f2b3681
+2026-02-22T20:36:49.043Z INFO:     connection closed

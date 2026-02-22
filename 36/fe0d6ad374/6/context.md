@@ -224,3 +224,22 @@ Here are the logs, the empty token log is when I tried to reopen the openclaw mo
 2026-02-22T20:25:51.132Z INFO:     Application startup complete.
 2026-02-22T20:25:51.132Z INFO:     Uvi...
 
+### Prompt 38
+
+What happens on device reset?
+
+### Prompt 39
+
+leave it in mem for now
+
+### Prompt 40
+
+Still didn't work, but here are the logs:
+
+2026-02-22T20:34:23.199Z INFO:     Started server process [25]
+2026-02-22T20:34:23.199Z INFO:     Waiting for application startup.
+2026-02-22T20:34:23.214Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:34:23.217Z INFO:     Application startup complete.
+2026-02-22T20:34:23.218Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-...
+
