@@ -49,12 +49,30 @@ async def voice_handler(
 
     # --- Handshake ---
     nonce = secrets.token_hex(16)
-    await ws.send_text(json.dumps(build_challenge(nonce)))
+    challenge = json.dumps(build_challenge(nonce))
+    logger.info("Voice handshake: sending challenge: %s", challenge)
+    await ws.send_text(challenge)
 
     try:
-        raw = await asyncio.wait_for(ws.receive_text(), timeout=10.0)
-    except (asyncio.TimeoutError, WebSocketDisconnect):
-        logger.warning("Voice handshake: no connect message received (timeout or disconnect)")
+        data = await asyncio.wait_for(ws.receive(), timeout=10.0)
+    except asyncio.TimeoutError:
+        logger.warning("Voice handshake: timeout waiting for connect")
+        return
+
+    logger.info("Voice handshake: raw receive: %s", data)
+
+    if data.get("type") == "websocket.disconnect":
+        code = data.get("code", "?")
+        logger.warning("Voice handshake: client disconnected with code %s", code)
+        return
+
+    raw = data.get("text") or ""
+    if not raw and data.get("bytes"):
+        raw = data["bytes"].decode("utf-8", errors="replace")
+        logger.info("Voice handshake: got binary frame, decoded: %s", raw[:500])
+
+    if not raw:
+        logger.warning("Voice handshake: empty message received")
         return
 
     logger.info("Voice handshake received: %s", raw[:500])
