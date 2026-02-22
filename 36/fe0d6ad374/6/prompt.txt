@@ -750,3 +750,280 @@ Closer! It said Secure connection required for external gateway!
 ---
 
 It said it was connecting then said gateway unreachable
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me go through the conversation chronologically:
+
+1. **Context from previous session**: The conversation was continued from a previous session. Key context includes:
+   - Warren: FastAPI server bridging Rabbit R1 to Claude Code
+   - NanoClaw: Node.js orchestrator (git submodule)
+   - Previous work included: auto-mount repos, per-group CLAUDE.md, ntfy channel, reviewing OpenClaw voice channel plan
+   - The OpenClaw voice plan on feat/openclaw-voice branch was reviewed and found to have issues (Tasks 6-7 weak)
+
+2. **User's architectural question**: User asked about what Warren is in respect to NanoClaw, and what the new voice addition would do. They questioned whether to keep the Creation or make Warren strictly a gateway. They suggested Warren could be a "translation layer" between different AI assistant protocols.
+
+3. **My response**: I laid out the architecture — Warren as a protocol translator. Both Creation (HTTP/SSE) and Voice (WebSocket) feed the same sessions. NanoClaw doesn't need to know about voice. Key insight: voice should be a Warren concern, not a NanoClaw concern. This was a major departure from the old plan.
+
+4. **Naming discussion**: User asked if we need to call it "openclaw" — I suggested just "voice" as the generic name.
+
+5. **Design and plan rework**: User said to rework the design and plan. I:
+   - Launched an Explore agent to deeply understand Warren's architecture (app.py, auth.py, adapters, config, etc.)
+   - Wrote design doc at `docs/plans/2026-02-22-voice-channel-design.md`
+   - Wrote implementation plan at `docs/plans/2026-02-22-voice-channel-plan.md`
+   - Plan had 7 tasks: SessionBus, migrate app.py, voice protocol, voice WS handler, pairing+wiring, config+docker, integration tests
+
+6. **User asked how to enable on R1**: I explained the planned flow but flagged uncertainty about the QR format and whether the R1 has built-in OpenClaw pairing support.
+
+7. **User confirmed R1 has OpenClaw support**: They said the R1 supports OpenClaw integration and the idea was to use that flow pointing at Warren.
+
+8. **Implementation**: User said "yeah rework the design and plan" then "I think this actually works, lets go!" — I used subagent-driven development to implement all 7 tasks:
+   - Task 1: SessionBus (`bus.py`, 7 tests) — committed as 48263b1
+   - Task 2: Migrate app.py to SessionBus — committed as 80c4cf6
+   - Task 3: Voice protocol module (`voice_protocol.py`, 10 tests) — committed as a4f92a6
+   - Task 4: Voice WS handler (`voice.py`, 6 tests) + wired `/ws/voice` route — committed as 81da316
+   - Task 5: Voice pairing QR endpoint — committed as af84ef2
+   - Task 6: Config + Docker — committed as e9cf851
+   - Task 7: Integration tests (6 tests) — committed as ff9613b
+   - Total: 159 tests passing
+
+9. **Push and deploy**: User said to push. Had to rebase due to remote having a new commit (nanoclaw update). Rebased cleanly, pushed.
+
+10. **First R1 test - "unsupported protocol"**: User scanned QR and got "unsupported protocol". I researched the actual OpenClaw QR format by:
+    - WebSearching for OpenClaw pairing docs
+    - Fetching the rabbit.tech r1-openclaw.sh script
+    - Found the correct QR format: `{"type":"clawdbot-gateway","version":1,"ips":[...],"port":18789,"token":"...","protocol":"ws"}`
+    - We were missing `"protocol":"ws"` field
+    - Also the R1 expects port 18789 and connects to root path `/`
+    - Fixed: added `"protocol":"ws"`, `voice_port` setting (default 18789), root WebSocket route at `/`
+    - Had test failures due to lambda approach for dual routes — fixed with proper @app.websocket decorators
+    - Committed and pushed
+
+11. **Second R1 test - "Secure connection required"**: R1 requires wss:// for external gateways.
+    - Changed `"protocol":"ws"` to `"protocol":"wss"`
+    - Changed default voice_port from 18789 to 443 (goes through Traefik TLS)
+    - Removed 18789 port mapping from compose
+    - Committed and pushed
+
+12. **Third R1 test - "connecting... gateway unreachable"**: R1 accepted format, tried to connect but failed.
+    - Diagnosed: WARREN_VOICE_PORT env var in container was still 18789 (compose default override)
+    - Fixed compose default from 18789 to 443
+    - Pushed fix
+    - Verified Warren container is healthy, voice_enabled=true
+    - Still debugging — the R1 is trying to connect but the WebSocket connection fails
+
+Key files created/modified:
+- `server/src/warren/bus.py` — NEW: SessionBus pub/sub
+- `server/src/warren/voice.py` — NEW: Voice WebSocket handler
+- `server/src/warren/voice_protocol.py` — NEW: OpenClaw message builders/parsers
+- `server/src/warren/app.py` — Migrated to SessionBus, added voice routes (/ and /ws/voice)
+- `server/src/warren/config.py` — Added voice_enabled, voice_port
+- `server/src/warren/auth.py` — Added generate_voice_qr_png
+- `docker-compose.yml` — Added WARREN_VOICE_ENABLED, WARREN_VOICE_PORT
+- `CLAUDE.md` — Updated with voice channel docs
+- `docs/plans/2026-02-22-voice-channel-design.md` — Design doc
+- `docs/plans/2026-02-22-voice-channel-plan.md` — Implementation plan
+- Test files: test_bus.py, test_voice_protocol.py, test_voice.py, test_voice_integration.py, test_voice_pairing.py
+
+Errors encountered:
+1. Lambda WebSocket routes broke FastAPI's parameter injection — fixed with proper @app.websocket decorators
+2. QR missing "protocol":"ws" field — added it
+3. R1 requires wss:// for external — changed to wss:// on port 443
+4. Compose default for voice_port was still 18789 — changed to 443
+5. Remote had commits ahead — rebased cleanly
+
+Current state: The last fix (compose default to 443) was pushed. User needs to redeploy and generate a fresh QR. The R1 will try to connect via `wss://<domain>:443/` through Traefik's TLS termination. We're still debugging whether this connection actually works.
+
+Summary:
+1. Primary Request and Intent:
+   - User wanted to understand what Warren is in relation to NanoClaw and what a voice channel addition would realistically do
+   - User agreed that Warren should be a "protocol translation layer" — both Creation (browser) and Voice (PTT) feed the same sessions, with NanoClaw unaware of input method
+   - User wanted the voice feature named generically ("voice" not "openclaw")
+   - User requested a full rework of the design doc and implementation plan for the voice channel
+   - User confirmed the R1 has built-in OpenClaw support and wanted to use that flow pointing at Warren
+   - User wanted the plan implemented via subagent-driven development
+   - User wanted to push, deploy, and test on a real R1 device
+   - User is iteratively debugging the R1 voice pairing/connection with real device feedback
+
+2. Key Technical Concepts:
+   - **Warren as protocol translator**: Both HTTP/SSE (Creation browser) and WebSocket (voice/PTT) feed the same sessions through the same adapter layer. NanoClaw doesn't know about voice.
+   - **SessionBus pub/sub**: Replaced single-consumer `event_queues: dict[str, asyncio.Queue]` with multi-subscriber bus so SSE and voice WS can both consume events from the same session
+   - **OpenClaw protocol**: R1's native voice assistant protocol over WebSocket — handshake (connect.challenge → connect → hello-ok), chat (chat.send → chat delta/final), tick keepalive
+   - **OpenClaw QR format**: `{"type":"clawdbot-gateway","version":1,"ips":["<host>"],"port":443,"token":"<device_token>","protocol":"wss"}`
+   - **R1 requirements**: Requires `wss://` (TLS) for external gateways, connects to root path `/`, uses native STT/TTS
+   - **Traefik TLS termination**: Voice WebSocket goes through Traefik on port 443 (standard HTTPS), which terminates TLS and forwards to Warren container on port 4030
+   - **Dokploy deployment**: On DigitalOcean at 143.198.144.10, uses Traefik for routing, dokploy-network
+   - **Subagent-driven development**: Fresh subagent per task with spec compliance review after each
+
+3. Files and Code Sections:
+
+   - **`server/src/warren/bus.py`** (NEW)
+     - Core pub/sub replacing event_queues for multi-consumer event delivery
+     - Enables both SSE and voice WebSocket to subscribe to same session events
+     ```python
+     class SessionBus:
+         def __init__(self) -> None:
+             self._subs: dict[str, list[asyncio.Queue]] = {}
+         def subscribe(self, session_id: str) -> asyncio.Queue: ...
+         def unsubscribe(self, session_id: str, q: asyncio.Queue) -> None: ...
+         async def publish(self, session_id: str, event: dict) -> None: ...
+         def has_subscribers(self, session_id: str) -> bool: ...
+         def remove_session(self, session_id: str) -> None: ...
+         def active_sessions(self) -> list[str]: ...
+     ```
+
+   - **`server/src/warren/voice_protocol.py`** (NEW)
+     - Pure functions for OpenClaw WebSocket protocol message building/parsing
+     - Functions: `build_challenge`, `build_hello_ok`, `build_hello_error`, `build_chat_delta`, `build_chat_final`, `build_tick`, `parse_client_message`
+     ```python
+     def build_challenge(nonce: str) -> dict:
+         return {"type": "connect.challenge", "nonce": nonce}
+     def build_chat_delta(text: str) -> dict:
+         return {"type": "chat", "data": {"state": "delta", "text": text}}
+     def build_chat_final(text: str) -> dict:
+         return {"type": "chat", "data": {"state": "final", "text": text}}
+     def parse_client_message(raw: str) -> dict:
+         # Raises ValueError on bad JSON or missing 'type'
+     ```
+
+   - **`server/src/warren/voice.py`** (NEW)
+     - Main voice WebSocket handler implementing OpenClaw protocol
+     - Handles handshake, session binding (finds most recent or creates new), chat routing via adapter, event relay for TTS, tick keepalive
+     - Key function signature:
+     ```python
+     async def voice_handler(
+         ws: WebSocket, bus: SessionBus, db: Database,
+         adapter, config, voice_enabled: bool,
+     ) -> None:
+     ```
+     - Session binding: voice targets most recent non-terminated session; creates new if none exist
+     - Event filtering: only sends `text` (as chat delta) and `result` (as chat final) to voice; skips tool/status events
+     - Accumulated text tracking for final TTS response
+
+   - **`server/src/warren/app.py`** (MODIFIED — major)
+     - Migrated all `event_queues` usage (11 sites) to SessionBus
+     - Added voice imports: `WebSocket`, `voice_handler`, `generate_voice_qr_png`
+     - Lifespan: `app.state.bus = SessionBus()` replaces `app.state.event_queues = {}`
+     - `event_pump`: now takes `bus: SessionBus`, uses `bus.publish()` instead of `queue.put()`
+     - `stream_session`: uses `bus.subscribe()` with `try/finally` for cleanup via `bus.unsubscribe()`
+     - `nanoclaw_callback`/`nanoclaw_typing`: use `bus.publish()`, DB persistence now unconditional
+     - Added dual WebSocket routes:
+     ```python
+     async def _handle_voice(websocket: WebSocket):
+         await voice_handler(ws=websocket, bus=app.state.bus, db=app.state.db,
+             adapter=app.state.adapter, config=app.state.config,
+             voice_enabled=settings.voice_enabled)
+
+     @app.websocket("/")
+     async def voice_ws_root(websocket: WebSocket):
+         await _handle_voice(websocket)
+
+     @app.websocket("/ws/voice")
+     async def voice_ws(websocket: WebSocket):
+         await _handle_voice(websocket)
+     ```
+     - Added `/pair/voice/qr` admin endpoint using `settings.voice_port`
+
+   - **`server/src/warren/config.py`** (MODIFIED)
+     - Added to Settings class:
+     ```python
+     voice_enabled: bool = False
+     voice_port: int = 443
+     ```
+
+   - **`server/src/warren/auth.py`** (MODIFIED)
+     - Added `generate_voice_qr_png` function:
+     ```python
+     def generate_voice_qr_png(server_host: str, port: int, device_token: str) -> bytes:
+         payload = json.dumps({
+             "type": "clawdbot-gateway", "version": 1,
+             "ips": [server_host], "port": port,
+             "token": device_token, "protocol": "wss",
+         })
+         img = qrcode.make(payload)
+         ...
+     ```
+
+   - **`docker-compose.yml`** (MODIFIED)
+     - Added env vars to warren service:
+     ```yaml
+     - WARREN_VOICE_ENABLED=${WARREN_VOICE_ENABLED:-false}
+     - WARREN_VOICE_PORT=${WARREN_VOICE_PORT:-443}
+     ```
+
+   - **`CLAUDE.md`** (MODIFIED)
+     - Updated architecture listing with bus.py, voice.py, voice_protocol.py
+     - Added SessionBus to key abstractions
+     - Added Voice Channel section and updated event flow diagram showing dual input paths
+
+   - **`docs/plans/2026-02-22-voice-channel-design.md`** (NEW) — Design doc covering architecture, SessionBus, voice WS endpoint, pairing, config
+
+   - **`docs/plans/2026-02-22-voice-channel-plan.md`** (NEW) — 7-task TDD implementation plan with full code
+
+   - **Test files** (all NEW):
+     - `server/tests/test_bus.py` — 7 tests for SessionBus
+     - `server/tests/test_voice_protocol.py` — 10 tests for protocol builders/parsers
+     - `server/tests/test_voice.py` — 6 tests for voice handler (disabled rejection, handshake challenge, valid/invalid token, wrong type, invalid JSON)
+     - `server/tests/test_voice_pairing.py` — 3 tests (QR returns PNG, requires admin, fails when disabled)
+     - `server/tests/test_voice_integration.py` — 6 tests (full handshake, session creation, session reuse, QR, message persistence, adapter dispatch)
+     - **Total: 159 tests passing**
+
+4. Errors and Fixes:
+   - **Lambda WebSocket routes broke FastAPI parameter injection**: Using `app.websocket("/")(lambda ws: _voice_ws(ws))` caused FastAPI to interpret the `ws` lambda param as a query parameter (`'msg': 'Field required', 'type': 'missing'`). Fixed by using proper `@app.websocket` decorated async functions.
+   - **QR "unsupported protocol" on R1**: Our QR payload was missing the `"protocol": "ws"` field. The R1 setup script (`rabbit.tech/r1-openclaw.sh`) showed the correct format includes this field. Fixed by adding `"protocol": "ws"` to the payload.
+   - **R1 "Secure connection required for external gateway"**: R1 requires `wss://` (TLS) for non-LAN gateways. Fixed by changing `"protocol": "ws"` to `"protocol": "wss"` and defaulting voice_port to 443 to go through Traefik's TLS termination.
+   - **Compose default voice_port still 18789**: Even after changing Python default to 443, the compose file had `${WARREN_VOICE_PORT:-18789}` which took precedence. Fixed by changing compose default to 443.
+   - **Push rejected (non-fast-forward)**: Remote had a new commit from nanoclaw agent. Fixed with `git pull --rebase origin main`.
+   - **git add from wrong directory**: `git add docker-compose.yml` failed because CWD was server/. Fixed by using `git -C /home/dakota/Work/github/dsr-restyn/warren add`.
+
+5. Problem Solving:
+   - Designed the voice channel as a Warren-layer concern (not NanoClaw), sharing sessions with the Creation UI
+   - Researched actual OpenClaw QR format by fetching the official rabbit.tech setup script and OpenClaw docs
+   - Discovered gateway runs on port 18789 by default, R1 connects to root WebSocket path `/`
+   - Discovered R1 requires wss:// for external gateways — routed through Traefik on 443
+   - Currently debugging "gateway unreachable" after fixing QR format, protocol, and port — the compose default was still 18789, now fixed to 443
+
+6. All User Messages:
+   - "Okay I had to compact. I want to really nail down what exactly warren is in respect to nanoclaw as an AI assistant and what this new addition would realistically do. Right now, the Warren creation and API gives me a mini claude code essentially. The session management doesnt really work and the monitor is not exactly helpful, but its interactive and a good portal into nanoclaw for my needs right now. What would this new channel do as far as integrations with warrens creation specifically? Or are we opting for removing the creation entirely and making warren strictly a gateway for rabbits existing openclaw integration? Warren could be a 'translation layer' between different AI assistent protocols. Maybe thats crazy to imagine, I dont know."
+   - "I think that makes sense. Do we need to call it openclaw or is there a more generic name we can utilize that serves the purpose"
+   - "yeah rework the design and plan"
+   - "With this design, how would I actually enable it on my R1?"
+   - "So R1 has a support openclaw integration and the idea was that we would use that flow but point it at warren instead"
+   - "I think this actually works, lets go!"
+   - (Skill invocation response for subagent-driven-development)
+   - "go ahead and push an we'll try it out"
+   - "When I scanned it said unsupported protocol"
+   - "Closer! It said Secure connection required for external gateway!"
+   - "add 18789:4030 to the ports and push"
+   - "Your task is to create a detailed summary..." (current message)
+
+7. Pending Tasks:
+   - Verify voice WebSocket connection works after the WARREN_VOICE_PORT=443 fix is deployed
+   - Test R1 voice pairing end-to-end (scan QR → connect → handshake → speak → get TTS response)
+   - May need to verify Traefik routes WebSocket upgrades correctly on root path
+   - The feat/openclaw-voice branch still exists with broken submodule — should be cleaned up eventually
+
+8. Current Work:
+   Iteratively debugging the R1 voice pairing/connection. After three rounds of fixes:
+   1. Added missing `"protocol":"ws"` to QR → "Secure connection required"
+   2. Changed to `"protocol":"wss"` + port 443 for Traefik TLS → "gateway unreachable"
+   3. Fixed compose default from 18789 to 443 → pushed, awaiting redeploy and test
+
+   The last commit `bb08ac6` fixed the compose default: `WARREN_VOICE_PORT=${WARREN_VOICE_PORT:-443}`. Container env showed `WARREN_VOICE_PORT=18789` before this fix, meaning the QR was encoding the wrong port.
+
+   Server diagnostics confirmed:
+   - Warren container is up and healthy (port 4030 responds to /health)
+   - `WARREN_VOICE_ENABLED=true` is set
+   - `WARREN_VOICE_PORT` was 18789 in the container (now should be 443 after redeploy)
+
+9. Optional Next Step:
+   After Dokploy redeploys with the latest fix, the user should generate a fresh voice QR from `/pair/voice/qr` and scan it with the R1. If "gateway unreachable" persists, the next debugging step is to verify that Traefik properly forwards WebSocket upgrade requests on the root path (`/`) to the Warren container. This may require checking Traefik configuration or Warren container logs during the connection attempt. We may also need to verify the hostname in the QR matches the Traefik-routed domain (check `request.base_url.hostname` output).
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Still saying gateway is unreachable
