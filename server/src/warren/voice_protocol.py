@@ -48,7 +48,10 @@ def build_hello_ok(request_id: str, device_token: str) -> dict:
             "type": "hello-ok",
             "protocol": 3,
             "server": {"version": "warren/0.1.0", "connId": uuid.uuid4().hex[:12]},
-            "features": {"methods": [], "events": []},
+            "features": {
+                "methods": ["chat.send", "chat.history", "chat.abort"],
+                "events": ["chat", "tick", "connect.challenge"],
+            },
             "snapshot": {},
             "auth": {
                 "deviceToken": device_token,
