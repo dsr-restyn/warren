@@ -54,22 +54,29 @@ async def voice_handler(
     try:
         raw = await asyncio.wait_for(ws.receive_text(), timeout=10.0)
     except (asyncio.TimeoutError, WebSocketDisconnect):
+        logger.warning("Voice handshake: no connect message received (timeout or disconnect)")
         return
+
+    logger.info("Voice handshake received: %s", raw[:500])
 
     try:
         msg = parse_client_message(raw)
     except ValueError:
+        logger.warning("Voice handshake: invalid message: %s", raw[:200])
         await ws.send_text(json.dumps(build_hello_error("invalid message")))
         await ws.close()
         return
 
     if msg.get("type") != "connect":
+        logger.warning("Voice handshake: expected connect, got %s", msg.get("type"))
         await ws.send_text(json.dumps(build_hello_error("expected connect")))
         await ws.close()
         return
 
     token = msg.get("authToken", "")
     if not await db.validate_device_token(token):
+        tok_preview = token[:8] if token else "(empty)"
+        logger.warning("Voice handshake: invalid token: %s", tok_preview)
         await ws.send_text(json.dumps(build_hello_error("invalid token")))
         await ws.close()
         return
