@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     nanoclaw_db: str = ""
     nanoclaw_ipc_dir: str = ""
     voice_enabled: bool = False
-    voice_port: int = 18789
+    voice_port: int = 443
 
 
 def save_commands(path: str, commands: CommandsConfig) -> None:

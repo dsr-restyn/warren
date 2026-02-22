@@ -5,7 +5,6 @@ services:
       dockerfile: server/Dockerfile
     ports:
       - "4030:4030"
-      - "18789:4030"
     volumes:
       - /home/deploy/repos:/home/deploy/repos
       - /home/deploy/.ssh:/home/appuser/.ssh:ro
