@@ -47,10 +47,14 @@ async def voice_handler(
 
     await ws.accept()
 
+    # Check for token in query params (some clients send it in the URL)
+    query_token = ws.query_params.get("token", "")
+    if query_token:
+        logger.warning("Voice: token found in query params")
+
     # --- Handshake ---
     nonce = secrets.token_hex(16)
     challenge = json.dumps(build_challenge(nonce))
-    logger.info("Voice: sending challenge")
     await ws.send_text(challenge)
 
     try:
@@ -72,7 +76,7 @@ async def voice_handler(
         logger.warning("Voice handshake: empty message received")
         return
 
-    logger.info("Voice handshake received: %s", raw[:500])
+    logger.warning("Voice connect msg: %s", raw[:500])
 
     try:
         msg = parse_frame(raw)
@@ -95,8 +99,14 @@ async def voice_handler(
     auth = params.get("auth", {})
     token = auth.get("token", "") or auth.get("deviceToken", "")
 
+    # Fall back to query param token if not in connect message
+    if not token and query_token:
+        token = query_token
+        logger.warning("Voice: using query param token")
+
     if not await db.validate_device_token(token):
-        logger.warning("Voice handshake: invalid token: %s", token[:8] if token else "(empty)")
+        tok_preview = token[:8] if token else "(empty)"
+        logger.warning("Voice handshake: invalid token: %s", tok_preview)
         await ws.send_text(json.dumps(build_hello_error(request_id, "invalid token")))
         await ws.close()
         return
