@@ -46,18 +46,20 @@ def test_build_chat_delta():
     assert msg["type"] == "event"
     assert msg["event"] == "chat"
     assert msg["payload"]["state"] == "delta"
-    assert msg["payload"]["message"]["text"] == "partial text"
+    assert msg["payload"]["message"] == "partial text"
     assert msg["payload"]["sessionKey"] == "sess-1"
     assert msg["payload"]["runId"] == "run-1"
     assert msg["payload"]["seq"] == 1
+    assert "stopReason" not in msg["payload"]
 
 
 def test_build_chat_final():
-    msg = build_chat_event("sess-1", "run-1", 2, "final", "full response")
+    msg = build_chat_event("sess-1", "run-1", 2, "final", "full response", stop_reason="end_turn")
     assert msg["type"] == "event"
     assert msg["event"] == "chat"
     assert msg["payload"]["state"] == "final"
-    assert msg["payload"]["message"]["text"] == "full response"
+    assert msg["payload"]["message"] == "full response"
+    assert msg["payload"]["stopReason"] == "end_turn"
 
 
 def test_build_tick():

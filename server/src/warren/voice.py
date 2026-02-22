@@ -220,6 +220,7 @@ async def voice_handler(
                             chat_msg = build_chat_event(
                                 session_key, run_id, chat_seq,
                                 "final", accumulated_text,
+                                stop_reason="end_turn",
                             )
                             logger.warning(
                                 "Voice relay: idle final: %s",
@@ -247,22 +248,12 @@ async def voice_handler(
                         )
                         await ws.send_text(json.dumps(chat_msg))
 
-                elif event_type == "tool":
-                    # Send tool activity as delta to keep R1 engaged
-                    tool_name = event.get("tool", "")
-                    summary = event.get("summary", "")
-                    hint = summary or f"Using {tool_name}..."
-                    chat_seq += 1
-                    chat_msg = build_chat_event(
-                        session_key, run_id, chat_seq, "delta", hint,
-                    )
-                    await ws.send_text(json.dumps(chat_msg))
-
                 elif event_type == "result":
                     summary = event.get("summary", "") or accumulated_text
                     chat_seq += 1
                     chat_msg = build_chat_event(
                         session_key, run_id, chat_seq, "final", summary,
+                        stop_reason="end_turn",
                     )
                     logger.warning(
                         "Voice relay final: %s", summary[:80],

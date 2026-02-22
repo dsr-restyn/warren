@@ -76,18 +76,22 @@ def build_hello_error(request_id: str, reason: str) -> dict:
 
 def build_chat_event(
     session_key: str, run_id: str, seq: int, state: str, message: str,
+    *, stop_reason: str | None = None,
 ) -> dict:
     """Build a chat event (delta or final)."""
+    payload: dict = {
+        "runId": run_id,
+        "sessionKey": session_key,
+        "seq": seq,
+        "state": state,
+        "message": message,
+    }
+    if stop_reason:
+        payload["stopReason"] = stop_reason
     return {
         "type": "event",
         "event": "chat",
-        "payload": {
-            "runId": run_id,
-            "sessionKey": session_key,
-            "seq": seq,
-            "state": state,
-            "message": {"text": message},
-        },
+        "payload": payload,
     }
 
 
