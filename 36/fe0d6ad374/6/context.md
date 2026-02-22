@@ -29,3 +29,15 @@ Okay great so Warren as a communication channel gets its own "group", while we p
 
 commit this
 
+### Prompt 5
+
+push it
+
+### Prompt 6
+
+What do I need to configure to make this work?
+
+### Prompt 7
+
+Seems the r1 creation is cached, did we bump the version when we fixed the client hack that nanoclaw did?
+

@@ -153,3 +153,15 @@ Okay great so Warren as a communication channel gets its own "group", while we p
 ---
 
 commit this
+
+---
+
+push it
+
+---
+
+What do I need to configure to make this work?
+
+---
+
+Seems the r1 creation is cached, did we bump the version when we fixed the client hack that nanoclaw did?
