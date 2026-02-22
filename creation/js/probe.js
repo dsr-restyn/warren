@@ -1,7 +1,8 @@
 /**
  * R1 API Probe — diagnostic mode.
- * Triple-click the connection dot to activate.
- * Tests every API surface and displays results on screen.
+ * Triple-tap the WARREN:// title to activate.
+ * Tests every API surface, displays results on screen,
+ * and sends results to Warren as a new session.
  */
 const Probe = (() => {
   let clickCount = 0;
@@ -32,181 +33,201 @@ const Probe = (() => {
       "padding:6px;font-size:9px;line-height:1.4;color:#33ff33;font-family:monospace;overflow-y:auto;height:100%;";
     container.appendChild(el);
 
-    log(el, "=== R1 API PROBE ===");
-    log(el, "");
+    const lines = [];
+
+    function out(text) {
+      const line = document.createElement("div");
+      line.textContent = text || "\u00a0";
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+      lines.push(text || "");
+    }
+
+    out("=== R1 API PROBE ===");
+    out("");
 
     // 1. PluginMessageHandler
-    log(el, "-- PluginMessageHandler --");
+    out("-- PluginMessageHandler --");
     if (typeof PluginMessageHandler !== "undefined") {
-      log(el, "✓ PRESENT");
+      out("+ PRESENT");
       try {
         const methods = Object.getOwnPropertyNames(
           Object.getPrototypeOf(PluginMessageHandler)
         );
-        log(el, "  methods: " + methods.join(", "));
+        out("  methods: " + methods.join(", "));
       } catch (_) {
-        log(el, "  (cannot enumerate methods)");
+        out("  (cannot enumerate methods)");
       }
-      // probe keys
       for (const k of ["postMessage", "sendMessage", "startSTT", "stopSTT",
         "requestPermission", "getDeviceInfo", "startRecording", "stopRecording"]) {
         if (typeof PluginMessageHandler[k] === "function") {
-          log(el, "  ." + k + "() ✓");
+          out("  ." + k + "() YES");
         }
       }
     } else {
-      log(el, "✗ NOT AVAILABLE");
+      out("- NOT AVAILABLE");
     }
-    log(el, "");
+    out("");
 
     // 2. onPluginMessage callback
-    log(el, "-- onPluginMessage --");
-    log(el, typeof window.onPluginMessage !== "undefined"
-      ? "✓ callback exists" : "✗ not set");
-    log(el, "");
+    out("-- onPluginMessage --");
+    out(typeof window.onPluginMessage !== "undefined"
+      ? "+ callback exists" : "- not set");
+    out("");
 
     // 3. creationSensors
-    log(el, "-- creationSensors --");
+    out("-- creationSensors --");
     if (typeof window.creationSensors !== "undefined") {
-      log(el, "✓ PRESENT");
+      out("+ PRESENT");
       for (const k of Object.keys(window.creationSensors)) {
-        log(el, "  ." + k);
+        out("  ." + k);
       }
     } else {
-      log(el, "✗ NOT AVAILABLE");
+      out("- NOT AVAILABLE");
     }
-    log(el, "");
+    out("");
 
     // 4. creationStorage
-    log(el, "-- creationStorage --");
+    out("-- creationStorage --");
     if (typeof window.creationStorage !== "undefined") {
-      log(el, "✓ PRESENT");
+      out("+ PRESENT");
       for (const k of Object.keys(window.creationStorage)) {
-        log(el, "  ." + k);
+        out("  ." + k);
       }
     } else {
-      log(el, "✗ NOT AVAILABLE");
+      out("- NOT AVAILABLE");
     }
-    log(el, "");
+    out("");
 
     // 5. navigator.mediaDevices
-    log(el, "-- MediaDevices --");
+    out("-- MediaDevices --");
     if (navigator.mediaDevices) {
-      log(el, "✓ navigator.mediaDevices exists");
+      out("+ navigator.mediaDevices exists");
       if (navigator.mediaDevices.getUserMedia) {
-        log(el, "✓ getUserMedia available");
-        // Actually try to get mic
+        out("+ getUserMedia available");
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          log(el, "✓✓ MIC ACCESS GRANTED");
+          out("++ MIC ACCESS GRANTED");
           stream.getTracks().forEach((t) => t.stop());
         } catch (err) {
-          log(el, "✗ MIC DENIED: " + err.message);
+          out("- MIC DENIED: " + err.message);
         }
       } else {
-        log(el, "✗ getUserMedia missing");
+        out("- getUserMedia missing");
       }
       if (navigator.mediaDevices.enumerateDevices) {
         try {
           const devices = await navigator.mediaDevices.enumerateDevices();
           const audio = devices.filter((d) => d.kind === "audioinput");
-          log(el, "  audio inputs: " + audio.length);
-          audio.forEach((d, i) => log(el, "    [" + i + "] " + (d.label || "(no label)")));
+          out("  audio inputs: " + audio.length);
+          audio.forEach((d, i) => out("    [" + i + "] " + (d.label || "(no label)")));
         } catch (_) {
-          log(el, "  (enumerate failed)");
+          out("  (enumerate failed)");
         }
       }
     } else {
-      log(el, "✗ NOT AVAILABLE");
+      out("- NOT AVAILABLE");
     }
-    log(el, "");
+    out("");
 
     // 6. AudioContext / WebAudio
-    log(el, "-- WebAudio --");
+    out("-- WebAudio --");
     const AC = window.AudioContext || window.webkitAudioContext;
-    log(el, AC ? "✓ AudioContext available" : "✗ NOT AVAILABLE");
-    log(el, "");
+    out(AC ? "+ AudioContext available" : "- NOT AVAILABLE");
+    out("");
 
     // 7. MediaRecorder
-    log(el, "-- MediaRecorder --");
-    log(el, typeof MediaRecorder !== "undefined"
-      ? "✓ AVAILABLE" : "✗ NOT AVAILABLE");
-    log(el, "");
+    out("-- MediaRecorder --");
+    out(typeof MediaRecorder !== "undefined" ? "+ AVAILABLE" : "- NOT AVAILABLE");
+    out("");
 
     // 8. SpeechRecognition (Web Speech API)
-    log(el, "-- SpeechRecognition --");
+    out("-- SpeechRecognition --");
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    log(el, SR ? "✓ AVAILABLE" : "✗ NOT AVAILABLE");
-    log(el, "");
+    out(SR ? "+ AVAILABLE" : "- NOT AVAILABLE");
+    out("");
 
     // 9. SpeechSynthesis (TTS)
-    log(el, "-- SpeechSynthesis --");
-    log(el, window.speechSynthesis
-      ? "✓ AVAILABLE (" + window.speechSynthesis.getVoices().length + " voices)"
-      : "✗ NOT AVAILABLE");
-    log(el, "");
+    out("-- SpeechSynthesis --");
+    out(window.speechSynthesis
+      ? "+ AVAILABLE (" + window.speechSynthesis.getVoices().length + " voices)"
+      : "- NOT AVAILABLE");
+    out("");
 
     // 10. Permissions API
-    log(el, "-- Permissions API --");
+    out("-- Permissions API --");
     if (navigator.permissions) {
-      log(el, "✓ PRESENT");
+      out("+ PRESENT");
       for (const perm of ["microphone", "camera", "notifications"]) {
         try {
           const status = await navigator.permissions.query({ name: perm });
-          log(el, "  " + perm + ": " + status.state);
+          out("  " + perm + ": " + status.state);
         } catch (_) {
-          log(el, "  " + perm + ": (query failed)");
+          out("  " + perm + ": (query failed)");
         }
       }
     } else {
-      log(el, "✗ NOT AVAILABLE");
+      out("- NOT AVAILABLE");
     }
-    log(el, "");
+    out("");
 
     // 11. Scan window for rabbit/creation/plugin globals
-    log(el, "-- Global scan --");
+    out("-- Global scan --");
     const interesting = [];
+    const skip = new Set([
+      "AudioContext", "webkitAudioContext", "AudioNode", "AudioParam",
+      "AudioBuffer", "AudioListener", "AudioDestinationNode", "AudioWorklet",
+      "AudioWorkletNode", "AudioScheduledSourceNode", "AudioProcessingEvent",
+      "AudioBufferSourceNode", "SpeechSynthesis", "SpeechSynthesisEvent",
+      "SpeechSynthesisUtterance", "SpeechSynthesisVoice", "speechSynthesis",
+    ]);
     for (const k of Object.getOwnPropertyNames(window)) {
       const kl = k.toLowerCase();
-      if (kl.includes("rabbit") || kl.includes("creation") ||
+      if ((kl.includes("rabbit") || kl.includes("creation") ||
           kl.includes("plugin") || kl.includes("r1") ||
           kl.includes("stt") || kl.includes("tts") ||
           kl.includes("speech") || kl.includes("voice") ||
-          kl.includes("mic") || kl.includes("audio")) {
-        if (!["AudioContext", "webkitAudioContext", "AudioNode",
-              "AudioParam", "AudioBuffer", "AudioListener",
-              "AudioDestinationNode", "AudioWorklet",
-              "AudioWorkletNode", "AudioScheduledSourceNode",
-              "AudioProcessingEvent", "AudioBufferSourceNode",
-              "SpeechSynthesis", "SpeechSynthesisEvent",
-              "SpeechSynthesisUtterance", "SpeechSynthesisVoice",
-              "speechSynthesis"].includes(k)) {
-          interesting.push(k);
-        }
+          kl.includes("mic") || kl.includes("audio")) && !skip.has(k)) {
+        interesting.push(k);
       }
     }
     if (interesting.length) {
-      interesting.forEach((k) => log(el, "  " + k + ": " + typeof window[k]));
+      interesting.forEach((k) => out("  " + k + ": " + typeof window[k]));
     } else {
-      log(el, "  (none found)");
+      out("  (none found)");
     }
-    log(el, "");
+    out("");
 
     // 12. User agent
-    log(el, "-- User Agent --");
-    log(el, navigator.userAgent.substring(0, 80));
-    if (navigator.userAgent.length > 80) log(el, navigator.userAgent.substring(80));
-    log(el, "");
+    out("-- User Agent --");
+    const ua = navigator.userAgent;
+    for (let i = 0; i < ua.length; i += 60) {
+      out(ua.substring(i, i + 60));
+    }
+    out("");
 
-    log(el, "=== PROBE COMPLETE ===");
-    log(el, "Triple-click dot to re-run");
-  }
+    out("=== PROBE COMPLETE ===");
 
-  function log(el, text) {
-    const line = document.createElement("div");
-    line.textContent = text || "\u00a0";
-    el.appendChild(line);
-    el.scrollTop = el.scrollHeight;
+    // Send results to Warren as a new session
+    if (typeof Warren !== "undefined" && Warren.connected) {
+      out("");
+      out("Sending to Warren...");
+      try {
+        await Warren.createSession(
+          null,
+          "[R1 PROBE RESULTS]\n" + lines.join("\n"),
+          "R1-Probe"
+        );
+        out("+ Sent! Check Warren.");
+      } catch (err) {
+        out("- Send failed: " + err.message);
+      }
+    } else {
+      out("");
+      out("(Warren not connected)");
+    }
+
+    out("Triple-tap title to re-run");
   }
 
   return { attach };
