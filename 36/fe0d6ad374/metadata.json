@@ -68,7 +68,8 @@
     "server/tests/test_monitor.py",
     "server/tests/test_nanoclaw_callback.py",
     "server/tests/test_nanoclaw_db.py",
-    "server/tests/test_streaming.py"
+    "server/tests/test_streaming.py",
+    "server/tests/test_voice_protocol.py"
   ],
   "sessions": [
     {
@@ -122,10 +123,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3808,
-    "cache_creation_tokens": 421328,
-    "cache_read_tokens": 20375388,
-    "output_tokens": 30887,
-    "api_call_count": 213
+    "input_tokens": 3820,
+    "cache_creation_tokens": 460118,
+    "cache_read_tokens": 21399384,
+    "output_tokens": 29491,
+    "api_call_count": 223
   }
 }
