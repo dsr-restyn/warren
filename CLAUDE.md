@@ -68,3 +68,48 @@ backend_config:
 ```
 Both services need the shared volume `/opt/warren-data/` mounted.
 NanoClaw needs `WARREN_CALLBACK_URL=http://warren:8000/internal/nanoclaw/callback`.
+
+## R1 Creation Constraints
+
+The frontend runs on a Rabbit R1 device:
+- **240x282px viewport** — every pixel matters, test at this exact size
+- **No devtools/console** — debug via server logs only
+- **Touch-only** — tap, swipe, scroll wheel (no keyboard except text input)
+- **Vanilla HTML/CSS/JS** — no frameworks, no build step, no npm
+- **CRT terminal theme** — green-on-black, monospace, scanlines
+
+## Event Flow
+
+```
+User (R1) → POST /sessions/{id}/message → Warren
+Warren → IPC file write → NanoClaw agent container
+Agent output → POST /internal/nanoclaw/callback → Warren
+Warren → SSE /sessions/{id}/events → R1 browser
+```
+
+### SSE Event Types (server → browser)
+
+| type     | fields                    | trigger                        |
+|----------|---------------------------|--------------------------------|
+| `text`   | `content`                 | Agent text response            |
+| `tool`   | `tool`, `summary`         | Agent tool use (Read, Bash...) |
+| `result` | `summary`, `session_id`   | Agent finished (fires notify)  |
+| `status` | `state` (working/waiting) | Typing indicator               |
+| `error`  | `message`                 | Error occurred                 |
+
+### NanoClaw Callback Types (NanoClaw → Warren)
+
+POST `/internal/nanoclaw/callback`:
+- `{type: "text", session_id, text}` — agent text
+- `{type: "tool", session_id, tool, summary}` — tool progress
+- `{type: "result", session_id, text, nanoclaw_session_id}` — completion
+
+POST `/internal/nanoclaw/typing`:
+- `{session_id, is_typing: bool}` — typing state
+
+## Coding Guidelines
+
+- Fix root causes, not symptoms. Investigate before patching.
+- Run lint and tests before declaring work done (see Commands above).
+- Never leave debug code (console.log, banners, print statements) in production.
+- Keep changes minimal — only modify what's needed for the task.
