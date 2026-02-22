@@ -24,6 +24,7 @@ from warren.auth import (
     generate_creation_qr_png,
     generate_pairing_token,
     generate_qr_png,
+    generate_voice_qr_png,
 )
 from warren.bus import SessionBus
 from warren.config import CommandsConfig, Settings, load_config, save_commands, save_repos
@@ -287,6 +288,17 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         device_token = secrets.token_hex(32)
         await db.store_device_token(device_token, "Rabbit R1")
         png = generate_creation_qr_png(server_url, device_token)
+        return Response(content=png, media_type="image/png")
+
+    @app.get("/pair/voice/qr", dependencies=[Depends(require_admin)])
+    async def pair_voice_qr(request: Request, db: Database = Depends(get_db)):
+        """Generate QR code for R1 voice gateway pairing."""
+        if not settings.voice_enabled:
+            raise HTTPException(status_code=400, detail="Voice not enabled")
+        device_token = secrets.token_hex(32)
+        await db.store_device_token(device_token, "R1 Voice")
+        server_host = request.base_url.hostname
+        png = generate_voice_qr_png(server_host, settings.port, device_token)
         return Response(content=png, media_type="image/png")
 
     @app.post("/pair/confirm")

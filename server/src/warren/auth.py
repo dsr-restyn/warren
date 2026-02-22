@@ -41,6 +41,27 @@ def generate_qr_png(server_url: str, pairing_token: str) -> bytes:
     return buf.getvalue()
 
 
+def generate_voice_qr_png(server_host: str, port: int, device_token: str) -> bytes:
+    """Generate R1 voice gateway pairing QR code.
+
+    Encodes connection info in the format the R1 expects for
+    OpenClaw-compatible gateway pairing.
+    """
+    payload = json.dumps(
+        {
+            "type": "clawdbot-gateway",
+            "version": 1,
+            "ips": [server_host],
+            "port": port,
+            "token": device_token,
+        }
+    )
+    img = qrcode.make(payload)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def generate_creation_qr_png(server_url: str, device_token: str) -> bytes:
     """Generate R1 Creation install QR code.
 
