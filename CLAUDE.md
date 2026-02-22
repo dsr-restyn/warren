@@ -15,14 +15,17 @@ cd server && uv run python -m warren         # Run
 ## Architecture
 
 server/src/warren/
-  app.py            # FastAPI, endpoints, SSE
+  app.py            # FastAPI, endpoints, SSE, WebSocket
   adapters/         # Backend adapter interface + implementations
     __init__.py     # BackendAdapter protocol, BackendMessage, BackendEvent
     direct.py       # DirectAdapter (bare Claude CLI via subprocess)
     nanoclaw.py     # NanoClawAdapter (file-based IPC + HTTP callback)
+  bus.py            # SessionBus pub/sub (multi-consumer event delivery)
+  voice.py          # Voice WebSocket handler (OpenClaw protocol)
+  voice_protocol.py # OpenClaw message builders/parsers
   claude_runner.py  # Claude CLI subprocess manager
   lifecycle.py      # Background session lifecycle sweep
-  auth.py           # QR pairing, device tokens
+  auth.py           # QR pairing, device tokens, voice QR
   ipc.py            # NanoClaw IPC file writer (atomic JSON)
   nanoclaw_db.py    # Read-only NanoClaw SQLite for monitoring
   db.py             # SQLite (sessions, tokens)
@@ -53,6 +56,7 @@ to Claude Code when working in the Warren repo.
 - `BackendAdapter` (`server/src/warren/adapters/__init__.py`) — protocol for AI backends
 - `BackendMessage` / `BackendEvent` — message types for adapter communication
 - `DirectAdapter` (`server/src/warren/adapters/direct.py`) — bare Claude CLI adapter
+- `SessionBus` (`server/src/warren/bus.py`) — pub/sub for multi-consumer event delivery
 - `Database` (`server/src/warren/db.py`) — SQLite via aiosqlite
 - `WarrenConfig` / `Settings` (`server/src/warren/config.py`) — YAML + env config
 - `NanoClawAdapter` (`server/src/warren/adapters/nanoclaw.py`) — NanoClaw IPC adapter
@@ -78,13 +82,21 @@ The frontend runs on a Rabbit R1 device:
 - **Vanilla HTML/CSS/JS** — no frameworks, no build step, no npm
 - **CRT terminal theme** — green-on-black, monospace, scanlines
 
+## Voice Channel
+
+Optional WebSocket voice endpoint for R1 PTT interaction. Enable with
+`WARREN_VOICE_ENABLED=true`. Speaks the OpenClaw protocol at `/ws/voice`.
+Voice messages route to the same sessions as the Creation UI via `SessionBus`.
+
+Pair via `GET /pair/voice/qr` (admin). The QR encodes gateway connection info
+for the R1's native voice assistant pairing.
+
 ## Event Flow
 
 ```
-User (R1) → POST /sessions/{id}/message → Warren
-Warren → IPC file write → NanoClaw agent container
-Agent output → POST /internal/nanoclaw/callback → Warren
-Warren → SSE /sessions/{id}/events → R1 browser
+R1 Browser (Creation) ──HTTP/SSE──┐
+                                   ├── Warren ──adapter──▶ NanoClaw
+R1 PTT (Voice) ───────WebSocket───┘
 ```
 
 ### SSE Event Types (server → browser)

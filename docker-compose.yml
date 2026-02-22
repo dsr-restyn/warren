@@ -20,6 +20,7 @@ services:
       - WARREN_BACKEND=${WARREN_BACKEND:-direct}
       - WARREN_NANOCLAW_DB=/data/nanoclaw/store/messages.db
       - WARREN_NANOCLAW_IPC_DIR=/data/nanoclaw/ipc
+      - WARREN_VOICE_ENABLED=${WARREN_VOICE_ENABLED:-false}
     restart: unless-stopped
     networks:
       - dokploy-network
