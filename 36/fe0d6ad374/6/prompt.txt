@@ -1070,3 +1070,33 @@ Same error, but the connection seemed to come through:
 2026-02-22T20:03:46.975Z INFO:     connection open
 2026-02-22T20:03:48.559Z INFO:     connection closed
 2026-02-22T20:03:48.559Z Voice handshake: client disconnected with code 1000
+
+---
+
+It connected! How can I test that it worked?
+
+---
+
+Okay, so it let me send a request and I actually got a ntfy.sh push notification with the response, but it actually disconnected it seems:
+
+2026-02-22T20:12:03.007Z INFO:     Started server process [26]
+2026-02-22T20:12:03.007Z INFO:     Waiting for application startup.
+2026-02-22T20:12:03.021Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:12:03.024Z INFO:     Application startup complete.
+2026-02-22T20:12:03.025Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:12:11.509Z INFO:     172.68.245.209:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:12:12.105Z INFO:     162.158.79.18:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T20:12:20.680Z INFO:     172.70.39.186:0 - "WebSocket /" [accepted]
+2026-02-22T20:12:20.681Z INFO:     connection open
+2026-02-22T20:13:05.518Z INFO:     10.0.1.101:50100 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:13:05.547Z INFO:     10.0.1.101:50106 - "GET /internal/nanoclaw/config HTTP/1.1" 200 OK
+2026-02-22T20:13:06.486Z INFO:     10.0.1.101:50100 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:13:20.009Z INFO:     connection closed
+2026-02-22T20:13:20.533Z INFO:     10.0.1.101:42074 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:13:20.542Z INFO:     10.0.1.101:42086 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+
+---
+
+ssh deploy@143.198.144.10 "sudo docker logs warren-app-srtpzj-warren-1 2>&1 | grep -i voice"
+INFO:     172.68.245.209:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+Voice handshake: invalid token: (empty)

@@ -59,7 +59,6 @@
     "server/src/warren/ipc.py",
     "server/src/warren/nanoclaw_db.py",
     "server/src/warren/voice.py",
-    "server/src/warren/voice_protocol.py",
     "server/tests/test_adapters.py",
     "server/tests/test_app.py",
     "server/tests/test_claude_runner.py",
@@ -69,10 +68,7 @@
     "server/tests/test_monitor.py",
     "server/tests/test_nanoclaw_callback.py",
     "server/tests/test_nanoclaw_db.py",
-    "server/tests/test_streaming.py",
-    "server/tests/test_voice.py",
-    "server/tests/test_voice_integration.py",
-    "server/tests/test_voice_protocol.py"
+    "server/tests/test_streaming.py"
   ],
   "sessions": [
     {
@@ -126,10 +122,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 4796,
-    "cache_creation_tokens": 453034,
-    "cache_read_tokens": 21482290,
-    "output_tokens": 34501,
-    "api_call_count": 230
+    "input_tokens": 3817,
+    "cache_creation_tokens": 427781,
+    "cache_read_tokens": 20699278,
+    "output_tokens": 29953,
+    "api_call_count": 218
   }
 }

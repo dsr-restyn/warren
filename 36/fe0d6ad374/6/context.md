@@ -181,3 +181,23 @@ Same error, but the connection seemed to come through:
 2026-02-22T20:03:25.492Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
 2026-02-22T20:03:38.156Z INFO:     104.23.209.16...
 
+### Prompt 32
+
+It connected! How can I test that it worked?
+
+### Prompt 33
+
+Okay, so it let me send a request and I actually got a ntfy.sh push notification with the response, but it actually disconnected it seems:
+
+2026-02-22T20:12:03.007Z INFO:     Started server process [26]
+2026-02-22T20:12:03.007Z INFO:     Waiting for application startup.
+2026-02-22T20:12:03.021Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:12:03.024Z INFO:     Application startup complete.
+2026-...
+
+### Prompt 34
+
+ssh deploy@143.198.144.10 "sudo docker logs warren-app-srtpzj-warren-1 2>&1 | grep -i voice"
+INFO:     172.68.245.209:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+Voice handshake: invalid token: (empty)
+

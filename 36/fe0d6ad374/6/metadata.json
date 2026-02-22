@@ -3,34 +3,30 @@
   "checkpoint_id": "36fe0d6ad374",
   "session_id": "50c0bb06-3c22-441c-b4e8-4dc9fb54c8be",
   "strategy": "manual-commit",
-  "created_at": "2026-02-22T20:11:53.842695836Z",
+  "created_at": "2026-02-22T20:21:24.011818683Z",
   "branch": "main",
   "checkpoints_count": 1,
   "files_touched": [
-    "server/src/warren/voice.py",
-    "server/src/warren/voice_protocol.py",
-    "server/tests/test_voice.py",
-    "server/tests/test_voice_integration.py",
-    "server/tests/test_voice_protocol.py"
+    "server/src/warren/voice.py"
   ],
   "agent": "Claude Code",
-  "transcript_identifier_at_start": "40a18454-50ed-47b9-a87f-4da5f9cc3c93",
-  "checkpoint_transcript_start": 1675,
-  "transcript_lines_at_start": 1675,
+  "transcript_identifier_at_start": "78b0c9de-4783-4899-8a32-41ee1dc3e379",
+  "checkpoint_transcript_start": 1765,
+  "transcript_lines_at_start": 1765,
   "token_usage": {
-    "input_tokens": 994,
-    "cache_creation_tokens": 34107,
-    "cache_read_tokens": 1755158,
-    "output_tokens": 5580,
-    "api_call_count": 21
+    "input_tokens": 15,
+    "cache_creation_tokens": 8854,
+    "cache_read_tokens": 972146,
+    "output_tokens": 1032,
+    "api_call_count": 9
   },
   "initial_attribution": {
-    "calculated_at": "2026-02-22T20:11:53.356787563Z",
+    "calculated_at": "2026-02-22T20:21:23.52327143Z",
     "agent_lines": 0,
-    "human_added": 851,
+    "human_added": 257,
     "human_modified": 0,
     "human_removed": 0,
-    "total_committed": 851,
+    "total_committed": 257,
     "agent_percentage": 0
   }
 }
