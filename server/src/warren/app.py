@@ -216,7 +216,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         provided = request.headers.get("x-admin-token", "")
         if not provided:
             provided = request.cookies.get("warren_admin", "")
-        if not provided or provided != admin_token:
+        if not provided or not secrets.compare_digest(provided, admin_token):
             raise HTTPException(status_code=403, detail="Invalid admin token")
 
     @app.get("/admin", response_class=HTMLResponse)
@@ -244,13 +244,14 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
     @app.post("/admin/login")
     async def admin_login(request: Request, token: str = Form(...)):
         admin_token = request.app.state.settings.admin_token
-        if not admin_token or token != admin_token:
+        if not admin_token or not secrets.compare_digest(token, admin_token):
             raise HTTPException(status_code=403, detail="Invalid admin token")
         response = RedirectResponse(url="/pair/qr", status_code=303)
         response.set_cookie(
             key="warren_admin",
             value=token,
             httponly=True,
+            secure=True,
             samesite="strict",
             max_age=86400,
         )
@@ -732,14 +733,25 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         )
         return {"status": "resumed", "task_id": task_id}
 
-    # -- NanoClaw internal callbacks (no auth — internal network only) --
+    # -- NanoClaw internal callbacks (shared secret auth) --
 
-    @app.get("/internal/nanoclaw/config")
+    async def require_internal(request: Request):
+        internal_secret = request.app.state.settings.internal_secret
+        if not internal_secret:
+            raise HTTPException(
+                status_code=503,
+                detail="Internal endpoints not configured (set WARREN_INTERNAL_SECRET)",
+            )
+        provided = request.headers.get("x-internal-secret", "")
+        if not provided or not secrets.compare_digest(provided, internal_secret):
+            raise HTTPException(status_code=403, detail="Invalid internal secret")
+
+    @app.get("/internal/nanoclaw/config", dependencies=[Depends(require_internal)])
     async def nanoclaw_get_config(request: Request):
         config = request.app.state.config
         return config.model_dump()
 
-    @app.put("/internal/nanoclaw/config")
+    @app.put("/internal/nanoclaw/config", dependencies=[Depends(require_internal)])
     async def nanoclaw_update_config(request: Request):
         body = await request.json()
         settings = request.app.state.settings
@@ -766,12 +778,17 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
         return config.model_dump()
 
-    @app.post("/internal/nanoclaw/callback")
+    @app.post("/internal/nanoclaw/callback", dependencies=[Depends(require_internal)])
     async def nanoclaw_callback(
         request: Request, db: Database = Depends(get_db)
     ):
         body = await request.json()
         session_id = body.get("session_id")
+        if not session_id:
+            raise HTTPException(status_code=400, detail="Missing session_id")
+        session = await db.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Unknown session")
         text = body.get("text", "")
         event_type = body.get("type", "text")
 
@@ -819,7 +836,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
                 )
         return {"status": "ok"}
 
-    @app.post("/internal/nanoclaw/typing")
+    @app.post("/internal/nanoclaw/typing", dependencies=[Depends(require_internal)])
     async def nanoclaw_typing(request: Request):
         body = await request.json()
         session_id = body.get("session_id")

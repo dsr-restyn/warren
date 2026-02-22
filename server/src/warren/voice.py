@@ -33,9 +33,6 @@ logger = logging.getLogger(__name__)
 TICK_INTERVAL = 15
 IDLE_FINAL_TIMEOUT = 5.0  # seconds with no events before sending final
 
-# device.id -> device_token mapping for reconnection without auth
-_device_tokens: dict[str, str] = {}
-
 
 async def voice_handler(
     ws: WebSocket,
@@ -88,23 +85,12 @@ async def voice_handler(
     auth = params.get("auth", {})
     token = auth.get("token", "") or auth.get("deviceToken", "")
 
-    # Fall back to remembered device token for reconnection
-    device_info = params.get("device", {})
-    hw_device_id = device_info.get("id", "")
-    if not token and hw_device_id and hw_device_id in _device_tokens:
-        token = _device_tokens[hw_device_id]
-        logger.warning("Voice: using remembered token for device %s", hw_device_id[:16])
-
     if not await db.validate_device_token(token):
         tok_preview = token[:8] if token else "(empty)"
         logger.warning("Voice handshake: invalid token: %s", tok_preview)
         await ws.send_text(json.dumps(build_hello_error(request_id, "invalid token")))
         await ws.close()
         return
-
-    # Remember device.id -> token for reconnection
-    if hw_device_id:
-        _device_tokens[hw_device_id] = token
 
     device_id = token[:8]
     await ws.send_text(json.dumps(build_hello_ok(request_id, token)))

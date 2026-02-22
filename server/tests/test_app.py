@@ -40,6 +40,7 @@ async def client(tmp_path):
         db=str(tmp_path / "test.db"),
         config=str(config_file),
         admin_token="test-admin",
+        internal_secret="test-internal-secret",
     )
     app = create_app(settings)
 
@@ -405,10 +406,16 @@ class TestConfigEndpoints:
 
 
 class TestInternalConfigEndpoints:
-    """Tests for /internal/nanoclaw/config (no auth — internal only)."""
+    """Tests for /internal/nanoclaw/config (requires x-internal-secret)."""
+
+    INTERNAL_HEADERS = {"x-internal-secret": "test-internal-secret"}
+
+    async def test_get_internal_config_requires_secret(self, client):
+        resp = await client.get("/internal/nanoclaw/config")
+        assert resp.status_code == 403
 
     async def test_get_internal_config(self, client):
-        resp = await client.get("/internal/nanoclaw/config")
+        resp = await client.get("/internal/nanoclaw/config", headers=self.INTERNAL_HEADERS)
         assert resp.status_code == 200
         data = resp.json()
         assert "commands" in data
@@ -424,6 +431,7 @@ class TestInternalConfigEndpoints:
                     "templates": [],
                 },
             },
+            headers=self.INTERNAL_HEADERS,
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -434,6 +442,7 @@ class TestInternalConfigEndpoints:
         resp = await client.put(
             "/internal/nanoclaw/config",
             json={"idle_timeout_minutes": 30},
+            headers=self.INTERNAL_HEADERS,
         )
         assert resp.status_code == 200
         assert resp.json()["idle_timeout_minutes"] == 30
@@ -444,6 +453,7 @@ class TestInternalConfigEndpoints:
         await client.put(
             "/internal/nanoclaw/config",
             json={"max_concurrent_sessions": 8},
+            headers=self.INTERNAL_HEADERS,
         )
         config_path = client._transport.app.state.settings.config
         with open(config_path) as f:
@@ -454,8 +464,9 @@ class TestInternalConfigEndpoints:
         await client.put(
             "/internal/nanoclaw/config",
             json={"idle_timeout_minutes": 99},
+            headers=self.INTERNAL_HEADERS,
         )
-        resp = await client.get("/internal/nanoclaw/config")
+        resp = await client.get("/internal/nanoclaw/config", headers=self.INTERNAL_HEADERS)
         assert resp.json()["idle_timeout_minutes"] == 99
 
 
