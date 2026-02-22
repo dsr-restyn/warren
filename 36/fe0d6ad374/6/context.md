@@ -201,3 +201,16 @@ ssh deploy@143.198.144.10 "sudo docker logs warren-app-srtpzj-warren-1 2>&1 | gr
 INFO:     172.68.245.209:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
 Voice handshake: invalid token: (empty)
 
+### Prompt 35
+
+2026-02-22T20:21:31.511Z INFO:     Started server process [24]
+2026-02-22T20:21:31.511Z INFO:     Waiting for application startup.
+2026-02-22T20:21:31.525Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:21:31.528Z INFO:     Application startup complete.
+2026-02-22T20:21:31.529Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:21:54.671Z INFO:     104.23.209.16...
+
+### Prompt 36
+
+No it just loaded and then lost connection
+

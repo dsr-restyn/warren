@@ -1100,3 +1100,24 @@ Okay, so it let me send a request and I actually got a ntfy.sh push notification
 ssh deploy@143.198.144.10 "sudo docker logs warren-app-srtpzj-warren-1 2>&1 | grep -i voice"
 INFO:     172.68.245.209:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
 Voice handshake: invalid token: (empty)
+
+---
+
+2026-02-22T20:21:31.511Z INFO:     Started server process [24]
+2026-02-22T20:21:31.511Z INFO:     Waiting for application startup.
+2026-02-22T20:21:31.525Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:21:31.528Z INFO:     Application startup complete.
+2026-02-22T20:21:31.529Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:21:54.671Z INFO:     104.23.209.162:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:21:55.260Z INFO:     162.158.79.18:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T20:21:59.370Z INFO:     172.70.39.45:0 - "WebSocket /" [accepted]
+2026-02-22T20:21:59.371Z INFO:     connection open
+2026-02-22T20:21:59.624Z Voice connect msg: {"type":"req","id":"1bee9de1-409b-47f7-83f4-01e271320208","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"],"auth":{"token":"5c80538dc370a1a66843553566973c7d5fa8cd1c4f8ecf012740e400727347eb"},"device":{"id":"647adeb7a74811ca6de0a6c37fd84da81ccae4c4e609aef38015ec94eaff5ca3","publicKey":"RoDc1zrUT_XRoGcBl87
+2026-02-22T20:22:10.875Z INFO:     10.0.1.101:47996 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:22:15.274Z INFO:     10.0.1.101:48010 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:22:16.123Z INFO:     10.0.1.101:48010 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:22:24.349Z INFO:     connection closed
+
+---
+
+No it just loaded and then lost connection
