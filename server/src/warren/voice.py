@@ -115,6 +115,7 @@ async def voice_handler(
     event_queue: asyncio.Queue | None = None
     run_id = uuid.uuid4().hex[:12]
     chat_seq = 0
+    client_session_key = "main"  # sessionKey the R1 uses for events
 
     async def find_or_create_session() -> str:
         """Find the most recent active session or create one."""
@@ -141,7 +142,7 @@ async def voice_handler(
 
     async def handle_chat_send(msg: dict) -> None:
         """Route a voice message to the active session."""
-        nonlocal run_id, chat_seq
+        nonlocal run_id, chat_seq, client_session_key
         request_id = msg.get("id", "")
         params = msg.get("params", {})
         message = params.get("message", "")
@@ -152,12 +153,12 @@ async def voice_handler(
 
         run_id = uuid.uuid4().hex[:12]
         chat_seq = 0
+        client_session_key = params.get("sessionKey", "main")
 
         session_id = await find_or_create_session()
-        session_key = params.get("sessionKey", session_id)
 
         # Acknowledge the request immediately
-        ack = build_chat_ack(request_id, run_id, session_key)
+        ack = build_chat_ack(request_id, run_id, client_session_key)
         await ws.send_text(json.dumps(ack))
         session = await db.get_session(session_id)
 
@@ -223,7 +224,7 @@ async def voice_handler(
                         elapsed = time.monotonic() - idle_since
                         if elapsed >= IDLE_FINAL_TIMEOUT:
                             chat_seq += 1
-                            session_key = active_session_id or ""
+                            session_key = client_session_key
                             chat_msg = build_chat_event(
                                 session_key, run_id, chat_seq,
                                 "final", accumulated_text,
@@ -241,7 +242,7 @@ async def voice_handler(
                 import time
                 idle_since = time.monotonic()
 
-                session_key = active_session_id or ""
+                session_key = client_session_key
                 event_type = event.get("type")
                 logger.warning("Voice relay event: %s", event_type)
 
