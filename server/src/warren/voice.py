@@ -150,7 +150,10 @@ async def voice_handler(
         params = msg.get("params", {})
         message = params.get("message", "")
         if not message:
+            logger.warning("Voice chat.send: empty message")
             return
+
+        logger.warning("Voice chat.send: %s", message[:100])
 
         run_id = uuid.uuid4().hex[:12]
         chat_seq = 0
@@ -214,25 +217,29 @@ async def voice_handler(
 
                 session_key = active_session_id or ""
                 event_type = event.get("type")
+                logger.warning("Voice relay got event: %s", event_type)
                 if event_type == "text":
                     content = event.get("content", "")
                     if content:
                         accumulated_text += content
                         chat_seq += 1
-                        msg = build_chat_event(
+                        chat_msg = build_chat_event(
                             session_key, run_id, chat_seq, "delta", content,
                         )
-                        await ws.send_text(json.dumps(msg))
+                        await ws.send_text(json.dumps(chat_msg))
                 elif event_type == "result":
                     summary = event.get("summary", "") or accumulated_text
                     chat_seq += 1
-                    msg = build_chat_event(
+                    chat_msg = build_chat_event(
                         session_key, run_id, chat_seq, "final", summary,
                     )
-                    await ws.send_text(json.dumps(msg))
+                    logger.warning("Voice relay sending final: %s", summary[:100])
+                    await ws.send_text(json.dumps(chat_msg))
                     accumulated_text = ""
-        except (WebSocketDisconnect, Exception):
-            pass
+        except WebSocketDisconnect:
+            logger.warning("Voice relay: WS disconnected")
+        except Exception as e:
+            logger.warning("Voice relay error: %s", e)
 
     # --- Main loop ---
     tick_task = asyncio.create_task(tick_loop())
@@ -241,15 +248,19 @@ async def voice_handler(
     try:
         while True:
             raw = await ws.receive_text()
+            logger.warning("Voice recv: %s", raw[:300])
             try:
                 msg = parse_frame(raw)
             except ValueError:
                 continue
 
-            if msg.get("type") == "req" and msg.get("method") == "chat.send":
+            method = msg.get("method", "")
+            if msg.get("type") == "req" and method == "chat.send":
                 await handle_chat_send(msg)
+            elif msg.get("type") == "req":
+                logger.warning("Voice: unhandled method: %s", method)
     except WebSocketDisconnect:
-        logger.info("Voice client disconnected: %s", device_id)
+        logger.warning("Voice client disconnected: %s", device_id)
     finally:
         tick_task.cancel()
         relay_task.cancel()
