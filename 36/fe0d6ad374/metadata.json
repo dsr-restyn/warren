@@ -44,26 +44,20 @@
     "docs/plans/2026-02-21-agent-progress-stream-plan.md",
     "docs/plans/2026-02-21-r1-workflow-engine-design.md",
     "docs/plans/2026-02-21-r1-workflow-engine-plan.md",
-    "docs/plans/2026-02-22-voice-channel-design.md",
-    "docs/plans/2026-02-22-voice-channel-plan.md",
     "nanoclaw/Dockerfile",
     "scripts/update-commands.sh",
     "server/Dockerfile",
     "server/config.yaml.example",
     "server/entrypoint.sh",
-    "server/pyproject.toml",
     "server/settings.html",
     "server/src/warren/__main__.py",
     "server/src/warren/adapters/nanoclaw.py",
     "server/src/warren/app.py",
-    "server/src/warren/auth.py",
     "server/src/warren/claude_runner.py",
     "server/src/warren/config.py",
     "server/src/warren/db.py",
     "server/src/warren/ipc.py",
     "server/src/warren/nanoclaw_db.py",
-    "server/src/warren/voice.py",
-    "server/src/warren/voice_protocol.py",
     "server/tests/test_adapters.py",
     "server/tests/test_app.py",
     "server/tests/test_claude_runner.py",
@@ -73,10 +67,7 @@
     "server/tests/test_monitor.py",
     "server/tests/test_nanoclaw_callback.py",
     "server/tests/test_nanoclaw_db.py",
-    "server/tests/test_streaming.py",
-    "server/tests/test_voice.py",
-    "server/tests/test_voice_integration.py",
-    "server/tests/test_voice_protocol.py"
+    "server/tests/test_streaming.py"
   ],
   "sessions": [
     {
@@ -130,10 +121,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3921,
-    "cache_creation_tokens": 515059,
-    "cache_read_tokens": 32523255,
-    "output_tokens": 45045,
-    "api_call_count": 314
+    "input_tokens": 3818,
+    "cache_creation_tokens": 465597,
+    "cache_read_tokens": 20457429,
+    "output_tokens": 29776,
+    "api_call_count": 219
   }
 }

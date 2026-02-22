@@ -1544,3 +1544,298 @@ yeah fix the critical and high issues
 ---
 
 Sounds good, go ahead and commit and push
+
+---
+
+I am deploying via dokploy compose and have added it to my env in dokploy for it
+
+---
+
+compact
+
+---
+
+[Request interrupted by user]
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. **Session continuation**: This session continues from a previous conversation about debugging the R1 voice channel. The previous session's summary indicates extensive work on the OpenClaw WebSocket protocol, fixing connection issues, handshake format, auth token handling, session key matching, and message format.
+
+2. **Voice chat event format fix**: The conversation starts with the system reminders showing files that were read: `test_voice_protocol.py`, `voice_protocol.py`, `voice.py`, `test_voice_integration.py`, and `test_voice.py`. The assistant was in the middle of fixing the chat event message format to use Claude API content-block structure (`{role: "assistant", content: [{type: "text", text: "..."}], timestamp: ...}`).
+
+3. **Lint + test + commit + push**: The assistant ran lint (passed), tests (159 passed), committed as `0ff49b0` with message "fix: use Claude API content-block format for voice chat events", and pushed.
+
+4. **User reports full flow working but no TTS**: User says "The full flow is working! The only thing that isnt quite right is the TTS on the R1 isn't working"
+
+5. **TTS research**: The assistant launched an Explore subagent to research OpenClaw TTS format. The research found that OpenClaw does NOT send audio in WebSocket chat events - TTS is handled server-side via `maybeApplyTtsToPayload()` and delivered through outbound channel delivery (Telegram, WhatsApp, etc.), not WebSocket.
+
+6. **User clarification on TTS**: User clarifies "this has more to do with the R1's stuff than openclaw, right? I want rabbits TTS to pickup the messages nanoclaw sends back"
+
+7. **Extensive OpenClaw source research**: The assistant dug deep into OpenClaw's GitHub source code:
+   - `server-chat.ts` - `emitChatFinal` sends text-only chat events via `broadcast()` and `nodeSendToSession()`
+   - `node-registry.ts` - `sendEventInternal` shows events are sent as `{type: "event", event, payload}` - same format as ours
+   - `tts/tts.ts` - `maybeApplyTtsToPayload` generates audio files and adds `mediaUrl` to `ReplyPayload` for channel delivery
+   - `server-node-events.ts` - handles `voice.transcript` events from nodes
+   - `node-command-policy.ts` - R1 ("unknown" platform) gets canvas, camera, location, system commands - no audio commands
+   - `server-broadcast.ts` - broadcast frames add outer `seq` field
+   - `server-mobile-nodes.ts` - only checks iOS/Android/macOS, not "rabbit"
+
+8. **TTS conclusion and timing hypothesis**: The assistant concluded that OpenClaw doesn't send audio through WebSocket to nodes. The R1's TTS is likely handled by its own firmware. The best theory for why it doesn't work: **timing** - native Rabbit LLM responds in 1-3 seconds, our pipeline takes 10-30 seconds, and the R1's voice session likely times out.
+
+9. **User pivots to security audit**: User says "Actually, lets push that aside for the moment. I want to review the codebase from a security standpoint and determine where we stand."
+
+10. **Security audit**: The assistant launched an Explore subagent (opus model) that performed a thorough security audit of the Warren server, reading app.py, auth.py, db.py, config.py, voice.py, adapters, ipc.py, claude_runner.py, and lifecycle.py.
+
+11. **Audit findings presented**: 
+   - Critical: Unauthenticated internal endpoints, config file write via unauth endpoint
+   - High: Timing attack on admin token, no session_id validation on callback, device token in URL, voice device token cache bypass
+   - Medium: No rate limiting on pairing, no token expiration, missing secure cookie flag, path injection in IPC, token echoed in hello-ok, no WebSocket origin check, no session ownership
+   - Low/Info: Various minor issues
+
+12. **User requests fixes**: User says "yeah fix the critical and high issues"
+
+13. **Implementation of fixes** (5 tasks created and completed):
+
+   **Task 20 - Timing attack fix** (completed):
+   - `app.py:219`: `provided != admin_token` → `not secrets.compare_digest(provided, admin_token)`
+   - `app.py:247`: `token != admin_token` → `not secrets.compare_digest(token, admin_token)`
+
+   **Task 24 - Secure cookie flag** (completed):
+   - `app.py:253`: Added `secure=True` to admin cookie
+
+   **Task 21 - Internal endpoint auth** (completed):
+   - `config.py:71`: Added `internal_secret: str = ""` setting (env: `WARREN_INTERNAL_SECRET`)
+   - `app.py:737-746`: New `require_internal` dependency that validates `x-internal-secret` header
+   - All 4 `/internal/nanoclaw/*` endpoints now have `dependencies=[Depends(require_internal)]`
+   - `nanoclaw/src/channels/warren.ts`: Added `internalSecret` option, `authHeaders()` method, all fetch calls use it
+   - `nanoclaw/src/index.ts:489`: Passes `process.env.WARREN_INTERNAL_SECRET` to WarrenChannel
+
+   **Task 22 - Voice device token cache bypass** (completed):
+   - `voice.py:36-37`: Removed `_device_tokens: dict[str, str] = {}`
+   - `voice.py:91-96`: Removed device.id → token fallback reconnection logic
+
+   **Task 23 - Session validation on callback** (completed):
+   - `app.py:782-785`: Added `session_id` presence check and `db.get_session()` validation, returns 400/404
+
+14. **Test failures and fixes**: Initial test run had 8 failures because tests didn't include the internal secret. Fixed by:
+   - `test_app.py`: Added `internal_secret="test-internal-secret"` to Settings fixture, updated TestInternalConfigEndpoints to send `x-internal-secret` header, added auth rejection test
+   - `test_nanoclaw_callback.py`: Added `internal_secret` to Settings, all requests send header, sessions created before callback tests, added auth test, renamed `test_callback_unknown_session_returns_ok` to `test_callback_unknown_session_returns_404`
+
+15. **Final verification**: 161 tests pass, lint clean, NanoClaw TypeScript builds clean.
+
+16. **Commit and push**:
+   - NanoClaw: committed `4bb72cc` "security: add internal secret auth for Warren callbacks" (had to pull --rebase first due to remote changes)
+   - Warren: committed `9d6af80` "security: fix critical and high-severity vulnerabilities" with all changes
+
+17. **Deployment note**: User confirmed they're deploying via Dokploy compose and have added `WARREN_INTERNAL_SECRET` to env in Dokploy.
+
+18. **User's last message**: "I am deploying via dokploy compose and have added it to my env in dokploy for it"
+   - Assistant responded that it should work since Dokploy injects env vars into all services.
+
+The conversation was then interrupted for compaction.
+
+Summary:
+1. Primary Request and Intent:
+   - **Voice TTS investigation** (set aside): User reported the full voice flow works (connection, handshake, chat.send, event relay all functional) but R1's TTS doesn't speak responses. User clarified this is about Rabbit's native TTS, not OpenClaw's. After extensive research into OpenClaw source code, the best theory is **timing** — our response pipeline takes 10-30 seconds vs native Rabbit LLM's 1-3 seconds, and the R1's voice session likely times out. The user chose to "push that aside for the moment."
+   - **Security audit** (completed): User requested a security audit of the Warren codebase, mentioning NanoClaw had similar issues like timing attacks and unauthenticated internal endpoints.
+   - **Fix critical and high issues** (completed): User approved fixing all critical and high severity findings from the audit.
+   - **Commit, push, and deploy** (completed): All fixes committed, pushed, and user is deploying via Dokploy.
+
+2. Key Technical Concepts:
+   - `secrets.compare_digest()` for constant-time string comparison (prevents timing attacks)
+   - Internal endpoint authentication via shared secret header (`x-internal-secret`)
+   - `WARREN_INTERNAL_SECRET` environment variable shared between Warren and NanoClaw containers
+   - OpenClaw gateway protocol — TTS audio is NOT sent through WebSocket chat events; it's generated server-side and delivered via outbound channel delivery (Telegram, WhatsApp, etc.)
+   - R1's TTS is handled by its own firmware; when connected to an external gateway, the R1 displays text from `state: "final"` chat events but may not speak them due to timing
+   - Dokploy deployment injects env vars into all compose services
+
+3. Files and Code Sections:
+
+   - **`server/src/warren/app.py`** — Main FastAPI app, all endpoints
+     - Timing attack fix on admin token (2 locations)
+     - Added `secure=True` to admin cookie
+     - New `require_internal` dependency for internal endpoint auth
+     - All 4 `/internal/nanoclaw/*` endpoints gated with `require_internal`
+     - Session validation added to callback endpoint
+     ```python
+     # New require_internal dependency (around line 737)
+     async def require_internal(request: Request):
+         internal_secret = request.app.state.settings.internal_secret
+         if not internal_secret:
+             raise HTTPException(
+                 status_code=503,
+                 detail="Internal endpoints not configured (set WARREN_INTERNAL_SECRET)",
+             )
+         provided = request.headers.get("x-internal-secret", "")
+         if not provided or not secrets.compare_digest(provided, internal_secret):
+             raise HTTPException(status_code=403, detail="Invalid internal secret")
+     ```
+     ```python
+     # Session validation in callback (around line 782)
+     session_id = body.get("session_id")
+     if not session_id:
+         raise HTTPException(status_code=400, detail="Missing session_id")
+     session = await db.get_session(session_id)
+     if not session:
+         raise HTTPException(status_code=404, detail="Unknown session")
+     ```
+
+   - **`server/src/warren/config.py`** — Added `internal_secret` setting
+     ```python
+     internal_secret: str = ""  # env: WARREN_INTERNAL_SECRET
+     ```
+
+   - **`server/src/warren/voice.py`** — Removed device token cache bypass
+     - Removed `_device_tokens: dict[str, str] = {}` module-level dict
+     - Removed device.id → token fallback reconnection logic (lines 91-96)
+     - Token is now always required from auth field and validated against DB
+
+   - **`nanoclaw/src/channels/warren.ts`** — Added internal secret auth to all requests
+     ```typescript
+     export interface WarrenChannelOpts {
+       callbackUrl: string;
+       internalSecret?: string;
+     }
+     
+     export class WarrenChannel implements Channel {
+       private internalSecret: string;
+       
+       constructor(opts: WarrenChannelOpts) {
+         this.callbackUrl = opts.callbackUrl;
+         this.internalSecret = opts.internalSecret ?? '';
+       }
+     
+       private authHeaders(): Record<string, string> {
+         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+         if (this.internalSecret) {
+           headers['x-internal-secret'] = this.internalSecret;
+         }
+         return headers;
+       }
+       // All fetch calls now use this.authHeaders() instead of hardcoded Content-Type
+     ```
+
+   - **`nanoclaw/src/index.ts`** — Passes env var to WarrenChannel
+     ```typescript
+     const warrenChannel = new WarrenChannel({
+       callbackUrl: process.env.WARREN_CALLBACK_URL,
+       internalSecret: process.env.WARREN_INTERNAL_SECRET,
+     });
+     ```
+
+   - **`server/tests/test_app.py`** — Updated for internal secret auth
+     - Added `internal_secret="test-internal-secret"` to Settings fixture
+     - `TestInternalConfigEndpoints` now sends `x-internal-secret` header on all requests
+     - Added `test_get_internal_config_requires_secret` test (asserts 403 without header)
+
+   - **`server/tests/test_nanoclaw_callback.py`** — Updated for internal secret and session validation
+     - Added `internal_secret="test-internal-secret"` to Settings fixture
+     - All requests include `INTERNAL_HEADERS = {"x-internal-secret": "test-internal-secret"}`
+     - Added `test_callback_requires_internal_secret` (asserts 403)
+     - Renamed `test_callback_unknown_session_returns_ok` → `test_callback_unknown_session_returns_404`
+     - Tests now create sessions in DB before testing callbacks
+
+4. Errors and fixes:
+   - **8 test failures after adding internal auth**: Tests for internal endpoints and NanoClaw callbacks returned 503 (no internal_secret configured) instead of 200. Fixed by adding `internal_secret="test-internal-secret"` to all test Settings fixtures and including the `x-internal-secret` header in test requests.
+   - **NanoClaw push rejected**: Remote had new commits. Fixed with `git pull --rebase && git push`.
+
+5. Problem Solving:
+   - **Security audit completed**: Identified 2 critical, 4 high, 6 medium, 4 low, and 3 info findings across the Warren codebase.
+   - **All critical and high issues fixed**: Timing attacks, unauthenticated internal endpoints, voice token cache bypass, session validation, and secure cookie flag.
+   - **R1 TTS investigation** (set aside): Extensive research into OpenClaw source code confirmed WebSocket protocol doesn't carry audio. The R1's native TTS not triggering is likely a timing issue — response arrives after R1's voice session timeout. User chose to set this aside.
+
+6. All user messages:
+   - "The full flow is working! The only thing that isnt quite right is the TTS on the R1 isn't working"
+   - "this has more to do with the R1's stuff than openclaw, right? I want rabbits TTS to pickup the messages nanoclaw sends back"
+   - "im using PTT, and I see the text of the response but I hear nothing. Confirmed native rabbit LLM is working and can hear TTS"
+   - "Actually, lets push that aside for the moment. I want to review the codebase from a security standpoint and determine where we stand. I ran this with nanoclaw and it came up with some interesting issues like timing attacks for the admin token check and unauthenticated internal endpoints being exposed. Im curious what you think."
+   - "yeah fix the critical and high issues"
+   - "Sounds good, go ahead and commit and push"
+   - "I am deploying via dokploy compose and have added it to my env in dokploy for it"
+
+7. Pending Tasks:
+   - **R1 TTS** (explicitly set aside by user): The voice flow works but R1 doesn't speak responses. Timing hypothesis proposed — could test with instant fake response. User said "lets push that aside for the moment."
+   - **Medium severity security fixes** (not yet requested): Missing rate limiting, no token expiration/revocation UI, no WebSocket origin checking, path injection in IPC task_id, token echoed in hello-ok, no session ownership model.
+   - **Existing plan** at `/home/dakota/.claude/plans/rippling-jingling-orbit.md` for auto-mount repos + proper agent context (separate feature, not currently active).
+
+8. Current Work:
+   The security fixes have been completed, committed (`9d6af80`), pushed, and the user is deploying via Dokploy. The user confirmed they added `WARREN_INTERNAL_SECRET` to their Dokploy env. The assistant's last message was: "That should work — Dokploy injects env vars into all services in the compose. Once it rebuilds, the internal endpoints will be locked down and NanoClaw will authenticate its callbacks."
+
+9. Optional Next Step:
+   No explicit next step pending. The security fix work is complete and deployed. The user may want to:
+   - Verify the deployment works (NanoClaw callbacks succeed with the shared secret)
+   - Return to the R1 TTS investigation
+   - Address medium-severity security findings
+   - Continue with the auto-mount repos plan
+   
+   Wait for the user to direct next steps.
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+
+---
+
+Looks like we're locked out!:
+
+2026-02-22T22:52:34.043Z INFO:     Started server process [26]
+2026-02-22T22:52:34.043Z INFO:     Waiting for application startup.
+2026-02-22T22:52:34.055Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T22:52:34.058Z INFO:     Application startup complete.
+2026-02-22T22:52:34.059Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T22:53:19.303Z INFO:     104.23.211.53:0 - "WebSocket /" [accepted]
+2026-02-22T22:53:19.304Z INFO:     connection open
+2026-02-22T22:53:19.479Z Voice connect: {"type":"req","id":"47dad048-5db7-4057-81c6-7bae88c47c26","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T22:53:19.480Z Voice handshake: invalid token: (empty)
+2026-02-22T22:53:19.594Z INFO:     connection closed
+2026-02-22T22:53:30.744Z INFO:     172.68.138.179:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T22:53:31.295Z INFO:     162.158.79.18:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T22:53:33.690Z INFO:     172.68.245.173:0 - "WebSocket /" [accepted]
+2026-02-22T22:53:33.690Z INFO:     connection open
+2026-02-22T22:53:33.929Z Voice connect: {"type":"req","id":"3e6d010f-faf6-44ed-a622-b973c1f1c269","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T22:53:33.930Z Voice authenticated: 15fe762a
+2026-02-22T22:54:00.738Z Voice recv: {"type":"req","id":"8e0967d4-5498-4567-8823-c66e1ee022d8","method":"chat.send","params":{"sessionKey":"main","message":"I pushed some security updates. I just wanna see if they worked.","idempotencyKey":"e8c5ccea-6599-4493-ba62-dcb493662b77"}}
+2026-02-22T22:54:00.738Z Voice chat.send: I pushed some security updates. I just wanna see if they worked.
+2026-02-22T22:54:01.034Z INFO:     10.0.1.119:51756 - "POST /internal/nanoclaw/typing HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:01.053Z INFO:     10.0.1.119:51768 - "GET /internal/nanoclaw/config HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:02.911Z INFO:     10.0.1.119:51756 - "POST /internal/nanoclaw/typing HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:13.316Z INFO:     10.0.1.119:51744 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:19.118Z INFO:     10.0.1.119:49100 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:22.825Z INFO:     10.0.1.119:49100 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:26.308Z INFO:     10.0.1.119:49100 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:40.382Z INFO:     172.68.15.187:0 - "GET /creation/?token=66bb5ec5406efe50205d57de2d90ee2fc62f16317d1acc73f995c47aa8138b29 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.478Z INFO:     172.68.15.186:0 - "GET /creation/?token=66bb5ec5406efe50205d57de2d90ee2fc62f16317d1acc73f995c47aa8138b29 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.923Z INFO:     172.71.223.215:0 - "GET /creation/js/app.js?v=20 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.943Z INFO:     104.23.213.94:0 - "GET /creation/js/notify.js?v=20 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.946Z INFO:     104.23.213.180:0 - "GET /creation/css/styles.css?v=20 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.961Z INFO:     172.70.34.42:0 - "GET /creation/js/probe.js?v=20 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.983Z INFO:     104.23.213.111:0 - "GET /creation/js/hardware.js?v=20 HTTP/1.1" 200 OK
+2026-02-22T22:54:40.989Z INFO:     104.23.211.147:0 - "GET /creation/js/api.js?v=20 HTTP/1.1" 200 OK
+2026-02-22T22:54:41.205Z INFO:     172.68.15.187:0 - "GET /backend HTTP/1.1" 200 OK
+2026-02-22T22:54:41.342Z INFO:     172.68.15.186:0 - "GET /sessions HTTP/1.1" 200 OK
+2026-02-22T22:54:42.437Z INFO:     172.68.15.187:0 - "GET /sessions/a3aabac7ea00447a9654f49db52c4e59/messages HTTP/1.1" 200 OK
+2026-02-22T22:54:43.371Z INFO:     10.0.1.119:36352 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:44.054Z INFO:     10.0.1.119:36352 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:54:46.368Z INFO:     172.68.15.186:0 - "GET /sessions/a3aabac7ea00447a9654f49db52c4e59/stream?token=66bb5ec5406efe50205d57de2d90ee2fc62f16317d1acc73f995c47aa8138b29&fresh=true HTTP/1.1" 200 OK
+2026-02-22T22:56:43.230Z Voice client disconnected: 15fe762a
+2026-02-22T22:56:43.230Z INFO:     connection closed
+2026-02-22T22:56:59.144Z INFO:     172.71.195.112:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T22:56:59.618Z INFO:     162.158.79.17:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T22:57:01.175Z INFO:     104.23.209.62:0 - "WebSocket /" [accepted]
+2026-02-22T22:57:01.175Z INFO:     connection open
+2026-02-22T22:57:01.315Z Voice connect: {"type":"req","id":"d3957339-3389-4f3d-9c83-cf85ce4e69b8","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T22:57:01.317Z Voice authenticated: 528c9aef
+2026-02-22T22:57:30.858Z Voice recv: {"type":"req","id":"20b52a6b-b191-4731-afd7-130a94823aa9","method":"chat.send","params":{"sessionKey":"main","message":"Testing my security changes.","idempotencyKey":"cfbb8746-1165-4df2-89ba-01fbe7f82e08"}}
+2026-02-22T22:57:30.858Z Voice chat.send: Testing my security changes.
+2026-02-22T22:57:33.072Z INFO:     10.0.1.119:50146 - "POST /internal/nanoclaw/typing HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:57:38.510Z INFO:     10.0.1.119:50156 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:57:39.264Z INFO:     10.0.1.119:50156 - "POST /internal/nanoclaw/callback HTTP/1.1" 503 Service Unavailable
+2026-02-22T22:57:50.491Z Voice client disconnected: 528c9aef
+2026-02-22T22:57:50.491Z INFO:     connection closed
+
+---
+
+Ah I see the issue, you need to add it to the docker compose file in the repo. Dokploy is passing it into the env but docker isnt using it for anything
