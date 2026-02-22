@@ -22,6 +22,7 @@ services:
       - WARREN_NANOCLAW_IPC_DIR=/data/nanoclaw/ipc
       - WARREN_VOICE_ENABLED=${WARREN_VOICE_ENABLED:-false}
       - WARREN_VOICE_PORT=${WARREN_VOICE_PORT:-443}
+      - WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}
     restart: unless-stopped
     networks:
       - dokploy-network
@@ -35,6 +36,7 @@ services:
       - CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN}
       - GITHUB_TOKEN=${GITHUB_TOKEN}
       - DATA_DIR=/data/nanoclaw
+      - WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}
       - WHATSAPP_ENABLED=false
       - NTFY_SERVER=${NTFY_SERVER:-https://ntfy.sh}
       - NTFY_TOPIC=${NTFY_TOPIC:-}
