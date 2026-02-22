@@ -53,7 +53,6 @@
     "server/src/warren/__main__.py",
     "server/src/warren/adapters/nanoclaw.py",
     "server/src/warren/app.py",
-    "server/src/warren/auth.py",
     "server/src/warren/claude_runner.py",
     "server/src/warren/config.py",
     "server/src/warren/db.py",
@@ -122,10 +121,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3810,
-    "cache_creation_tokens": 421437,
-    "cache_read_tokens": 20677861,
-    "output_tokens": 29132,
-    "api_call_count": 215
+    "input_tokens": 3819,
+    "cache_creation_tokens": 425106,
+    "cache_read_tokens": 22165933,
+    "output_tokens": 30907,
+    "api_call_count": 224
   }
 }

@@ -133,3 +133,7 @@ add 18789:4030 to the ports and push
 
 Closer! It said Secure connection required for external gateway!
 
+### Prompt 26
+
+It said it was connecting then said gateway unreachable
+
