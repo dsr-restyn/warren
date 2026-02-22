@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     data_dir: str = "data"
     nanoclaw_db: str = ""
     nanoclaw_ipc_dir: str = ""
+    voice_enabled: bool = False
 
 
 def save_commands(path: str, commands: CommandsConfig) -> None:

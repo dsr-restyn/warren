@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Annotated
 
 import yaml
-from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -29,6 +29,7 @@ from warren.bus import SessionBus
 from warren.config import CommandsConfig, Settings, load_config, save_commands, save_repos
 from warren.db import Database
 from warren.lifecycle import lifecycle_loop
+from warren.voice import voice_handler
 
 logger = logging.getLogger(__name__)
 security = HTTPBearer(auto_error=False)
@@ -816,6 +817,19 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         state = "working" if is_typing else "waiting"
         await bus.publish(session_id, {"type": "status", "state": state})
         return {"status": "ok"}
+
+    # -- Voice WebSocket --
+
+    @app.websocket("/ws/voice")
+    async def voice_ws(websocket: WebSocket):
+        await voice_handler(
+            ws=websocket,
+            bus=app.state.bus,
+            db=app.state.db,
+            adapter=app.state.adapter,
+            config=app.state.config,
+            voice_enabled=settings.voice_enabled,
+        )
 
     # Prevent Cloudflare / WebView caching of creation files
     @app.middleware("http")

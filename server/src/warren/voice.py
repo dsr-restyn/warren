@@ -1,0 +1,206 @@
+"""Voice WebSocket handler -- OpenClaw protocol for R1 PTT.
+
+Handles the handshake, routes chat.send messages to the active session
+via the adapter, and streams responses back as chat events for TTS.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import secrets
+import uuid
+
+from fastapi import WebSocket, WebSocketDisconnect
+
+from warren.adapters import BackendMessage
+from warren.bus import SessionBus
+from warren.db import Database
+from warren.voice_protocol import (
+    build_challenge,
+    build_chat_delta,
+    build_chat_final,
+    build_hello_error,
+    build_hello_ok,
+    build_tick,
+    parse_client_message,
+)
+
+logger = logging.getLogger(__name__)
+
+TICK_INTERVAL = 15
+
+
+async def voice_handler(
+    ws: WebSocket,
+    bus: SessionBus,
+    db: Database,
+    adapter,
+    config,
+    voice_enabled: bool,
+) -> None:
+    """Main voice WebSocket handler."""
+    if not voice_enabled:
+        await ws.close(code=4003, reason="Voice disabled")
+        return
+
+    await ws.accept()
+
+    # --- Handshake ---
+    nonce = secrets.token_hex(16)
+    await ws.send_text(json.dumps(build_challenge(nonce)))
+
+    try:
+        raw = await asyncio.wait_for(ws.receive_text(), timeout=10.0)
+    except (asyncio.TimeoutError, WebSocketDisconnect):
+        return
+
+    try:
+        msg = parse_client_message(raw)
+    except ValueError:
+        await ws.send_text(json.dumps(build_hello_error("invalid message")))
+        await ws.close()
+        return
+
+    if msg.get("type") != "connect":
+        await ws.send_text(json.dumps(build_hello_error("expected connect")))
+        await ws.close()
+        return
+
+    token = msg.get("authToken", "")
+    if not await db.validate_device_token(token):
+        await ws.send_text(json.dumps(build_hello_error("invalid token")))
+        await ws.close()
+        return
+
+    device_id = token[:8]
+    await ws.send_text(json.dumps(build_hello_ok(device_id)))
+    logger.info("Voice client authenticated: %s", device_id)
+
+    # --- Session state ---
+    active_session_id: str | None = None
+    event_queue: asyncio.Queue | None = None
+
+    async def find_or_create_session() -> str:
+        """Find the most recent active session or create one."""
+        nonlocal active_session_id, event_queue
+
+        if active_session_id:
+            session = await db.get_session(active_session_id)
+            if session and session.get("status") != "terminated":
+                return active_session_id
+
+        sessions = await db.list_sessions()
+        if sessions:
+            sid = sessions[0]["id"]
+        else:
+            sid = uuid.uuid4().hex
+            repo_name = next(iter(config.repos), "")
+            await db.create_session(sid, "voice session", repo_name)
+
+        # Subscribe to events for this session
+        if event_queue and active_session_id:
+            bus.unsubscribe(active_session_id, event_queue)
+        event_queue = bus.subscribe(sid)
+        active_session_id = sid
+        return sid
+
+    async def handle_chat_send(msg: dict) -> None:
+        """Route a voice message to the active session."""
+        data = msg.get("data", {})
+        message = data.get("message", "")
+        if not message:
+            return
+
+        session_id = await find_or_create_session()
+        session = await db.get_session(session_id)
+
+        repo_path = ""
+        model = ""
+        append_system_prompt = ""
+        repo_name = session.get("repo", "") if session else ""
+
+        if repo_name and repo_name in config.repos:
+            repo_config = config.repos[repo_name]
+            repo_path = repo_config.path
+            model = repo_config.model
+            append_system_prompt = repo_config.append_system_prompt
+
+        await db.touch(session_id)
+        await db.save_message(session_id, message)
+        await db.update_status(session_id, "active")
+
+        claude_sid = session.get("claude_session_id") if session else None
+
+        await adapter.send(
+            BackendMessage(
+                kind="user_message" if claude_sid else "new_session",
+                session_id=session_id,
+                payload={
+                    "message": message,
+                    "repo_path": repo_path,
+                    "resume_session_id": claude_sid,
+                    "model": model,
+                    "append_system_prompt": append_system_prompt,
+                },
+            )
+        )
+
+    async def tick_loop():
+        """Send keepalive ticks."""
+        try:
+            while True:
+                await asyncio.sleep(TICK_INTERVAL)
+                await ws.send_text(json.dumps(build_tick()))
+        except (WebSocketDisconnect, Exception):
+            pass
+
+    async def event_relay():
+        """Relay session events to voice client as chat messages."""
+        nonlocal event_queue
+        accumulated_text = ""
+        try:
+            while True:
+                if not event_queue:
+                    await asyncio.sleep(0.1)
+                    continue
+                try:
+                    event = await asyncio.wait_for(event_queue.get(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    continue
+
+                event_type = event.get("type")
+                if event_type == "text":
+                    content = event.get("content", "")
+                    if content:
+                        accumulated_text += content
+                        await ws.send_text(json.dumps(build_chat_delta(content)))
+                elif event_type == "result":
+                    summary = event.get("summary", "") or accumulated_text
+                    await ws.send_text(json.dumps(build_chat_final(summary)))
+                    accumulated_text = ""
+        except (WebSocketDisconnect, Exception):
+            pass
+
+    # --- Main loop ---
+    tick_task = asyncio.create_task(tick_loop())
+    relay_task = asyncio.create_task(event_relay())
+
+    try:
+        while True:
+            raw = await ws.receive_text()
+            try:
+                msg = parse_client_message(raw)
+            except ValueError:
+                continue
+
+            if msg["type"] == "chat.send":
+                await handle_chat_send(msg)
+    except WebSocketDisconnect:
+        logger.info("Voice client disconnected: %s", device_id)
+    finally:
+        tick_task.cancel()
+        relay_task.cancel()
+        if event_queue and active_session_id:
+            bus.unsubscribe(active_session_id, event_queue)
