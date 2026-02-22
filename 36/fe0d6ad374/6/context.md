@@ -172,3 +172,12 @@ Same error, but the connection seemed to come through:
 2026-02-22T20:01:34.226Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
 2026-02-22T20:01:39.502Z INFO:     104.23.211.21...
 
+### Prompt 31
+
+2026-02-22T20:03:25.475Z INFO:     Started server process [25]
+2026-02-22T20:03:25.475Z INFO:     Waiting for application startup.
+2026-02-22T20:03:25.488Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:03:25.491Z INFO:     Application startup complete.
+2026-02-22T20:03:25.492Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:03:38.156Z INFO:     104.23.209.16...
+

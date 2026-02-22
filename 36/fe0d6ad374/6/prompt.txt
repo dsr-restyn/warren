@@ -1055,3 +1055,18 @@ Same error, but the connection seemed to come through:
 2026-02-22T20:01:50.232Z INFO:     connection open
 2026-02-22T20:01:51.762Z INFO:     connection closed
 2026-02-22T20:01:51.762Z Voice handshake: no connect message received (timeout or disconnect)
+
+---
+
+2026-02-22T20:03:25.475Z INFO:     Started server process [25]
+2026-02-22T20:03:25.475Z INFO:     Waiting for application startup.
+2026-02-22T20:03:25.488Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:03:25.491Z INFO:     Application startup complete.
+2026-02-22T20:03:25.492Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:03:38.156Z INFO:     104.23.209.163:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:03:38.534Z INFO:     162.158.79.17:0 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+2026-02-22T20:03:43.013Z INFO:     104.23.209.163:0 - "GET /pair/voice/qr HTTP/1.1" 200 OK
+2026-02-22T20:03:46.974Z INFO:     104.23.211.51:0 - "WebSocket /" [accepted]
+2026-02-22T20:03:46.975Z INFO:     connection open
+2026-02-22T20:03:48.559Z INFO:     connection closed
+2026-02-22T20:03:48.559Z Voice handshake: client disconnected with code 1000
