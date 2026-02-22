@@ -253,3 +253,13 @@ Still something wrong with what we are sending back:
 2026-02-22T20:44:24.522Z INFO:     Application startup complete.
 2026-02-22T20:44:24.522Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to ...
 
+### Prompt 42
+
+It hasn't disconnected yet but I saw no response:
+
+2026-02-22T20:47:42.723Z INFO:     Started server process [25]
+2026-02-22T20:47:42.723Z INFO:     Waiting for application startup.
+2026-02-22T20:47:42.735Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:47:42.739Z INFO:     Application startup complete.
+2026-02-22T20:47:42.739Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to qui...
+

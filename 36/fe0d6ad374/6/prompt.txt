@@ -1226,3 +1226,31 @@ Still something wrong with what we are sending back:
 2026-02-22T20:45:37.097Z INFO:     connection closed
 
 That or we are terminating the connection
+
+---
+
+It hasn't disconnected yet but I saw no response:
+
+2026-02-22T20:47:42.723Z INFO:     Started server process [25]
+2026-02-22T20:47:42.723Z INFO:     Waiting for application startup.
+2026-02-22T20:47:42.735Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T20:47:42.739Z INFO:     Application startup complete.
+2026-02-22T20:47:42.739Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C to quit)
+2026-02-22T20:47:50.167Z INFO:     104.23.211.203:0 - "WebSocket /" [accepted]
+2026-02-22T20:47:50.169Z INFO:     connection open
+2026-02-22T20:47:50.380Z Voice connect: {"type":"req","id":"73e0b209-e856-47bf-a7d4-34afc387d06b","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T20:47:50.381Z Voice handshake: invalid token: (empty)
+2026-02-22T20:47:50.487Z INFO:     connection closed
+2026-02-22T20:47:58.175Z INFO:     172.70.135.188:0 - "WebSocket /" [accepted]
+2026-02-22T20:47:58.176Z INFO:     connection open
+2026-02-22T20:47:58.332Z Voice connect: {"type":"req","id":"0976856f-6c20-4aa3-b8ca-435319999b9c","method":"connect","params":{"minProtocol":3,"maxProtocol":3,"client":{"id":"gateway-client","displayName":"Rabbit R1","version":"20260217.1","platform":"android","mode":"node","deviceFamily":"R1"},"role":"operator","scopes":["operator.write"
+2026-02-22T20:47:58.334Z Voice authenticated: 1752b098
+2026-02-22T20:48:05.103Z Voice recv: {"type":"req","id":"87385f42-1412-4cc8-aaa1-cb186e982d63","method":"chat.send","params":{"sessionKey":"main","message":"Another test.","idempotencyKey":"7e5b9d12-f397-4d80-ab78-d1b96500a3b6"}}
+2026-02-22T20:48:05.103Z Voice chat.send: Another test.
+2026-02-22T20:48:07.894Z INFO:     10.0.1.101:45108 - "POST /internal/nanoclaw/typing HTTP/1.1" 200 OK
+2026-02-22T20:48:07.895Z Voice relay event: status
+2026-02-22T20:48:10.373Z Voice relay event: tool
+2026-02-22T20:48:10.379Z INFO:     10.0.1.101:45108 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:48:10.976Z Voice relay event: text
+2026-02-22T20:48:10.984Z INFO:     10.0.1.101:45108 - "POST /internal/nanoclaw/callback HTTP/1.1" 200 OK
+2026-02-22T20:48:15.980Z Voice relay: idle final: ✓
