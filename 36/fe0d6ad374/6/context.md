@@ -153,3 +153,13 @@ Let me go through the conversation chronologically:
 
 Still saying gateway is unreachable
 
+### Prompt 29
+
+Same error, but the connection seemed to come through:
+
+2026-02-22T19:55:39.040Z INFO:     Started server process [25]
+2026-02-22T19:55:39.040Z INFO:     Waiting for application startup.
+2026-02-22T19:55:39.057Z Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — Claude Code sessions will fail. Set one of these environment variables.
+2026-02-22T19:55:39.061Z INFO:     Application startup complete.
+2026-02-22T19:55:39.062Z INFO:     Uvicorn running on http://0.0.0.0:4030 (Press CTRL+C t...
+

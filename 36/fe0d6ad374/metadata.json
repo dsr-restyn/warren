@@ -49,7 +49,6 @@
     "server/Dockerfile",
     "server/config.yaml.example",
     "server/entrypoint.sh",
-    "server/pyproject.toml",
     "server/settings.html",
     "server/src/warren/__main__.py",
     "server/src/warren/adapters/nanoclaw.py",
@@ -59,6 +58,7 @@
     "server/src/warren/db.py",
     "server/src/warren/ipc.py",
     "server/src/warren/nanoclaw_db.py",
+    "server/src/warren/voice.py",
     "server/tests/test_adapters.py",
     "server/tests/test_app.py",
     "server/tests/test_claude_runner.py",
@@ -122,10 +122,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3816,
-    "cache_creation_tokens": 456254,
-    "cache_read_tokens": 20381878,
-    "output_tokens": 30372,
-    "api_call_count": 221
+    "input_tokens": 3813,
+    "cache_creation_tokens": 425251,
+    "cache_read_tokens": 20307152,
+    "output_tokens": 29584,
+    "api_call_count": 218
   }
 }
