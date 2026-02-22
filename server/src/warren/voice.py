@@ -30,6 +30,10 @@ from warren.voice_protocol import (
 logger = logging.getLogger(__name__)
 
 TICK_INTERVAL = 15
+IDLE_FINAL_TIMEOUT = 5.0  # seconds with no events before sending final
+
+# device.id -> device_token mapping for reconnection without auth
+_device_tokens: dict[str, str] = {}
 
 
 async def voice_handler(
@@ -47,15 +51,9 @@ async def voice_handler(
 
     await ws.accept()
 
-    # Check for token in query params (some clients send it in the URL)
-    query_token = ws.query_params.get("token", "")
-    if query_token:
-        logger.warning("Voice: token found in query params")
-
     # --- Handshake ---
     nonce = secrets.token_hex(16)
-    challenge = json.dumps(build_challenge(nonce))
-    await ws.send_text(challenge)
+    await ws.send_text(json.dumps(build_challenge(nonce)))
 
     try:
         data = await asyncio.wait_for(ws.receive(), timeout=10.0)
@@ -64,33 +62,23 @@ async def voice_handler(
         return
 
     if data.get("type") == "websocket.disconnect":
-        code = data.get("code", "?")
-        logger.warning("Voice handshake: client disconnected with code %s", code)
         return
 
     raw = data.get("text") or ""
     if not raw and data.get("bytes"):
         raw = data["bytes"].decode("utf-8", errors="replace")
-
     if not raw:
-        logger.warning("Voice handshake: empty message received")
         return
 
-    logger.warning("Voice connect msg: %s", raw[:500])
+    logger.warning("Voice connect: %s", raw[:300])
 
     try:
         msg = parse_frame(raw)
     except ValueError:
-        logger.warning("Voice handshake: invalid frame: %s", raw[:200])
         await ws.close()
         return
 
-    # Expect: {"type": "req", "id": "...", "method": "connect", "params": {...}}
     if msg.get("type") != "req" or msg.get("method") != "connect":
-        logger.warning(
-            "Voice handshake: expected req/connect, got %s/%s",
-            msg.get("type"), msg.get("method"),
-        )
         await ws.close()
         return
 
@@ -99,10 +87,12 @@ async def voice_handler(
     auth = params.get("auth", {})
     token = auth.get("token", "") or auth.get("deviceToken", "")
 
-    # Fall back to query param token if not in connect message
-    if not token and query_token:
-        token = query_token
-        logger.warning("Voice: using query param token")
+    # Fall back to remembered device token for reconnection
+    device_info = params.get("device", {})
+    hw_device_id = device_info.get("id", "")
+    if not token and hw_device_id and hw_device_id in _device_tokens:
+        token = _device_tokens[hw_device_id]
+        logger.warning("Voice: using remembered token for device %s", hw_device_id[:16])
 
     if not await db.validate_device_token(token):
         tok_preview = token[:8] if token else "(empty)"
@@ -111,9 +101,13 @@ async def voice_handler(
         await ws.close()
         return
 
+    # Remember device.id -> token for reconnection
+    if hw_device_id:
+        _device_tokens[hw_device_id] = token
+
     device_id = token[:8]
     await ws.send_text(json.dumps(build_hello_ok(request_id, token)))
-    logger.info("Voice client authenticated: %s", device_id)
+    logger.warning("Voice authenticated: %s", device_id)
 
     # --- Session state ---
     active_session_id: str | None = None
@@ -150,7 +144,6 @@ async def voice_handler(
         params = msg.get("params", {})
         message = params.get("message", "")
         if not message:
-            logger.warning("Voice chat.send: empty message")
             return
 
         logger.warning("Voice chat.send: %s", message[:100])
@@ -205,19 +198,45 @@ async def voice_handler(
         """Relay session events to voice client as chat events."""
         nonlocal event_queue, chat_seq
         accumulated_text = ""
+        idle_since: float | None = None  # time of last event
         try:
             while True:
                 if not event_queue:
                     await asyncio.sleep(0.1)
                     continue
                 try:
-                    event = await asyncio.wait_for(event_queue.get(), timeout=1.0)
+                    event = await asyncio.wait_for(
+                        event_queue.get(), timeout=1.0,
+                    )
                 except asyncio.TimeoutError:
+                    # If we have accumulated text and no events for a while,
+                    # send final so the R1 can do TTS
+                    if accumulated_text and idle_since is not None:
+                        import time
+                        elapsed = time.monotonic() - idle_since
+                        if elapsed >= IDLE_FINAL_TIMEOUT:
+                            chat_seq += 1
+                            session_key = active_session_id or ""
+                            chat_msg = build_chat_event(
+                                session_key, run_id, chat_seq,
+                                "final", accumulated_text,
+                            )
+                            logger.warning(
+                                "Voice relay: idle final: %s",
+                                accumulated_text[:80],
+                            )
+                            await ws.send_text(json.dumps(chat_msg))
+                            accumulated_text = ""
+                            idle_since = None
                     continue
+
+                import time
+                idle_since = time.monotonic()
 
                 session_key = active_session_id or ""
                 event_type = event.get("type")
-                logger.warning("Voice relay got event: %s", event_type)
+                logger.warning("Voice relay event: %s", event_type)
+
                 if event_type == "text":
                     content = event.get("content", "")
                     if content:
@@ -227,15 +246,31 @@ async def voice_handler(
                             session_key, run_id, chat_seq, "delta", content,
                         )
                         await ws.send_text(json.dumps(chat_msg))
+
+                elif event_type == "tool":
+                    # Send tool activity as delta to keep R1 engaged
+                    tool_name = event.get("tool", "")
+                    summary = event.get("summary", "")
+                    hint = summary or f"Using {tool_name}..."
+                    chat_seq += 1
+                    chat_msg = build_chat_event(
+                        session_key, run_id, chat_seq, "delta", hint,
+                    )
+                    await ws.send_text(json.dumps(chat_msg))
+
                 elif event_type == "result":
                     summary = event.get("summary", "") or accumulated_text
                     chat_seq += 1
                     chat_msg = build_chat_event(
                         session_key, run_id, chat_seq, "final", summary,
                     )
-                    logger.warning("Voice relay sending final: %s", summary[:100])
+                    logger.warning(
+                        "Voice relay final: %s", summary[:80],
+                    )
                     await ws.send_text(json.dumps(chat_msg))
                     accumulated_text = ""
+                    idle_since = None
+
         except WebSocketDisconnect:
             logger.warning("Voice relay: WS disconnected")
         except Exception as e:
