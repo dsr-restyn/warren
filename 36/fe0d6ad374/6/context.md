@@ -41,3 +41,19 @@ What do I need to configure to make this work?
 
 Seems the r1 creation is cached, did we bump the version when we fixed the client hack that nanoclaw did?
 
+### Prompt 8
+
+I had nanoclaw do some work and now our git is a little wonky, can you fix it?
+
+### Prompt 9
+
+take a look at our ntfy.sh feature branch and tell me if its good to merge and if so how to deploy
+
+### Prompt 10
+
+No its theres a PR in the warren repo
+
+### Prompt 11
+
+yeah close it and implement fresh
+
