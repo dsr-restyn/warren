@@ -12,7 +12,7 @@ from warren.config import WorkflowConfig
 @pytest.fixture
 async def client(tmp_path):
     """Test client with in-memory DB and mock config."""
-    from warren.adapters.direct import DirectAdapter
+    from warren.adapters.nanoclaw import NanoClawAdapter
     from warren.app import create_app
     from warren.config import Settings, load_config
     from warren.db import Database
@@ -50,7 +50,7 @@ async def client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
     await adapter.start()
     app.state.adapter = adapter
     app.state.event_queues = {}
@@ -184,14 +184,15 @@ class TestSessions:
         assert resp.status_code == 200
         assert resp.json() == []
 
-    async def test_create_session_missing_repo(self, client):
+    async def test_create_session_unknown_repo_allowed(self, client):
+        """NanoClaw backend allows unknown repos (managed externally)."""
         headers = await self._auth_header(client)
         resp = await client.post(
             "/sessions",
             json={"repo": "nonexistent", "message": "hello"},
             headers=headers,
         )
-        assert resp.status_code == 404
+        assert resp.status_code == 200
 
 
 class TestCommands:

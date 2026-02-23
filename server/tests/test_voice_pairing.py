@@ -5,7 +5,7 @@ import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
 
-from warren.adapters.direct import DirectAdapter
+from warren.adapters.nanoclaw import NanoClawAdapter
 from warren.app import create_app
 from warren.config import Settings, load_config
 from warren.db import Database
@@ -19,7 +19,6 @@ async def _make_client(tmp_path, voice_enabled: bool):
     settings = Settings(
         db=str(tmp_path / "test.db"),
         config=str(config_file),
-        backend="direct",
         admin_token="admin123",
         voice_enabled=voice_enabled,
     )
@@ -30,7 +29,7 @@ async def _make_client(tmp_path, voice_enabled: bool):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
     await adapter.start()
     app.state.adapter = adapter
 

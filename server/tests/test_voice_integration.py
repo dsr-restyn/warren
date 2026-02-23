@@ -9,7 +9,7 @@ import pytest
 import yaml
 from starlette.testclient import TestClient
 
-from warren.adapters.direct import DirectAdapter
+from warren.adapters.nanoclaw import NanoClawAdapter
 from warren.app import create_app
 from warren.bus import SessionBus
 from warren.config import Settings, load_config
@@ -27,7 +27,6 @@ def voice_app(tmp_path):
     settings = Settings(
         db=str(tmp_path / "test.db"),
         config=str(config_file),
-        backend="direct",
         admin_token="admin123",
         voice_enabled=True,
     )
@@ -46,7 +45,7 @@ async def client(voice_app):
     app.state.config = load_config(settings.config)
     app.state.settings = settings
 
-    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
     await adapter.start()
     # Mock send so the adapter never tries to spawn a real subprocess
     adapter.send = AsyncMock()

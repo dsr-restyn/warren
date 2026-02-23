@@ -193,11 +193,11 @@ def test_save_repos_updates_model_and_prompt(tmp_path):
 
 
 def test_settings_backend_defaults():
-    """Settings defaults to 'direct' backend."""
+    """Settings defaults to 'nanoclaw' backend."""
     from warren.config import Settings
 
     s = Settings(anthropic_api_key="sk-test")
-    assert s.backend == "direct"
+    assert s.backend == "nanoclaw"
     assert s.data_dir == "data"
 
 

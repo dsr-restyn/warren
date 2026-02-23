@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     config: str = "config.yaml"
     anthropic_api_key: str = ""
     admin_token: str = ""
-    backend: str = "direct"
+    backend: str = "nanoclaw"
     data_dir: str = "data"
     nanoclaw_db: str = ""
     nanoclaw_ipc_dir: str = ""

@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 @pytest.fixture
 async def authed_client(tmp_path):
     """Test client with auth already done."""
-    from warren.adapters.direct import DirectAdapter
+    from warren.adapters.nanoclaw import NanoClawAdapter
     from warren.app import create_app
     from warren.config import Settings, load_config
     from warren.db import Database
@@ -34,7 +34,7 @@ async def authed_client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = DirectAdapter(claude_bin="claude", max_concurrent=2)
+    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
     await adapter.start()
     app.state.adapter = adapter
     app.state.event_queues = {}
@@ -72,12 +72,13 @@ class TestCreateSession:
             data = resp.json()
             assert "session_id" in data
 
-    async def test_unknown_repo_returns_404(self, authed_client):
+    async def test_unknown_repo_allowed(self, authed_client):
+        """NanoClaw backend allows unknown repos (managed externally)."""
         resp = await authed_client.post("/sessions", json={
             "repo": "nonexistent",
             "message": "hello",
         })
-        assert resp.status_code == 404
+        assert resp.status_code == 200
 
 
 class TestSSEStream:

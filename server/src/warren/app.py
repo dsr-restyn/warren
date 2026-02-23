@@ -18,7 +18,6 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from warren.adapters import BackendMessage
-from warren.adapters.direct import DirectAdapter
 from warren.auth import (
     confirm_pairing,
     generate_creation_qr_png,
@@ -71,18 +70,12 @@ def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
 
 def create_adapter(settings: Settings, config):
     """Create the backend adapter based on settings."""
-    if settings.backend == "direct":
-        backend_cfg = config.backend_config.get("direct", {})
-        return DirectAdapter(
-            claude_bin=backend_cfg.get("claude_bin", settings.claude_bin),
-            max_concurrent=backend_cfg.get("max_concurrent", config.max_concurrent_sessions),
-        )
-    if settings.backend == "nanoclaw":
-        from warren.adapters.nanoclaw import NanoClawAdapter
+    from warren.adapters.nanoclaw import NanoClawAdapter
 
-        db_path, ipc_dir = _nanoclaw_paths(settings, config)
-        return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
-    raise ValueError(f"Unknown backend: {settings.backend}")
+    if settings.backend != "nanoclaw":
+        raise ValueError(f"Unknown backend: {settings.backend}")
+    db_path, ipc_dir = _nanoclaw_paths(settings, config)
+    return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
 
 
 async def event_pump(adapter, bus: SessionBus, db):
