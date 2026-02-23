@@ -168,7 +168,7 @@ WARREN_DEV=1 uv run python -m warren
 | File | Purpose |
 |---|---|
 | `server/src/warren/app.py` | FastAPI app, endpoints, SSE streaming |
-| `server/src/warren/claude_runner.py` | Claude CLI subprocess manager |
+| `server/src/warren/adapters/nanoclaw.py` | NanoClaw IPC adapter |
 | `server/src/warren/lifecycle.py` | Background session lifecycle sweep |
 | `server/src/warren/auth.py` | QR pairing, device tokens |
 | `server/src/warren/db.py` | SQLite (sessions, tokens, messages) |

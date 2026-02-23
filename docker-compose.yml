@@ -15,9 +15,7 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - WARREN_CONFIG=/data/config.yaml
       - WARREN_DB=/data/warren.db
-      - WARREN_CLAUDE_BIN=/usr/local/bin/claude
       - WARREN_ADMIN_TOKEN=${WARREN_ADMIN_TOKEN}
-      - WARREN_BACKEND=${WARREN_BACKEND:-direct}
       - WARREN_NANOCLAW_DB=/data/nanoclaw/store/messages.db
       - WARREN_NANOCLAW_IPC_DIR=/data/nanoclaw/ipc
       - WARREN_VOICE_ENABLED=${WARREN_VOICE_ENABLED:-false}
