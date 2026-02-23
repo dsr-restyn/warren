@@ -57,12 +57,10 @@ class Settings(BaseSettings):
 
     host: str = "0.0.0.0"
     port: int = 4030
-    claude_bin: str = "claude"
     db: str = "warren.db"
     config: str = "config.yaml"
     anthropic_api_key: str = ""
     admin_token: str = ""
-    backend: str = "nanoclaw"
     data_dir: str = "data"
     nanoclaw_db: str = ""
     nanoclaw_ipc_dir: str = ""

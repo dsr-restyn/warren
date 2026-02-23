@@ -10,7 +10,6 @@
   let sessions = [];
   let eventSource = null;
   let sttRec = null; // active SpeechRecognition instance
-  let backendType = "direct";
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let workflowSteps = []; // [{index, total, status, text}]
 
@@ -311,22 +310,9 @@
         break;
       }
       case "tool": {
-        if (event.summary !== undefined) {
-          // NanoClaw path: immediate one-liner
-          flushToolBuffer();
-          const label = event.tool + " " + event.summary;
-          appendRawMsg("msg-tool", label);
-        } else {
-          // Direct adapter path: buffer and batch
-          const label = event.file
-            ? event.action + " " + event.file
-            : event.cmd
-            ? "$ " + event.cmd
-            : event.action;
-          toolBuffer.push(label);
-          clearTimeout(toolFlushTimer);
-          toolFlushTimer = setTimeout(flushToolBuffer, 300);
-        }
+        flushToolBuffer();
+        const label = event.tool + " " + event.summary;
+        appendRawMsg("msg-tool", label);
         break;
       }
       case "result":
@@ -697,14 +683,8 @@
         initialMsg.focus();
       } else {
         try {
-          let repoName = "";
-          if (backendType !== "nanoclaw") {
-            const repos = await Warren.fetchRepos();
-            repoName = Object.keys(repos)[0];
-            if (!repoName) { appendRawMsg("msg-error", "No repos configured"); return; }
-          }
           const prompt = composeWorkflowPrompt(item.steps);
-          const data = await Warren.createSession(repoName, prompt);
+          const data = await Warren.createSession("", prompt);
           openSession({ id: data.session_id, name: data.name, repo: data.repo });
         } catch (err) {
           appendRawMsg("msg-error", "Failed to create session");
@@ -726,16 +706,7 @@
     }
 
     try {
-      let repoName = "";
-      if (backendType !== "nanoclaw") {
-        const repos = await Warren.fetchRepos();
-        repoName = Object.keys(repos)[0];
-        if (!repoName) {
-          appendRawMsg("msg-error", "No repos configured");
-          return;
-        }
-      }
-      const data = await Warren.createSession(repoName, item.prompt);
+      const data = await Warren.createSession("", item.prompt);
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
     } catch (err) {
       appendRawMsg("msg-error", "Failed to create session");
@@ -769,46 +740,17 @@
 
   // -- New Session View --
 
-  async function loadRepos() {
+  function loadRepos() {
     const repoLabel = repoSelect.previousElementSibling;
-    if (backendType === "nanoclaw") {
-      repoSelect.style.display = "none";
-      if (repoLabel) repoLabel.style.display = "none";
-      initialMsg.focus();
-      return;
-    }
-    try {
-      const repos = await Warren.fetchRepos();
-      const names = Object.keys(repos);
-      repoSelect.textContent = "";
-      names.forEach((name) => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        repoSelect.appendChild(opt);
-      });
-      // Auto-hide repo picker if only one repo
-      if (names.length <= 1) {
-        repoSelect.style.display = "none";
-        if (repoLabel) repoLabel.style.display = "none";
-      } else {
-        repoSelect.style.display = "";
-        if (repoLabel) repoLabel.style.display = "";
-      }
-      initialMsg.focus();
-    } catch (err) {
-      repoSelect.textContent = "";
-      const opt = document.createElement("option");
-      opt.textContent = "Error loading repos";
-      repoSelect.appendChild(opt);
-    }
+    repoSelect.style.display = "none";
+    if (repoLabel) repoLabel.style.display = "none";
+    initialMsg.focus();
   }
 
   async function startSession() {
     const repo = repoSelect.value || "";
     const msg = initialMsg.value.trim();
     if (!msg) return;
-    if (!repo && backendType !== "nanoclaw") return;
 
     const wfSteps = initialMsg.dataset.workflowSteps;
     let finalMsg = msg;
@@ -999,10 +941,6 @@
   async function initialize() {
     const result = Warren.initFromUrl();
     if (result.ok) {
-      try {
-        const info = await Warren.fetchBackend();
-        backendType = info.backend || "direct";
-      } catch (_) { /* default to direct */ }
       showView("sessions");
       return;
     }

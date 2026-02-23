@@ -46,10 +46,6 @@ const Warren = (() => {
     return { ok: true };
   }
 
-  async function fetchBackend() {
-    return _fetch("/backend");
-  }
-
   async function fetchRepos() {
     return _fetch("/repos");
   }
@@ -150,7 +146,6 @@ const Warren = (() => {
   return {
     init,
     initFromUrl,
-    fetchBackend,
     fetchRepos,
     listSessions,
     createSession,

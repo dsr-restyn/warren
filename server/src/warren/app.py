@@ -69,11 +69,9 @@ def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
 
 
 def create_adapter(settings: Settings, config):
-    """Create the backend adapter based on settings."""
+    """Create the NanoClaw backend adapter."""
     from warren.adapters.nanoclaw import NanoClawAdapter
 
-    if settings.backend != "nanoclaw":
-        raise ValueError(f"Unknown backend: {settings.backend}")
     db_path, ipc_dir = _nanoclaw_paths(settings, config)
     return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
 
@@ -304,10 +302,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
 
     # -- Repos --
 
-    @app.get("/backend")
-    async def get_backend(request: Request, _token: str = Depends(require_auth)):
-        return {"backend": request.app.state.settings.backend}
-
     @app.get("/repos")
     async def list_repos(request: Request, _token: str = Depends(require_auth)):
         config = request.app.state.config
@@ -457,7 +451,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         config = request.app.state.config
-        settings = request.app.state.settings
         adapter = app.state.adapter
 
         repo_path = ""
@@ -470,8 +463,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
             repo_path = repo_config.path
             model = repo_config.model
             append_system_prompt = repo_config.append_system_prompt
-        elif repo_name and settings.backend != "nanoclaw":
-            raise HTTPException(status_code=404, detail=f"Unknown repo: {repo_name}")
 
         session_id = uuid.uuid4().hex
         name = body.name or f"{repo_name} session" if repo_name else "session"
@@ -624,24 +615,18 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         request: Request,
         _token: str = Depends(require_auth),
     ):
+        import os
+
         settings = request.app.state.settings
         result = {"warren": {"status": "ok"}}
 
-        if settings.backend == "nanoclaw":
-            import os
-
-            db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
-            if os.path.exists(db_path):
-                result["nanoclaw"] = {"status": "ok"}
-            else:
-                result["nanoclaw"] = {
-                    "status": "unavailable",
-                    "detail": "DB not found",
-                }
+        db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
+        if os.path.exists(db_path):
+            result["nanoclaw"] = {"status": "ok"}
         else:
-            result["backend"] = {
-                "status": "ok",
-                "type": settings.backend,
+            result["nanoclaw"] = {
+                "status": "unavailable",
+                "detail": "DB not found",
             }
 
         return result
@@ -660,9 +645,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
-        if settings.backend != "nanoclaw":
-            return {"tasks": []}
-
         db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
         from warren.nanoclaw_db import NanoClawDbReader
 
@@ -677,12 +659,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
-        if settings.backend != "nanoclaw":
-            raise HTTPException(
-                status_code=400,
-                detail="Not using NanoClaw backend",
-            )
-
         _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
 
@@ -705,12 +681,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
-        if settings.backend != "nanoclaw":
-            raise HTTPException(
-                status_code=400,
-                detail="Not using NanoClaw backend",
-            )
-
         _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
 

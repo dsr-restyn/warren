@@ -15,9 +15,7 @@ Before making changes, understand the codebase:
 - `server/src/warren/app.py` — FastAPI app factory, all endpoints, SSE streaming
 - `server/src/warren/adapters/` — Backend adapter interface and implementations
   - `__init__.py` — BackendAdapter protocol, BackendMessage, BackendEvent types
-  - `direct.py` — DirectAdapter (bare Claude CLI via subprocess)
-  - `nanoclaw.py` — NanoClawAdapter stub (file-based IPC)
-- `server/src/warren/claude_runner.py` — Claude CLI subprocess management
+  - `nanoclaw.py` — NanoClawAdapter (file-based IPC + HTTP callback)
 - `server/src/warren/config.py` — pydantic-settings (env) + YAML config
 - `server/src/warren/db.py` — SQLite via aiosqlite
 - `server/src/warren/lifecycle.py` — Background session lifecycle sweep
@@ -41,12 +39,6 @@ Before making changes, understand the codebase:
 1. Add route in `app.py` inside `create_app()`
 2. Add test in `tests/test_app.py`
 3. If it needs auth, use `Depends(require_auth)` or `Depends(require_admin)`
-
-### Add a backend adapter
-1. Create `server/src/warren/adapters/{name}.py` implementing `BackendAdapter`
-2. Add tests in `tests/test_adapters.py`
-3. Register in `create_adapter()` in `app.py`
-4. Add config section to `backend_config` in config.yaml
 
 ### Modify R1 UI
 1. Edit files in `creation/` (vanilla HTML/CSS/JS)

@@ -3,7 +3,7 @@
 ## What is this
 
 Warren bridges Rabbit R1 to Claude Code sessions over HTTPS. A FastAPI server
-manages Claude Code CLI subprocesses. An R1 Creation provides the 240x282 UI.
+communicates with NanoClaw via IPC. An R1 Creation provides the 240x282 UI.
 
 ## Commands
 
@@ -18,12 +18,10 @@ server/src/warren/
   app.py            # FastAPI, endpoints, SSE, WebSocket
   adapters/         # Backend adapter interface + implementations
     __init__.py     # BackendAdapter protocol, BackendMessage, BackendEvent
-    direct.py       # DirectAdapter (bare Claude CLI via subprocess)
     nanoclaw.py     # NanoClawAdapter (file-based IPC + HTTP callback)
   bus.py            # SessionBus pub/sub (multi-consumer event delivery)
   voice.py          # Voice WebSocket handler (OpenClaw protocol)
   voice_protocol.py # OpenClaw message builders/parsers
-  claude_runner.py  # Claude CLI subprocess manager
   lifecycle.py      # Background session lifecycle sweep
   auth.py           # QR pairing, device tokens, voice QR
   ipc.py            # NanoClaw IPC file writer (atomic JSON)
@@ -39,11 +37,6 @@ creation/           # R1 WebView (vanilla HTML/CSS/JS)
 
 ## Extension Points
 
-### Add a backend adapter
-Create `server/src/warren/adapters/{name}.py` implementing the `BackendAdapter`
-protocol from `warren.adapters`. Register it in `create_adapter()` in `app.py`.
-Add backend-specific config under `backend_config` in config.yaml.
-
 ### Add an API endpoint
 Add a route inside `create_app()` in `app.py`. Use `Depends(require_auth)` for
 device-token auth or `Depends(require_admin)` for admin-only access.
@@ -55,21 +48,21 @@ to Claude Code when working in the Warren repo.
 ### Key abstractions
 - `BackendAdapter` (`server/src/warren/adapters/__init__.py`) — protocol for AI backends
 - `BackendMessage` / `BackendEvent` — message types for adapter communication
-- `DirectAdapter` (`server/src/warren/adapters/direct.py`) — bare Claude CLI adapter
+- `NanoClawAdapter` (`server/src/warren/adapters/nanoclaw.py`) — NanoClaw IPC adapter
 - `SessionBus` (`server/src/warren/bus.py`) — pub/sub for multi-consumer event delivery
 - `Database` (`server/src/warren/db.py`) — SQLite via aiosqlite
 - `WarrenConfig` / `Settings` (`server/src/warren/config.py`) — YAML + env config
-- `NanoClawAdapter` (`server/src/warren/adapters/nanoclaw.py`) — NanoClaw IPC adapter
 - `NanoClawDbReader` (`server/src/warren/nanoclaw_db.py`) — read-only monitoring
 
 ### Deploy with NanoClaw
-Set `WARREN_BACKEND=nanoclaw` and configure `backend_config` in config.yaml:
+Configure `backend_config` in config.yaml or use environment variables:
 ```yaml
 backend_config:
   nanoclaw:
     ipc_dir: /opt/warren-data/ipc
     db_path: /opt/warren-data/nanoclaw.db
 ```
+Or set `WARREN_NANOCLAW_IPC_DIR` and `WARREN_NANOCLAW_DB` environment variables.
 Both services need the shared volume `/opt/warren-data/` mounted.
 NanoClaw needs `WARREN_CALLBACK_URL=http://warren:8000/internal/nanoclaw/callback`.
 
