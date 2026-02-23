@@ -237,36 +237,6 @@
 
   // -- Chat View --
 
-  let toolBuffer = [];
-  let toolFlushTimer = null;
-
-  function flushToolBuffer() {
-    if (toolBuffer.length === 0) return;
-    if (toolBuffer.length === 1) {
-      appendRawMsg("msg-tool", toolBuffer[0]);
-    } else {
-      const names = toolBuffer.map((t) => t.split(" ")[0]);
-      const unique = [...new Set(names)];
-      const summary = toolBuffer.length + " tools: " + unique.join(", ");
-      const group = document.createElement("div");
-      group.className = "msg msg-tool-group";
-      group.textContent = summary;
-      const details = toolBuffer.slice();
-      group.addEventListener("click", () => {
-        if (group.nextElementSibling && group.nextElementSibling.classList.contains("msg-tool")) return;
-        details.forEach((t) => {
-          const el = document.createElement("div");
-          el.className = "msg msg-tool";
-          el.textContent = t;
-          group.after(el);
-        });
-      });
-      chatMessages.appendChild(group);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-    toolBuffer = [];
-  }
-
   function appendRawMsg(cls, text) {
     const div = document.createElement("div");
     div.className = "msg " + cls;
@@ -298,7 +268,7 @@
   function handleEvent(event) {
     switch (event.type) {
       case "text": {
-        flushToolBuffer();
+
         const { steps, rest } = parseSteps(event.content);
         if (steps.length > 0) {
           workflowSteps = steps;
@@ -310,13 +280,11 @@
         break;
       }
       case "tool": {
-        flushToolBuffer();
-        const label = event.tool + " " + event.summary;
+        const label = event.tool + " " + (event.summary || "");
         appendRawMsg("msg-tool", label);
         break;
       }
       case "result":
-        flushToolBuffer();
         if (event.summary) appendRawMsg("msg-result", event.summary);
         updateChatStatus("waiting");
         Notify.fire();
@@ -327,14 +295,14 @@
         }, 50);
         break;
       case "status":
-        flushToolBuffer();
+
         updateChatStatus(event.state);
         if (event.state === "waiting") {
           Notify.fire();
         }
         break;
       case "error":
-        flushToolBuffer();
+
         appendRawMsg("msg-error", event.message || "Unknown error");
         updateChatStatus("error");
         break;

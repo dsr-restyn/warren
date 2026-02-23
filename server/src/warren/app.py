@@ -92,10 +92,8 @@ async def event_pump(adapter, bus: SessionBus, db):
             elif event_type == "result":
                 content = event.data.get("summary", "")
             elif event_type == "tool":
-                tool = event.data.get("action", event.data.get("tool", ""))
-                detail = event.data.get(
-                    "file", event.data.get("cmd", event.data.get("summary", ""))
-                )
+                tool = event.data.get("tool", "")
+                detail = event.data.get("summary", "")
                 content = f"{tool} {detail}".strip()
 
             if content:
