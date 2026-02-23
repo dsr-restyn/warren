@@ -1,0 +1,21 @@
+# tests/e2e/docker-compose.test.yml
+# Override for E2E testing — uses mock Claude CLI, no real API key needed.
+# Usage: docker compose -f docker-compose.yml -f tests/e2e/docker-compose.test.yml up -d
+
+services:
+  warren:
+    environment:
+      - ANTHROPIC_API_KEY=sk-test-mock
+      - WARREN_ADMIN_TOKEN=test-admin-token
+      - WARREN_INTERNAL_SECRET=test-internal-secret
+      - WARREN_VOICE_ENABLED=true
+      - WARREN_VOICE_PORT=443
+    ports:
+      - "14030:4030"
+
+  nanoclaw:
+    environment:
+      - ANTHROPIC_API_KEY=sk-test-mock
+      - WARREN_INTERNAL_SECRET=test-internal-secret
+    volumes:
+      - ./tests/e2e/mock-claude:/usr/local/bin/claude:ro
