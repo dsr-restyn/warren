@@ -996,12 +996,6 @@
 
   // -- Init --
 
-  // Attach API probe (triple-tap "WARREN://" title to activate)
-  if (typeof Probe !== "undefined") {
-    const probeTarget = document.querySelector("#view-sessions .title");
-    if (probeTarget) Probe.attach(probeTarget, sessionList);
-  }
-
   async function initialize() {
     const result = Warren.initFromUrl();
     if (result.ok) {
