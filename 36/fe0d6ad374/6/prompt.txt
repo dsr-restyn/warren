@@ -2605,3 +2605,7 @@ Please continue the conversation from where we left off without asking the user 
 ---
 
 run the e2e harness
+
+---
+
+Any chores to clean up? do we need to update the readme? claude.md?

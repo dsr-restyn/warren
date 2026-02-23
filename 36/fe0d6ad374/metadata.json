@@ -67,10 +67,7 @@
     "server/tests/test_monitor.py",
     "server/tests/test_nanoclaw_callback.py",
     "server/tests/test_nanoclaw_db.py",
-    "server/tests/test_streaming.py",
-    "tests/e2e/conftest.py",
-    "tests/e2e/docker-compose.test.yml",
-    "tests/e2e/test_pipeline_e2e.py"
+    "server/tests/test_streaming.py"
   ],
   "sessions": [
     {
@@ -124,10 +121,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3862,
-    "cache_creation_tokens": 451972,
-    "cache_read_tokens": 26518674,
-    "output_tokens": 34025,
-    "api_call_count": 267
+    "input_tokens": 3812,
+    "cache_creation_tokens": 428679,
+    "cache_read_tokens": 20855532,
+    "output_tokens": 31604,
+    "api_call_count": 217
   }
 }
