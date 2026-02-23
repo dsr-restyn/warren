@@ -1988,3 +1988,616 @@ Looks great! I was thinking, we should really create some kind of testing harnes
 ---
 
 Looks great!
+
+---
+
+subagent driven is fine
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/writing-plans
+
+# Writing Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+
+Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
+
+**Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+
+**Context:** This should be run in a dedicated worktree (created by brainstorming skill).
+
+**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
+
+## Bite-Sized Task Granularity
+
+**Each step is one action (2-5 minutes):**
+- "Write the failing test" - step
+- "Run it to make sure it fails" - step
+- "Implement the minimal code to make the test pass" - step
+- "Run the tests and make sure they pass" - step
+- "Commit" - step
+
+## Plan Document Header
+
+**Every plan MUST start with this header:**
+
+```markdown
+# [Feature Name] Implementation Plan
+
+> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+
+**Goal:** [One sentence describing what this builds]
+
+**Architecture:** [2-3 sentences about approach]
+
+**Tech Stack:** [Key technologies/libraries]
+
+---
+```
+
+## Task Structure
+
+````markdown
+### Task N: [Component Name]
+
+**Files:**
+- Create: `exact/path/to/file.py`
+- Modify: `exact/path/to/existing.py:123-145`
+- Test: `tests/exact/path/to/test.py`
+
+**Step 1: Write the failing test**
+
+```python
+def test_specific_behavior():
+    result = function(input)
+    assert result == expected
+```
+
+**Step 2: Run test to verify it fails**
+
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: FAIL with "function not defined"
+
+**Step 3: Write minimal implementation**
+
+```python
+def function(input):
+    return expected
+```
+
+**Step 4: Run test to verify it passes**
+
+Run: `pytest tests/path/test.py::test_name -v`
+Expected: PASS
+
+**Step 5: Commit**
+
+```bash
+git add tests/path/test.py src/path/file.py
+git commit -m "feat: add specific feature"
+```
+````
+
+## Remember
+- Exact file paths always
+- Complete code in plan (not "add validation")
+- Exact commands with expected output
+- Reference relevant skills with @ syntax
+- DRY, YAGNI, TDD, frequent commits
+
+## Execution Handoff
+
+After saving the plan, offer execution choice:
+
+**"Plan complete and saved to `docs/plans/<filename>.md`. Two execution options:**
+
+**1. Subagent-Driven (this session)** - I dispatch fresh subagent per task, review between tasks, fast iteration
+
+**2. Parallel Session (separate)** - Open new session with executing-plans, batch execution with checkpoints
+
+**Which approach?"**
+
+**If Subagent-Driven chosen:**
+- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
+- Stay in this session
+- Fresh subagent per task + code review
+
+**If Parallel Session chosen:**
+- Guide them to open new session in worktree
+- **REQUIRED SUB-SKILL:** New session uses superpowers:executing-plans
+
+
+ARGUMENTS: Create implementation plan from the design at docs/plans/2026-02-22-code-reduction-design.md
+
+---
+
+Base directory for this skill: /home/dakota/.claude/plugins/cache/claude-plugins-official/superpowers/4.3.0/skills/subagent-driven-development
+
+# Subagent-Driven Development
+
+Execute plan by dispatching fresh subagent per task, with two-stage review after each: spec compliance review first, then code quality review.
+
+**Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
+
+## When to Use
+
+```dot
+digraph when_to_use {
+    "Have implementation plan?" [shape=diamond];
+    "Tasks mostly independent?" [shape=diamond];
+    "Stay in this session?" [shape=diamond];
+    "subagent-driven-development" [shape=box];
+    "executing-plans" [shape=box];
+    "Manual execution or brainstorm first" [shape=box];
+
+    "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
+    "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
+    "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
+    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
+    "Stay in this session?" -> "subagent-driven-development" [label="yes"];
+    "Stay in this session?" -> "executing-plans" [label="no - parallel session"];
+}
+```
+
+**vs. Executing Plans (parallel session):**
+- Same session (no context switch)
+- Fresh subagent per task (no context pollution)
+- Two-stage review after each task: spec compliance first, then code quality
+- Faster iteration (no human-in-loop between tasks)
+
+## The Process
+
+```dot
+digraph process {
+    rankdir=TB;
+
+    subgraph cluster_per_task {
+        label="Per Task";
+        "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
+        "Implementer subagent asks questions?" [shape=diamond];
+        "Answer questions, provide context" [shape=box];
+        "Implementer subagent implements, tests, commits, self-reviews" [shape=box];
+        "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [shape=box];
+        "Spec reviewer subagent confirms code matches spec?" [shape=diamond];
+        "Implementer subagent fixes spec gaps" [shape=box];
+        "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [shape=box];
+        "Code quality reviewer subagent approves?" [shape=diamond];
+        "Implementer subagent fixes quality issues" [shape=box];
+        "Mark task complete in TodoWrite" [shape=box];
+    }
+
+    "Read plan, extract all tasks with full text, note context, create TodoWrite" [shape=box];
+    "More tasks remain?" [shape=diamond];
+    "Dispatch final code reviewer subagent for entire implementation" [shape=box];
+    "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+
+    "Read plan, extract all tasks with full text, note context, create TodoWrite" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer subagent asks questions?";
+    "Implementer subagent asks questions?" -> "Answer questions, provide context" [label="yes"];
+    "Answer questions, provide context" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Implementer subagent asks questions?" -> "Implementer subagent implements, tests, commits, self-reviews" [label="no"];
+    "Implementer subagent implements, tests, commits, self-reviews" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)";
+    "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" -> "Spec reviewer subagent confirms code matches spec?";
+    "Spec reviewer subagent confirms code matches spec?" -> "Implementer subagent fixes spec gaps" [label="no"];
+    "Implementer subagent fixes spec gaps" -> "Dispatch spec reviewer subagent (./spec-reviewer-prompt.md)" [label="re-review"];
+    "Spec reviewer subagent confirms code matches spec?" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="yes"];
+    "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" -> "Code quality reviewer subagent approves?";
+    "Code quality reviewer subagent approves?" -> "Implementer subagent fixes quality issues" [label="no"];
+    "Implementer subagent fixes quality issues" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="re-review"];
+    "Code quality reviewer subagent approves?" -> "Mark task complete in TodoWrite" [label="yes"];
+    "Mark task complete in TodoWrite" -> "More tasks remain?";
+    "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
+    "More tasks remain?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
+    "Dispatch final code reviewer subagent for entire implementation" -> "Use superpowers:finishing-a-development-branch";
+}
+```
+
+## Prompt Templates
+
+- `./implementer-prompt.md` - Dispatch implementer subagent
+- `./spec-reviewer-prompt.md` - Dispatch spec compliance reviewer subagent
+- `./code-quality-reviewer-prompt.md` - Dispatch code quality reviewer subagent
+
+## Example Workflow
+
+```
+You: I'm using Subagent-Driven Development to execute this plan.
+
+[Read plan file once: docs/plans/feature-plan.md]
+[Extract all 5 tasks with full text and context]
+[Create TodoWrite with all tasks]
+
+Task 1: Hook installation script
+
+[Get Task 1 text and context (already extracted)]
+[Dispatch implementation subagent with full task text + context]
+
+Implementer: "Before I begin - should the hook be installed at user or system level?"
+
+You: "User level (~/.config/superpowers/hooks/)"
+
+Implementer: "Got it. Implementing now..."
+[Later] Implementer:
+  - Implemented install-hook command
+  - Added tests, 5/5 passing
+  - Self-review: Found I missed --force flag, added it
+  - Committed
+
+[Dispatch spec compliance reviewer]
+Spec reviewer: ✅ Spec compliant - all requirements met, nothing extra
+
+[Get git SHAs, dispatch code quality reviewer]
+Code reviewer: Strengths: Good test coverage, clean. Issues: None. Approved.
+
+[Mark Task 1 complete]
+
+Task 2: Recovery modes
+
+[Get Task 2 text and context (already extracted)]
+[Dispatch implementation subagent with full task text + context]
+
+Implementer: [No questions, proceeds]
+Implementer:
+  - Added verify/repair modes
+  - 8/8 tests passing
+  - Self-review: All good
+  - Committed
+
+[Dispatch spec compliance reviewer]
+Spec reviewer: ❌ Issues:
+  - Missing: Progress reporting (spec says "report every 100 items")
+  - Extra: Added --json flag (not requested)
+
+[Implementer fixes issues]
+Implementer: Removed --json flag, added progress reporting
+
+[Spec reviewer reviews again]
+Spec reviewer: ✅ Spec compliant now
+
+[Dispatch code quality reviewer]
+Code reviewer: Strengths: Solid. Issues (Important): Magic number (100)
+
+[Implementer fixes]
+Implementer: Extracted PROGRESS_INTERVAL constant
+
+[Code reviewer reviews again]
+Code reviewer: ✅ Approved
+
+[Mark Task 2 complete]
+
+...
+
+[After all tasks]
+[Dispatch final code-reviewer]
+Final reviewer: All requirements met, ready to merge
+
+Done!
+```
+
+## Advantages
+
+**vs. Manual execution:**
+- Subagents follow TDD naturally
+- Fresh context per task (no confusion)
+- Parallel-safe (subagents don't interfere)
+- Subagent can ask questions (before AND during work)
+
+**vs. Executing Plans:**
+- Same session (no handoff)
+- Continuous progress (no waiting)
+- Review checkpoints automatic
+
+**Efficiency gains:**
+- No file reading overhead (controller provides full text)
+- Controller curates exactly what context is needed
+- Subagent gets complete information upfront
+- Questions surfaced before work begins (not after)
+
+**Quality gates:**
+- Self-review catches issues before handoff
+- Two-stage review: spec compliance, then code quality
+- Review loops ensure fixes actually work
+- Spec compliance prevents over/under-building
+- Code quality ensures implementation is well-built
+
+**Cost:**
+- More subagent invocations (implementer + 2 reviewers per task)
+- Controller does more prep work (extracting all tasks upfront)
+- Review loops add iterations
+- But catches issues early (cheaper than debugging later)
+
+## Red Flags
+
+**Never:**
+- Start implementation on main/master branch without explicit user consent
+- Skip reviews (spec compliance OR code quality)
+- Proceed with unfixed issues
+- Dispatch multiple implementation subagents in parallel (conflicts)
+- Make subagent read plan file (provide full text instead)
+- Skip scene-setting context (subagent needs to understand where task fits)
+- Ignore subagent questions (answer before letting them proceed)
+- Accept "close enough" on spec compliance (spec reviewer found issues = not done)
+- Skip review loops (reviewer found issues = implementer fixes = review again)
+- Let implementer self-review replace actual review (both are needed)
+- **Start code quality review before spec compliance is ✅** (wrong order)
+- Move to next task while either review has open issues
+
+**If subagent asks questions:**
+- Answer clearly and completely
+- Provide additional context if needed
+- Don't rush them into implementation
+
+**If reviewer finds issues:**
+- Implementer (same subagent) fixes them
+- Reviewer reviews again
+- Repeat until approved
+- Don't skip the re-review
+
+**If subagent fails task:**
+- Dispatch fix subagent with specific instructions
+- Don't try to fix manually (context pollution)
+
+## Integration
+
+**Required workflow skills:**
+- **superpowers:using-git-worktrees** - REQUIRED: Set up isolated workspace before starting
+- **superpowers:writing-plans** - Creates the plan this skill executes
+- **superpowers:requesting-code-review** - Code review template for reviewer subagents
+- **superpowers:finishing-a-development-branch** - Complete development after all tasks
+
+**Subagents should use:**
+- **superpowers:test-driven-development** - Subagents follow TDD for each task
+
+**Alternative workflow:**
+- **superpowers:executing-plans** - Use for parallel session instead of same-session execution
+
+---
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+Analysis:
+Let me chronologically analyze the conversation:
+
+1. **Session continuation**: This session continues from a previous one that dealt with:
+   - Voice TTS investigation (set aside)
+   - Security audit and fixes (completed, committed as `9d6af80`)
+   - Deployment via Dokploy
+
+2. **First issue - WARREN_INTERNAL_SECRET not reaching containers (503 errors)**:
+   - User posted logs showing all `/internal/nanoclaw/*` endpoints returning 503
+   - I read `config.py` and identified `env_prefix: "WARREN_"` means env var is `WARREN_INTERNAL_SECRET`
+   - The 503 indicated Warren's `internal_secret` was empty
+   - I asked user to check both services have the env var
+
+3. **User identifies the root cause**: "you need to add it to the docker compose file in the repo. Dokploy is passing it into the env but docker isnt using it for anything"
+   - I read `docker-compose.yml` and confirmed `WARREN_INTERNAL_SECRET` wasn't passed to either service
+   - Added `WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}` to both warren and nanoclaw services
+   - Committed as `67460bc`, pushed
+
+4. **Second issue - 403 errors instead of 503**:
+   - User posted new logs showing 403 Forbidden
+   - I checked the NanoClaw warren.ts channel code - looked correct
+   - Checked the submodule pointer: warren submodule was at `ab8101e` but standalone nanoclaw had `4bb72cc` (the security commit)
+   - Classic submodule gotcha - the security changes were never deployed
+   - Updated submodule: `git -C nanoclaw checkout 4bb72cc`
+   - Committed as `0cfd8ad`, pushed
+
+5. **User confirms working**: "looks good now!"
+
+6. **Brainstorming code reduction**:
+   - User: "Can we brainstorm ways to reduce our code footprint?"
+   - Invoked `superpowers:brainstorming` skill
+   - Created task tracking (Tasks 25-29)
+   - Launched Explore subagent for thorough codebase inventory
+
+7. **Clarifying questions phase**:
+   - "Are you still using the browser-based Creation UI?" → "Both" (voice + creation)
+   - "Should we remove DirectAdapter?" → "Remove it"
+   - "probe.js and hardware.js?" → "Remove both"
+   - "Monitor view?" → User says "I actually think that will become the primary use case for the warren creation now that I dont need to spawn sessions or type at all really. I do like see the tool use output."
+   - "Session creation from browser?" → "Voice creates sessions"
+
+8. **Three approaches proposed**:
+   - A: Surgical removal (recommended)
+   - B: Creation UI pivot to monitor-only
+   - C: Architecture simplification
+   - User chose: "Sounds good, lets go with A as a starting point"
+
+9. **Design presentation (section by section)**:
+   - Section 1: Remove DirectAdapter + ClaudeRunner (~500 lines) → "so far so good"
+   - Section 2: Remove dead Creation JS (~280 lines) → "great"
+   - Section 3: Clean up config and endpoints (~80 lines)
+     - Discovered `backendType` variable used throughout app.js
+     - Discovered hardware.js is actually needed (scroll wheel, side button)
+     - Revised: keep hardware.js, only remove probe.js
+     - User approved: "yup!"
+   - Section 4: Summary (~860 lines total) → "Looks great!"
+
+10. **User adds R1 test harness idea**: "we should really create some kind of testing harness that you can run that emulates that R1"
+    - Asked scope → "Full E2E"
+    - Asked target → "Local compose"
+
+11. **Section 5: R1 Test Harness design presented** → "Looks great!"
+
+12. **Design doc written and committed** as `24bc5a3`
+
+13. **Execution approach**: User chose "subagent driven is fine"
+
+14. **Writing-plans skill invoked**: Created detailed implementation plan with 12 tasks
+    - Plan saved to `docs/plans/2026-02-22-code-reduction-plan.md`
+    - Committed as `2224bb0`
+    - Important revision during planning: hardware.js should NOT be deleted (it powers R1 scroll wheel + side button)
+
+15. **Subagent-driven development started**:
+    - Created batch task tracking (Tasks 30-34)
+    - Batch A (Tasks 1-2): Remove DirectAdapter + update fixtures
+    - Batch B (Task 3): Remove probe.js
+    - Batch C (Tasks 4-5): Backend config cleanup
+    - Batch D (Tasks 6-11): E2E test harness
+    - Task 12: Final verification
+
+16. **Batch A implementation completed**:
+    - Implementer subagent completed:
+      - Deleted 3 files (direct.py, claude_runner.py, test_claude_runner.py)
+      - Modified test_adapters.py (removed TestDirectAdapter)
+      - Updated 6 test fixtures
+      - Also modified app.py (removed DirectAdapter import, simplified create_adapter)
+      - Also modified config.py (changed backend default to "nanoclaw")
+      - Changed 2 tests from 404→200 for unknown repos (nanoclaw allows external repos)
+      - 146 tests pass, lint clean
+      - Committed as `264c6b1`
+
+17. **Spec review completed**: ✅ Pass - all requirements met
+
+Now I need to detail what was happening right before the summary request. The spec review for Batch A just completed with ✅. According to the subagent-driven-development skill, the next step would be the code quality review, then marking Batch A complete, then moving to Batch B.
+
+Key files and their states:
+- `docker-compose.yml` - now has WARREN_INTERNAL_SECRET for both services
+- `server/src/warren/adapters/direct.py` - DELETED
+- `server/src/warren/claude_runner.py` - DELETED
+- `server/tests/test_claude_runner.py` - DELETED
+- `server/src/warren/app.py` - DirectAdapter import removed, create_adapter simplified
+- `server/src/warren/config.py` - backend default changed to "nanoclaw"
+- 6 test files updated to use NanoClawAdapter
+- `docs/plans/2026-02-22-code-reduction-design.md` - design doc
+- `docs/plans/2026-02-22-code-reduction-plan.md` - implementation plan
+
+The plan file is the critical reference doc with all 12 tasks detailed.
+
+Summary:
+1. Primary Request and Intent:
+   - **Fix deployment issue**: `WARREN_INTERNAL_SECRET` env var wasn't being passed through docker-compose to containers (503s), then nanoclaw submodule pointer was stale (403s). Both fixed.
+   - **Code reduction brainstorm**: User wanted to reduce the Warren + NanoClaw code footprint now that PTT voice is the primary interface and NanoClaw is the only backend. After brainstorming, user chose "Approach A: Surgical removal" targeting ~860 lines.
+   - **R1 test harness**: User requested a full E2E test harness that emulates the R1 (voice PTT + Creation WebView) against a local docker-compose stack with mock Claude CLI.
+   - **Execute the plan**: User chose subagent-driven development to implement the 12-task plan in this session.
+
+2. Key Technical Concepts:
+   - **Submodule pointer gotcha**: Warren's nanoclaw submodule was pointing at `ab8101e` (pre-security) while standalone had `4bb72cc` (with internal secret auth). Deployed NanoClaw didn't have the auth code.
+   - **Docker Compose env passthrough**: Dokploy injects env vars into compose environment, but compose files must explicitly pass them to containers via `${VAR}` syntax.
+   - **DirectAdapter vs NanoClawAdapter**: DirectAdapter ran Claude CLI via subprocess (dev-only). NanoClawAdapter uses file-based IPC. Production is nanoclaw-only.
+   - **hardware.js is NOT dead code**: Originally targeted for deletion, but it powers R1 scroll wheel + side button bindings. Only probe.js is dead.
+   - **backendType in app.js**: Used throughout Creation JS to branch between direct (needs repo picker) and nanoclaw (repo optional). Since nanoclaw-only, all branches collapse.
+   - **Mock Claude CLI**: Shell script that outputs canned stream-json, making E2E tests fast, deterministic, and free (no API key).
+   - **Subagent-Driven Development**: Fresh subagent per task + two-stage review (spec compliance then code quality).
+
+3. Files and Code Sections:
+
+   - **`docker-compose.yml`** — Fixed to pass WARREN_INTERNAL_SECRET to both containers
+     - Added `- WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}` to both warren (line 25) and nanoclaw (line 37) services
+     - Committed as `67460bc`
+
+   - **`server/src/warren/adapters/direct.py`** — DELETED (118 lines)
+     - Was the DirectAdapter class that ran Claude CLI via subprocess
+     - No longer needed since NanoClaw is the only backend
+
+   - **`server/src/warren/claude_runner.py`** — DELETED (148 lines)
+     - Was the subprocess manager used by DirectAdapter
+     - Contains `parse_stream_line()` and `ClaudeRunner` class
+
+   - **`server/tests/test_claude_runner.py`** — DELETED (119 lines)
+
+   - **`server/src/warren/app.py`** — Modified by implementer subagent
+     - Removed `from warren.adapters.direct import DirectAdapter` import
+     - Simplified `create_adapter()` to only support nanoclaw (still has the backend switch but direct path removed)
+     - Key remaining items for Task 4: remove `/backend` endpoint (line 314-316), remove `backend != "nanoclaw"` guards in monitor endpoints, remove `backend` and `claude_bin` from Settings usage
+
+   - **`server/src/warren/config.py`** — Modified
+     - `backend` default changed from `"direct"` to `"nanoclaw"` (line 65)
+     - Task 4 will fully remove `backend` and `claude_bin` fields
+
+   - **`server/tests/test_adapters.py`** — Modified
+     - Removed `TestDirectAdapter` class (lines 37-159) and unused imports
+     - Kept: `test_backend_message_defaults`, `test_backend_event_creation`, `test_backend_message_with_payload`, `TestNanoClawAdapter`
+
+   - **6 test fixture files updated** (DirectAdapter → NanoClawAdapter):
+     - `test_app.py`: import + constructor changed, `test_create_session_missing_repo` renamed and expects 200 (nanoclaw allows unknown repos)
+     - `test_streaming.py`: import + constructor changed, unknown repo test expects 200
+     - `test_integration.py`: import + constructor changed
+     - `test_voice.py`: import + constructor changed, removed `backend="direct"` from Settings
+     - `test_voice_integration.py`: same treatment
+     - `test_voice_pairing.py`: same treatment
+
+   - **`creation/js/app.js`** — To be modified in Tasks 3-4
+     - Lines 999-1002: Probe attachment code (to delete in Task 3)
+     - Line 13: `let backendType = "direct";` (to delete in Task 4)
+     - Lines 701, 730, 774, 811, 1010: `backendType` branches (to simplify in Task 4)
+     - Lines 313-329: tool event handler has DirectAdapter branch (to simplify in Task 4)
+
+   - **`creation/js/api.js`** — To be modified in Task 4
+     - Lines 49-51: `fetchBackend()` function (to delete)
+     - Line 153: `fetchBackend` in return object (to delete)
+
+   - **`creation/js/probe.js`** (234 lines) — To be DELETED in Task 3
+   - **`creation/js/hardware.js`** (45 lines) — KEEPING (powers R1 scroll wheel + side button)
+
+   - **`docs/plans/2026-02-22-code-reduction-design.md`** — Design doc (committed `24bc5a3`)
+   - **`docs/plans/2026-02-22-code-reduction-plan.md`** — Full 12-task implementation plan (committed `2224bb0`)
+
+   - **`server/src/warren/adapters/nanoclaw.py`** — Reference for test fixtures
+     - Constructor: `NanoClawAdapter(ipc_dir: str, db_path: str = "")`
+     - Needs `await adapter.start()` to create IPC directories
+
+   - **`server/src/warren/adapters/__init__.py`** — BackendAdapter protocol, BackendMessage, BackendEvent (unchanged, keeping)
+
+4. Errors and fixes:
+   - **503 Service Unavailable on internal endpoints**: Warren's `internal_secret` was empty because `WARREN_INTERNAL_SECRET` wasn't passed through docker-compose to containers.
+     - Fix: Added `WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}` to both services in docker-compose.yml
+     - User identified this: "you need to add it to the docker compose file in the repo. Dokploy is passing it into the env but docker isnt using it for anything"
+   - **403 Forbidden on internal endpoints**: Warren had the secret but NanoClaw's requests were rejected.
+     - Root cause: Warren's nanoclaw submodule pointer was at `ab8101e` (2 commits behind `4bb72cc` which had the security auth code)
+     - Fix: `git -C nanoclaw checkout 4bb72cc && git add nanoclaw && git commit`
+   - **hardware.js almost deleted**: Initially planned to delete hardware.js as "dead code" but during detailed review discovered it powers R1 scroll wheel and side button bindings which are actively used.
+     - Fix: Revised plan to only delete probe.js, keep hardware.js
+   - **Test expectation changes**: Two tests expected 404 for unknown repos, but NanoClaw allows external repo management so the correct behavior is 200. Tests renamed and updated.
+
+5. Problem Solving:
+   - **Deployment auth chain**: Traced the full path from Dokploy env → docker-compose → container env → NanoClaw code → Warren validation to identify two separate failures (missing compose passthrough, stale submodule pointer).
+   - **Code audit for removal candidates**: Launched Explore subagent that read through entire Warren codebase to inventory every module with line counts, usage status, and keep/remove assessment.
+   - **Design validation**: Discovered during detailed review that hardware.js was NOT dead code, preventing a breaking change to R1 physical button support.
+
+6. All user messages:
+   - "Looks like we're locked out!: [503 error logs from Warren deployment]"
+   - "Ah I see the issue, you need to add it to the docker compose file in the repo. Dokploy is passing it into the env but docker isnt using it for anything"
+   - [403 error logs from second deployment attempt]
+   - "looks good now! Now I feel like we have a lot of extra-verbose code supporting things that just arent needed now that we figured out the PTT interface. Can we brainstorm ways to reduce our code footprint?"
+   - "Both" (uses Creation UI AND voice PTT)
+   - "Remove it" (DirectAdapter)
+   - "Remove both" (probe.js + hardware.js)
+   - "I actually think that will become the primary use case for the warren creation now that I dont need to spawn sessions or type at all really. I do like see the tool use output." (re: monitor view)
+   - "Voice creates sessions" (sessions are created via PTT, browser is for watching)
+   - "Sounds good, lets go with A as a starting point" (Approach A: Surgical removal)
+   - "so far so good" (Section 1: DirectAdapter removal)
+   - "great" (Section 2: Dead JS removal)
+   - "yup!" (Section 3: Backend config cleanup)
+   - "Looks great!" (Section 4: Summary)
+   - "Looks great!" (Section 5: R1 test harness design)
+   - "Full E2E" (test harness scope)
+   - "Local compose" (test target environment)
+   - "Looks great!" (final design approval)
+   - "subagent driven is fine" (execution approach)
+
+7. Pending Tasks:
+   - **Task #30 (in_progress)**: Batch A — Remove DirectAdapter + update fixtures (IMPLEMENTATION DONE, spec review PASSED, code quality review PENDING)
+   - **Task #31 (pending)**: Batch B — Remove dead probe.js
+   - **Task #32 (pending)**: Batch C — Backend config cleanup (remove backend/claude_bin from Settings, simplify create_adapter, remove /backend endpoint, clean up backendType in JS)
+   - **Task #33 (pending)**: Batch D — E2E test harness (mock Claude CLI, docker-compose test override, conftest, voice E2E tests, Creation UI Playwright tests, pipeline E2E test)
+   - **Task #34 (pending)**: Final verification (lint, unit tests, verify no dead references, commit and push)
+   - Full plan details at `docs/plans/2026-02-22-code-reduction-plan.md`
+
+8. Current Work:
+   I was executing the subagent-driven development workflow for the code reduction plan. Batch A (Tasks 1-2: Remove DirectAdapter + update test fixtures) was implemented by an implementer subagent and passed spec compliance review (✅). According to the subagent-driven-development skill flow, the next step is the **code quality review** for Batch A, followed by marking it complete and moving to Batch B.
+
+   The implementer committed as `264c6b1` with message "refactor: remove DirectAdapter + ClaudeRunner (nanoclaw-only)". 146 tests pass, lint clean.
+
+   The spec reviewer confirmed: "✅ PASS - All requirements met, implementation is correct and complete."
+
+9. Optional Next Step:
+   Dispatch the **code quality reviewer subagent** for Batch A (Tasks 1-2), using the spec-reviewer-prompt.md template from the subagent-driven-development skill. After that passes, mark Task #30 complete and proceed to Task #31 (Batch B: Remove probe.js).
+
+   The skill flow states: "Spec reviewer subagent confirms code matches spec? → yes → Dispatch code quality reviewer subagent"
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /home/dakota/.REDACTED.jsonl
+Please continue the conversation from where we left off without asking the user any further questions. Continue with the last task that you were asked to work on.

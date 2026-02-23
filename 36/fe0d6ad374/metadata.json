@@ -45,6 +45,7 @@
     "docs/plans/2026-02-21-r1-workflow-engine-design.md",
     "docs/plans/2026-02-21-r1-workflow-engine-plan.md",
     "docs/plans/2026-02-22-code-reduction-design.md",
+    "docs/plans/2026-02-22-code-reduction-plan.md",
     "docs/plans/2026-02-22-voice-channel-design.md",
     "docs/plans/2026-02-22-voice-channel-plan.md",
     "nanoclaw/Dockerfile",
@@ -131,10 +132,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 3876,
-    "cache_creation_tokens": 465947,
-    "cache_read_tokens": 24871640,
-    "output_tokens": 35206,
-    "api_call_count": 265
+    "input_tokens": 3911,
+    "cache_creation_tokens": 541527,
+    "cache_read_tokens": 26412441,
+    "output_tokens": 36446,
+    "api_call_count": 278
   }
 }
