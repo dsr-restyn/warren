@@ -1,21 +1,40 @@
 # tests/e2e/docker-compose.test.yml
-# Override for E2E testing — uses mock Claude CLI, no real API key needed.
-# Usage: docker compose -f docker-compose.yml -f tests/e2e/docker-compose.test.yml up -d
+# Standalone compose for E2E testing — uses mock Claude CLI, no real API key.
+# Usage: docker compose -f tests/e2e/docker-compose.test.yml up -d
 
 services:
   warren:
-    environment:
-      - ANTHROPIC_API_KEY=sk-test-mock
-      - WARREN_ADMIN_TOKEN=test-admin-token
-      - WARREN_INTERNAL_SECRET=test-internal-secret
-      - WARREN_VOICE_ENABLED=true
-      - WARREN_VOICE_PORT=443
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
     ports:
       - "14030:4030"
-
-  nanoclaw:
+    volumes:
+      - warren-test-data:/data
     environment:
       - ANTHROPIC_API_KEY=sk-test-mock
+      - WARREN_CONFIG=/data/config.yaml
+      - WARREN_DB=/data/warren.db
+      - WARREN_ADMIN_TOKEN=test-admin-token
       - WARREN_INTERNAL_SECRET=test-internal-secret
+      - WARREN_NANOCLAW_DB=/data/nanoclaw/store/messages.db
+      - WARREN_NANOCLAW_IPC_DIR=/data/nanoclaw/ipc
+      - WARREN_VOICE_ENABLED=true
+      - WARREN_VOICE_PORT=443
+
+  nanoclaw:
+    build:
+      context: ../../nanoclaw
+    environment:
+      - WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback
+      - ANTHROPIC_API_KEY=sk-test-mock
+      - WARREN_INTERNAL_SECRET=test-internal-secret
+      - DATA_DIR=/data/nanoclaw
+      - WHATSAPP_ENABLED=false
     volumes:
-      - ./tests/e2e/mock-claude:/usr/local/bin/claude:ro
+      - warren-test-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./mock-claude:/usr/local/bin/claude:ro
+
+volumes:
+  warren-test-data:

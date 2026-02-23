@@ -8,48 +8,51 @@ import httpx
 import pytest
 
 WARREN_URL = os.environ.get("WARREN_E2E_URL", "http://localhost:14030")
-COMPOSE_FILES = [
-    "docker-compose.yml",
-    "tests/e2e/docker-compose.test.yml",
-]
+COMPOSE_FILE = "tests/e2e/docker-compose.test.yml"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _compose_cmd(*args: str) -> list[str]:
-    """Build a docker compose command with the right -f flags."""
-    cmd = ["docker", "compose"]
-    for f in COMPOSE_FILES:
-        cmd.extend(["-f", os.path.join(PROJECT_ROOT, f)])
+    """Build a docker compose command with the right -f flag."""
+    cmd = ["docker", "compose", "-f", os.path.join(PROJECT_ROOT, COMPOSE_FILE)]
     cmd.extend(args)
     return cmd
 
 
-@pytest.fixture(scope="session")
-def compose_stack():
-    """Start docker-compose stack for the test session, tear down after."""
-    subprocess.run(_compose_cmd("build"), check=True, cwd=PROJECT_ROOT)
-    subprocess.run(
-        _compose_cmd("up", "-d", "--wait"),
-        check=True,
-        cwd=PROJECT_ROOT,
-    )
-
-    deadline = time.time() + 60
+def _wait_healthy(url: str, timeout: int = 60) -> bool:
+    """Poll health endpoint until it responds 200."""
+    deadline = time.time() + timeout
     while time.time() < deadline:
         try:
-            resp = httpx.get(f"{WARREN_URL}/health", timeout=2)
+            resp = httpx.get(f"{url}/health", timeout=2)
             if resp.status_code == 200:
-                break
-        except httpx.ConnectError:
+                return True
+        except httpx.HTTPError:
             pass
         time.sleep(1)
-    else:
-        subprocess.run(_compose_cmd("logs"), cwd=PROJECT_ROOT)
+    return False
+
+
+@pytest.fixture(scope="session")
+def compose_stack():
+    """Start docker-compose stack for the test session, tear down after.
+
+    If WARREN_E2E_URL is set, skip compose management (stack is external).
+    """
+    external = "WARREN_E2E_URL" in os.environ
+
+    if not external:
+        subprocess.run(_compose_cmd("up", "-d", "--build"), check=True, cwd=PROJECT_ROOT)
+
+    if not _wait_healthy(WARREN_URL):
+        if not external:
+            subprocess.run(_compose_cmd("logs"), cwd=PROJECT_ROOT)
         pytest.fail("Warren did not become healthy within 60 seconds")
 
     yield WARREN_URL
 
-    subprocess.run(_compose_cmd("down", "-v"), cwd=PROJECT_ROOT)
+    if not external:
+        subprocess.run(_compose_cmd("down", "-v"), cwd=PROJECT_ROOT)
 
 
 @pytest.fixture

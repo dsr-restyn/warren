@@ -42,7 +42,8 @@ COPY server/src/ src/
 COPY server/entrypoint.sh .
 COPY creation/ creation/
 
-RUN uv sync --no-dev --frozen
+RUN uv sync --no-dev --frozen \
+    && chown -R appuser:appuser /app/.venv
 
 EXPOSE 4030
 
