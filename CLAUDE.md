@@ -9,8 +9,13 @@ communicates with NanoClaw via IPC. An R1 Creation provides the 240x282 UI.
 
 cd server && uv sync --extra dev    # Setup
 cd server && uv run ruff check src/ tests/   # Lint
-cd server && uv run pytest tests/ -v         # Test
+cd server && uv run pytest tests/ -v         # Unit tests
 cd server && uv run python -m warren         # Run
+
+# E2E tests (requires Docker):
+docker compose -f tests/e2e/docker-compose.test.yml up -d --build
+WARREN_E2E_URL=http://localhost:14030 uv run --directory server pytest tests/e2e/ -v
+docker compose -f tests/e2e/docker-compose.test.yml down -v
 
 ## Architecture
 
@@ -64,7 +69,7 @@ backend_config:
 ```
 Or set `WARREN_NANOCLAW_IPC_DIR` and `WARREN_NANOCLAW_DB` environment variables.
 Both services need the shared volume `/opt/warren-data/` mounted.
-NanoClaw needs `WARREN_CALLBACK_URL=http://warren:8000/internal/nanoclaw/callback`.
+NanoClaw needs `WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback`.
 
 ## R1 Creation Constraints
 
