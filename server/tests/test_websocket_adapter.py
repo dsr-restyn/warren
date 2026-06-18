@@ -1,9 +1,10 @@
 import asyncio
+
 import pytest
 from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
-from warren.adapters import BackendEvent, BackendMessage
+from warren.adapters import BackendMessage
 from warren.adapters.websocket import AgentWebSocketAdapter
 
 

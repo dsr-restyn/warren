@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
+
 from fastapi import WebSocket
 
 from warren.adapters import BackendAdapter, BackendEvent, BackendMessage
@@ -105,7 +106,8 @@ class AgentWebSocketAdapter(BackendAdapter):
                     session_id=message.session_id,
                     data={
                         "type": "error",
-                        "content": "No agent connected to proxy layer. Please start your personal agent.",
+                        "content": "No agent connected to proxy layer. "
+                        "Please start your personal agent.",
                     },
                 )
                 await self._event_queue.put(err_event)

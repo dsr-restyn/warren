@@ -7,9 +7,9 @@ import json
 import logging
 import os
 import socket
-import uvicorn
 
 import qrcode
+import uvicorn
 
 from warren.config import Settings
 from warren.db import Database

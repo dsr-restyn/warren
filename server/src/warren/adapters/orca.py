@@ -186,7 +186,8 @@ class OrcaAdapter(BackendAdapter):
                     session_id=self._session_id,
                     data={
                         "type": "error",
-                        "message": "Orca runtime unavailable. Start Orca with 'orca open' or 'orca serve' first.",
+                        "message": "Orca runtime unavailable. "
+                        "Start Orca with 'orca open' or 'orca serve' first.",
                     },
                 )
             )
