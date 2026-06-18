@@ -1,4 +1,0 @@
-[submodule "nanoclaw"]
-	path = nanoclaw
-	url = https://github.com/dsr-restyn/nanoclaw.git
-	ignore = untracked
