@@ -2,6 +2,10 @@
 
 Enables Warren to act as an R1 interface for Orca-managed worktrees,
 active terminal sessions, and running agents.
+
+Experimental: this adapter drives a single local Orca terminal and is not
+multi-session. The WebSocket adapter is the supported default backend; use
+Orca only for local, single-terminal experimentation.
 """
 
 from __future__ import annotations
