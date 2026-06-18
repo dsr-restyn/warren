@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     voice_enabled: bool = False
     voice_port: int = 443
     internal_secret: str = ""
+    backend: str = "websocket"
 
 
 def save_commands(path: str, commands: CommandsConfig) -> None:

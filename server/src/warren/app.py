@@ -69,11 +69,23 @@ def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
 
 
 def create_adapter(settings: Settings, config):
-    """Create the NanoClaw backend adapter."""
-    from warren.adapters.nanoclaw import NanoClawAdapter
+    """Create the configured backend adapter (nanoclaw or websocket or orca)."""
+    if settings.backend == "nanoclaw":
+        from warren.adapters.nanoclaw import NanoClawAdapter
 
-    db_path, ipc_dir = _nanoclaw_paths(settings, config)
-    return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
+        db_path, ipc_dir = _nanoclaw_paths(settings, config)
+        return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
+    elif settings.backend == "orca":
+        from warren.adapters.orca import OrcaAdapter
+
+        return OrcaAdapter()
+    else:
+        from warren.adapters.websocket import AgentWebSocketAdapter
+
+        return AgentWebSocketAdapter(
+            internal_secret=settings.internal_secret,
+            admin_token=settings.admin_token,
+        )
 
 
 async def event_pump(adapter, bus: SessionBus, db):
@@ -121,15 +133,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.config = config
         app.state.settings = settings
 
-        import os
+        if settings.backend == "nanoclaw":
+            import os
 
-        has_api_key = os.environ.get("ANTHROPIC_API_KEY")
-        has_oauth = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
-        if not has_api_key and not has_oauth:
-            logger.warning(
-                "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — "
-                "Claude Code sessions will fail. Set one of these environment variables."
-            )
+            has_api_key = os.environ.get("ANTHROPIC_API_KEY")
+            has_oauth = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
+            if not has_api_key and not has_oauth:
+                logger.warning(
+                    "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — "
+                    "Claude Code sessions will fail. Set one of these environment variables."
+                )
 
         adapter = create_adapter(settings, config)
         await adapter.start()
@@ -613,20 +626,39 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         request: Request,
         _token: str = Depends(require_auth),
     ):
-        import os
-
         settings = request.app.state.settings
         result = {"warren": {"status": "ok"}}
 
-        db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
-        if os.path.exists(db_path):
-            result["nanoclaw"] = {"status": "ok"}
+        if settings.backend == "nanoclaw":
+            import os
+            db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
+            if os.path.exists(db_path):
+                result["nanoclaw"] = {"status": "ok"}
+            else:
+                result["nanoclaw"] = {
+                    "status": "unavailable",
+                    "detail": "DB not found",
+                }
+        elif settings.backend == "orca":
+            adapter = request.app.state.adapter
+            from warren.adapters.orca import OrcaAdapter
+            if isinstance(adapter, OrcaAdapter):
+                result["orca"] = {
+                    "status": "ok",
+                    "active_terminal": adapter._active_terminal
+                }
+            else:
+                result["orca"] = {"status": "unavailable"}
         else:
-            result["nanoclaw"] = {
-                "status": "unavailable",
-                "detail": "DB not found",
-            }
-
+            adapter = request.app.state.adapter
+            from warren.adapters.websocket import AgentWebSocketAdapter
+            if isinstance(adapter, AgentWebSocketAdapter):
+                result["agent_websocket"] = {
+                    "status": "ok",
+                    "connected_agents_count": len(adapter._active_connections)
+                }
+            else:
+                result["agent_websocket"] = {"status": "unavailable"}
         return result
 
     @app.get("/monitor/agents")
@@ -643,6 +675,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
+        if settings.backend != "nanoclaw":
+            return {"tasks": []}
+
         db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
         from warren.nanoclaw_db import NanoClawDbReader
 
@@ -657,6 +692,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
+        if settings.backend != "nanoclaw":
+            return {"status": "ignored", "reason": "Not supported on websocket backend"}
+
         _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
 
@@ -679,6 +717,9 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         _token: str = Depends(require_auth),
     ):
         settings = request.app.state.settings
+        if settings.backend != "nanoclaw":
+            return {"status": "ignored", "reason": "Not supported on websocket backend"}
+
         _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
         from warren.ipc import write_ipc_task
 
@@ -807,6 +848,18 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         state = "working" if is_typing else "waiting"
         await bus.publish(session_id, {"type": "status", "state": state})
         return {"status": "ok"}
+    # -- Agent WebSocket --
+
+    @app.websocket("/api/agent/ws")
+    async def agent_websocket(websocket: WebSocket):
+        adapter = websocket.app.state.adapter
+        from warren.adapters.websocket import AgentWebSocketAdapter
+
+        if not isinstance(adapter, AgentWebSocketAdapter):
+            await websocket.accept()
+            await websocket.close(code=1011, reason="Agent WebSocket backend adapter not active")
+            return
+        await adapter.handle_websocket(websocket)
 
     # -- Voice WebSocket --
 
