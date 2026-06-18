@@ -47,8 +47,8 @@ configuration. Then:
 
 1. **config.yaml** — Create or update with repo paths. Ask the user which
    repos they want Warren to manage.
-2. **.env** — Set `WARREN_ANTHROPIC_API_KEY`, `WARREN_ADMIN_TOKEN` (generate
-   if not set), `WARREN_BACKEND` (direct or nanoclaw).
+2. **.env** — Set `WARREN_ADMIN_TOKEN` and `WARREN_INTERNAL_SECRET` (generate
+   if not set), and `WARREN_BACKEND` (`websocket` or `orca`).
 3. **Deployment** — Based on their deployment method:
    - Dokploy: guide service creation, volume mounts, env vars
    - systemd: create service unit file

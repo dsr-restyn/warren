@@ -632,7 +632,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         request: Request,
         _token: str = Depends(require_auth),
     ):
-        # Live task monitoring was nanoclaw-specific; no tasks on websocket/orca.
+        # Live task monitoring is not supported on the websocket/orca backends.
         return {"tasks": []}
 
     @app.post("/monitor/tasks/{task_id}/pause")
