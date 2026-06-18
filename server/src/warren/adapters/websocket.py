@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import secrets
 from collections.abc import AsyncIterator
 
 from fastapi import WebSocket
@@ -51,15 +52,22 @@ class AgentWebSocketAdapter(BackendAdapter):
             if auth_header and auth_header.lower().startswith("bearer "):
                 token = auth_header[7:]
 
-        # Validate token if configured
-        is_authenticated = True
-        if self._internal_secret or self._admin_token:
-            is_authenticated = False
-            if token:
-                if self._internal_secret and token == self._internal_secret:
-                    is_authenticated = True
-                elif self._admin_token and token == self._admin_token:
-                    is_authenticated = True
+        # Fail closed: the agent gateway must have a secret configured. Without
+        # one, any anonymous client could connect and drive sessions.
+        if not (self._internal_secret or self._admin_token):
+            logger.error(
+                "Refusing agent connection: no WARREN_INTERNAL_SECRET (or admin "
+                "token) is configured. Set WARREN_INTERNAL_SECRET to enable the "
+                "agent WebSocket gateway."
+            )
+            await websocket.close(code=4001, reason="Server not configured for agent auth")
+            return
+
+        # Constant-time comparison against each configured secret.
+        is_authenticated = bool(token) and (
+            (self._internal_secret and secrets.compare_digest(token, self._internal_secret))
+            or (self._admin_token and secrets.compare_digest(token, self._admin_token))
+        )
 
         if not is_authenticated:
             logger.warning("Unauthenticated agent connection attempt from %s", websocket.client)
