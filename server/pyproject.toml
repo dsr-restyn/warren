@@ -18,6 +18,9 @@ dependencies = [
     "python-multipart>=0.0.18",
 ]
 
+[project.scripts]
+warren = "warren.__main__:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",

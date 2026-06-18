@@ -12,7 +12,7 @@ from warren.config import WorkflowConfig
 @pytest.fixture
 async def client(tmp_path):
     """Test client with in-memory DB and mock config."""
-    from warren.adapters.nanoclaw import NanoClawAdapter
+    from warren.adapters.websocket import AgentWebSocketAdapter
     from warren.app import create_app
     from warren.config import Settings, load_config
     from warren.db import Database
@@ -50,7 +50,7 @@ async def client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
+    adapter = AgentWebSocketAdapter()
     await adapter.start()
     app.state.adapter = adapter
     app.state.event_queues = {}
@@ -185,7 +185,7 @@ class TestSessions:
         assert resp.json() == []
 
     async def test_create_session_unknown_repo_allowed(self, client):
-        """NanoClaw backend allows unknown repos (managed externally)."""
+        """Backend allows unknown repos (managed externally)."""
         headers = await self._auth_header(client)
         resp = await client.post(
             "/sessions",
@@ -404,71 +404,6 @@ class TestConfigEndpoints:
         data = resp.json()
         assert data["repos"]["test-repo"]["model"] == "sonnet"
         assert data["repos"]["test-repo"]["append_system_prompt"] == "New prompt."
-
-
-class TestInternalConfigEndpoints:
-    """Tests for /internal/nanoclaw/config (requires x-internal-secret)."""
-
-    INTERNAL_HEADERS = {"x-internal-secret": "test-internal-secret"}
-
-    async def test_get_internal_config_requires_secret(self, client):
-        resp = await client.get("/internal/nanoclaw/config")
-        assert resp.status_code == 403
-
-    async def test_get_internal_config(self, client):
-        resp = await client.get("/internal/nanoclaw/config", headers=self.INTERNAL_HEADERS)
-        assert resp.status_code == 200
-        data = resp.json()
-        assert "commands" in data
-        assert "max_concurrent_sessions" in data
-        assert data["max_concurrent_sessions"] == 2
-
-    async def test_put_internal_config_updates_commands(self, client):
-        resp = await client.put(
-            "/internal/nanoclaw/config",
-            json={
-                "commands": {
-                    "actions": [{"label": "STATUS", "prompt": "git status"}],
-                    "templates": [],
-                },
-            },
-            headers=self.INTERNAL_HEADERS,
-        )
-        assert resp.status_code == 200
-        data = resp.json()
-        assert len(data["commands"]["actions"]) == 1
-        assert data["commands"]["actions"][0]["label"] == "STATUS"
-
-    async def test_put_internal_config_updates_settings(self, client):
-        resp = await client.put(
-            "/internal/nanoclaw/config",
-            json={"idle_timeout_minutes": 30},
-            headers=self.INTERNAL_HEADERS,
-        )
-        assert resp.status_code == 200
-        assert resp.json()["idle_timeout_minutes"] == 30
-
-    async def test_put_internal_config_persists_to_disk(self, client):
-        import yaml
-
-        await client.put(
-            "/internal/nanoclaw/config",
-            json={"max_concurrent_sessions": 8},
-            headers=self.INTERNAL_HEADERS,
-        )
-        config_path = client._transport.app.state.settings.config
-        with open(config_path) as f:
-            on_disk = yaml.safe_load(f)
-        assert on_disk["max_concurrent_sessions"] == 8
-
-    async def test_put_internal_config_round_trip(self, client):
-        await client.put(
-            "/internal/nanoclaw/config",
-            json={"idle_timeout_minutes": 99},
-            headers=self.INTERNAL_HEADERS,
-        )
-        resp = await client.get("/internal/nanoclaw/config", headers=self.INTERNAL_HEADERS)
-        assert resp.json()["idle_timeout_minutes"] == 99
 
 
 class TestRepoConfig:

@@ -191,35 +191,6 @@ def test_save_repos_updates_model_and_prompt(tmp_path):
     assert data["commands"]["actions"][0]["label"] == "TEST"
 
 
-def test_config_with_backend_config(tmp_path):
-    """backend_config section parsed from YAML."""
-    from warren.config import load_config
-
-    config_file = tmp_path / "config.yaml"
-    config_file.write_text(yaml.dump({
-        "repos": {"test": {"path": "/tmp"}},
-        "backend_config": {
-            "nanoclaw": {"ipc_dir": "/opt/warren-data/ipc"},
-        },
-    }))
-
-    config = load_config(str(config_file))
-    assert config.backend_config["nanoclaw"]["ipc_dir"] == "/opt/warren-data/ipc"
-
-
-def test_config_without_backend_config(tmp_path):
-    """backend_config is optional -- defaults to empty dict."""
-    from warren.config import load_config
-
-    config_file = tmp_path / "config.yaml"
-    config_file.write_text(yaml.dump({
-        "repos": {"test": {"path": "/tmp"}},
-    }))
-
-    config = load_config(str(config_file))
-    assert config.backend_config == {}
-
-
 def test_workflow_config_from_yaml():
     """Workflows parsed from dict with label, steps, and optional input."""
     from warren.config import WarrenConfig, WorkflowConfig  # noqa: F401

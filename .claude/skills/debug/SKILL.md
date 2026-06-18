@@ -36,15 +36,15 @@ print(f'Backend config: {c.backend_config}')
 ```
 
 ### 3. Check adapter connectivity
-For direct backend:
-- Verify `claude` binary exists: `which claude`
-- Test Claude CLI: `claude --version`
-- Check API key: verify `ANTHROPIC_API_KEY` is set
+For the websocket backend:
+- Confirm an agent is connected: `GET /monitor/health` reports
+  `agent_websocket.connected_agents_count`
+- Verify the agent uses the correct `WARREN_INTERNAL_SECRET` token
+- Check the agent can reach `ws[s]://<host>/api/agent/ws` (TLS, firewall, NAT)
 
-For NanoClaw backend:
-- Check IPC directory exists and is writable
-- Check NanoClaw process is running
-- Check Docker socket is accessible
+For the orca backend:
+- Verify the `orca` CLI exists: `which orca`
+- Check the Orca runtime is reachable: `orca status --json`
 
 ### 4. Check database
 ```bash

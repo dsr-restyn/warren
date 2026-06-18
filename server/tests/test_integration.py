@@ -13,7 +13,7 @@ from warren.bus import SessionBus
 @pytest.fixture
 async def client(tmp_path):
     """Fully wired test client."""
-    from warren.adapters.nanoclaw import NanoClawAdapter
+    from warren.adapters.websocket import AgentWebSocketAdapter
     from warren.app import create_app
     from warren.config import Settings, load_config
     from warren.db import Database
@@ -37,7 +37,7 @@ async def client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
+    adapter = AgentWebSocketAdapter()
     await adapter.start()
     app.state.adapter = adapter
     app.state.bus = SessionBus()

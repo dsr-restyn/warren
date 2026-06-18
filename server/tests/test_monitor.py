@@ -97,7 +97,7 @@ class TestMonitorTasks:
             resp = await client.get("/monitor/tasks")
             assert resp.status_code == 401
 
-    async def test_returns_empty_when_no_nanoclaw(
+    async def test_returns_empty_tasks(
         self, monitor_app, auth_headers,
     ):
         async with AsyncClient(

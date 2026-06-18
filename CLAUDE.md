@@ -2,8 +2,9 @@
 
 ## What is this
 
-Warren bridges Rabbit R1 to Claude Code sessions over HTTPS. A FastAPI server
-communicates with NanoClaw via IPC. An R1 Creation provides the 240x282 UI.
+Warren bridges Rabbit R1 to arbitrary personal AI agents over HTTPS. A FastAPI
+server proxies sessions to an agent over a WebSocket protocol (see
+`PROTOCOL.md`), or to local Orca terminals. An R1 Creation provides the 240x282 UI.
 
 ## Commands
 
@@ -12,25 +13,19 @@ cd server && uv run ruff check src/ tests/   # Lint
 cd server && uv run pytest tests/ -v         # Unit tests
 cd server && uv run python -m warren         # Run
 
-# E2E tests (requires Docker):
-docker compose -f tests/e2e/docker-compose.test.yml up -d --build
-WARREN_E2E_URL=http://localhost:14030 uv run --directory server pytest tests/e2e/ -v
-docker compose -f tests/e2e/docker-compose.test.yml down -v
-
 ## Architecture
 
 server/src/warren/
   app.py            # FastAPI, endpoints, SSE, WebSocket
   adapters/         # Backend adapter interface + implementations
     __init__.py     # BackendAdapter protocol, BackendMessage, BackendEvent
-    nanoclaw.py     # NanoClawAdapter (file-based IPC + HTTP callback)
+    websocket.py    # AgentWebSocketAdapter (WebSocket proxy, default)
+    orca.py         # OrcaAdapter (local Orca terminal control)
   bus.py            # SessionBus pub/sub (multi-consumer event delivery)
   voice.py          # Voice WebSocket handler (OpenClaw protocol)
   voice_protocol.py # OpenClaw message builders/parsers
   lifecycle.py      # Background session lifecycle sweep
   auth.py           # QR pairing, device tokens, voice QR
-  ipc.py            # NanoClaw IPC file writer (atomic JSON)
-  nanoclaw_db.py    # Read-only NanoClaw SQLite for monitoring
   db.py             # SQLite (sessions, tokens)
   config.py         # pydantic-settings + YAML
 
@@ -53,23 +48,18 @@ to Claude Code when working in the Warren repo.
 ### Key abstractions
 - `BackendAdapter` (`server/src/warren/adapters/__init__.py`) — protocol for AI backends
 - `BackendMessage` / `BackendEvent` — message types for adapter communication
-- `NanoClawAdapter` (`server/src/warren/adapters/nanoclaw.py`) — NanoClaw IPC adapter
+- `AgentWebSocketAdapter` (`server/src/warren/adapters/websocket.py`) — WebSocket agent proxy
+- `OrcaAdapter` (`server/src/warren/adapters/orca.py`) — local Orca terminal control
 - `SessionBus` (`server/src/warren/bus.py`) — pub/sub for multi-consumer event delivery
 - `Database` (`server/src/warren/db.py`) — SQLite via aiosqlite
 - `WarrenConfig` / `Settings` (`server/src/warren/config.py`) — YAML + env config
-- `NanoClawDbReader` (`server/src/warren/nanoclaw_db.py`) — read-only monitoring
 
-### Deploy with NanoClaw
-Configure `backend_config` in config.yaml or use environment variables:
-```yaml
-backend_config:
-  nanoclaw:
-    ipc_dir: /opt/warren-data/ipc
-    db_path: /opt/warren-data/nanoclaw.db
-```
-Or set `WARREN_NANOCLAW_IPC_DIR` and `WARREN_NANOCLAW_DB` environment variables.
-Both services need the shared volume `/opt/warren-data/` mounted.
-NanoClaw needs `WARREN_CALLBACK_URL=http://warren:4030/internal/nanoclaw/callback`.
+### Choose a backend
+Set `WARREN_BACKEND` (or `backend` in config). Options:
+- `websocket` (default) — agents connect as clients to `ws[s]://<host>/api/agent/ws`.
+  Set `WARREN_INTERNAL_SECRET` to require token auth on that endpoint. See `PROTOCOL.md`
+  and `examples/agent.py` for the client protocol.
+- `orca` — control local Orca-managed terminals from the R1 (requires the `orca` CLI).
 
 ## R1 Creation Constraints
 
@@ -93,7 +83,7 @@ for the R1's native voice assistant pairing.
 
 ```
 R1 Browser (Creation) ──HTTP/SSE──┐
-                                   ├── Warren ──adapter──▶ NanoClaw
+                                   ├── Warren ──adapter──▶ Agent (WebSocket) / Orca
 R1 PTT (Voice) ───────WebSocket───┘
 ```
 
@@ -107,15 +97,13 @@ R1 PTT (Voice) ───────WebSocket───┘
 | `status` | `state` (working/waiting) | Typing indicator               |
 | `error`  | `message`                 | Error occurred                 |
 
-### NanoClaw Callback Types (NanoClaw → Warren)
+### Agent WebSocket Protocol (Agent ↔ Warren)
 
-POST `/internal/nanoclaw/callback`:
-- `{type: "text", session_id, text}` — agent text
-- `{type: "tool", session_id, tool, summary}` — tool progress
-- `{type: "result", session_id, text, nanoclaw_session_id}` — completion
-
-POST `/internal/nanoclaw/typing`:
-- `{session_id, is_typing: bool}` — typing state
+The default `websocket` backend exposes `ws[s]://<host>/api/agent/ws`. Agents
+connect as clients, receive `BackendMessage` frames (`new_session`,
+`user_message`, `cancel`) and stream back `BackendEvent` frames (`text`, `tool`,
+`result`, `status`, `error`). Full schema and a reference client live in
+`PROTOCOL.md` and `examples/agent.py`.
 
 ## Coding Guidelines
 

@@ -47,7 +47,6 @@ class WarrenConfig(BaseModel):
     suspend_timeout_hours: int = 2
     cleanup_days: int = 7
     workflows: dict[str, WorkflowConfig] = {}
-    backend_config: dict[str, dict] = {}
 
 
 class Settings(BaseSettings):
@@ -62,11 +61,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     admin_token: str = ""
     data_dir: str = "data"
-    nanoclaw_db: str = ""
-    nanoclaw_ipc_dir: str = ""
     voice_enabled: bool = False
     voice_port: int = 443
     internal_secret: str = ""
+    backend: str = "websocket"
 
 
 def save_commands(path: str, commands: CommandsConfig) -> None:

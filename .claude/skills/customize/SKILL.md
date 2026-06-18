@@ -15,7 +15,8 @@ Before making changes, understand the codebase:
 - `server/src/warren/app.py` — FastAPI app factory, all endpoints, SSE streaming
 - `server/src/warren/adapters/` — Backend adapter interface and implementations
   - `__init__.py` — BackendAdapter protocol, BackendMessage, BackendEvent types
-  - `nanoclaw.py` — NanoClawAdapter (file-based IPC + HTTP callback)
+  - `websocket.py` — AgentWebSocketAdapter (WebSocket agent proxy, default)
+  - `orca.py` — OrcaAdapter (local Orca terminal control)
 - `server/src/warren/config.py` — pydantic-settings (env) + YAML config
 - `server/src/warren/db.py` — SQLite via aiosqlite
 - `server/src/warren/lifecycle.py` — Background session lifecycle sweep
