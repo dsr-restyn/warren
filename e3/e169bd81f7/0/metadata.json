@@ -1,0 +1,48 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "e3e169bd81f7",
+  "session_id": "a42e61f6-f353-40e4-a410-e17c54d43b2a",
+  "strategy": "manual-commit",
+  "created_at": "2026-06-18T20:41:17.908366096Z",
+  "branch": "fix/pre-pitch-hardening",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".dockerignore",
+    "README.md",
+    "creation/index.html",
+    "creation/js/api.js",
+    "creation/js/app.js",
+    "docker-compose.yml",
+    "server/Dockerfile",
+    "server/src/warren/__main__.py",
+    "server/src/warren/adapters/orca.py",
+    "server/src/warren/adapters/websocket.py",
+    "server/src/warren/app.py",
+    "server/src/warren/config.py",
+    "server/src/warren/voice.py",
+    "server/tests/test_app.py",
+    "server/tests/test_config.py",
+    "server/tests/test_integration.py",
+    "server/tests/test_monitor.py",
+    "server/tests/test_streaming.py",
+    "server/tests/test_websocket_adapter.py"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "f4022c76-800a-4815-ba0e-775cad101827",
+  "token_usage": {
+    "input_tokens": 23322,
+    "cache_creation_tokens": 190098,
+    "cache_read_tokens": 15108490,
+    "output_tokens": 57008,
+    "api_call_count": 143
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-06-18T20:41:17.819617696Z",
+    "agent_lines": 0,
+    "human_added": 196,
+    "human_modified": 587,
+    "human_removed": 0,
+    "total_committed": 608,
+    "agent_percentage": 0
+  }
+}

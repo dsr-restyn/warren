@@ -1,0 +1,44 @@
+{
+  "cli_version": "0.4.2",
+  "checkpoint_id": "e3e169bd81f7",
+  "strategy": "manual-commit",
+  "branch": "fix/pre-pitch-hardening",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".dockerignore",
+    "README.md",
+    "creation/index.html",
+    "creation/js/api.js",
+    "creation/js/app.js",
+    "docker-compose.yml",
+    "server/Dockerfile",
+    "server/src/warren/__main__.py",
+    "server/src/warren/adapters/orca.py",
+    "server/src/warren/adapters/websocket.py",
+    "server/src/warren/app.py",
+    "server/src/warren/config.py",
+    "server/src/warren/voice.py",
+    "server/tests/test_app.py",
+    "server/tests/test_config.py",
+    "server/tests/test_integration.py",
+    "server/tests/test_monitor.py",
+    "server/tests/test_streaming.py",
+    "server/tests/test_websocket_adapter.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/e3/e169bd81f7/0/metadata.json",
+      "transcript": "/e3/e169bd81f7/0/full.jsonl",
+      "context": "/e3/e169bd81f7/0/context.md",
+      "content_hash": "/e3/e169bd81f7/0/content_hash.txt",
+      "prompt": "/e3/e169bd81f7/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 23322,
+    "cache_creation_tokens": 190098,
+    "cache_read_tokens": 15108490,
+    "output_tokens": 57008,
+    "api_call_count": 143
+  }
+}
