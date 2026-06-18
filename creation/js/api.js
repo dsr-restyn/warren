@@ -36,7 +36,7 @@ const Warren = (() => {
 
   /**
    * Initialize from URL token (?token=DEVICE_TOKEN).
-   * Returns { ok, reason } for debugging on screen.
+   * Returns { ok, reason }.
    */
   function initFromUrl() {
     const token = new URLSearchParams(window.location.search).get("token");
@@ -44,10 +44,6 @@ const Warren = (() => {
     const server = window.location.origin;
     init(server, token);
     return { ok: true };
-  }
-
-  async function fetchRepos() {
-    return _fetch("/repos");
   }
 
   async function listSessions() {
@@ -131,22 +127,9 @@ const Warren = (() => {
     return _fetch("/monitor/agents");
   }
 
-  async function fetchMonitorTasks() {
-    return _fetch("/monitor/tasks");
-  }
-
-  async function pauseTask(taskId) {
-    return _fetch(`/monitor/tasks/${taskId}/pause`, { method: "POST" });
-  }
-
-  async function resumeTask(taskId) {
-    return _fetch(`/monitor/tasks/${taskId}/resume`, { method: "POST" });
-  }
-
   return {
     init,
     initFromUrl,
-    fetchRepos,
     listSessions,
     createSession,
     sendMessage,
@@ -158,9 +141,6 @@ const Warren = (() => {
     fetchSessionMessages,
     fetchMonitorHealth,
     fetchMonitorAgents,
-    fetchMonitorTasks,
-    pauseTask,
-    resumeTask,
     get serverUrl() { return _serverUrl; },
     get connected() { return !!_token; },
   };

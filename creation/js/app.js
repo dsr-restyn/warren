@@ -27,12 +27,10 @@
   const msgInput = document.getElementById("msg-input");
   const pttIndicator = document.getElementById("ptt-indicator");
   const connDot = document.getElementById("connection-dot");
-  const repoSelect = document.getElementById("repo-select");
   const initialMsg = document.getElementById("initial-msg");
   const monitorContent = document.getElementById("monitor-content");
   const monitorHealth = document.getElementById("monitor-health");
   const monitorAgents = document.getElementById("monitor-agents");
-  const monitorTasks = document.getElementById("monitor-tasks");
   const monitorStatus = document.getElementById("monitor-status");
 
   // -- Helpers --
@@ -70,7 +68,7 @@
     selectedIndex = 0;
 
     if (name === "sessions") refreshSessions();
-    if (name === "new") loadRepos();
+    if (name === "new") initialMsg.focus();
     if (name === "monitor") refreshMonitor();
   }
 
@@ -226,7 +224,7 @@
         }
       });
     } catch (err) {
-      console.error("Failed to load message history:", err);
+      // History is best-effort; ignore load failures (no console on the R1).
     }
     renderStepProgress();
 
@@ -360,14 +358,12 @@
   async function refreshMonitor() {
     monitorStatus.className = "dot dot-yellow";
     try {
-      const [health, agents, tasks] = await Promise.all([
+      const [health, agents] = await Promise.all([
         Warren.fetchMonitorHealth(),
         Warren.fetchMonitorAgents(),
-        Warren.fetchMonitorTasks(),
       ]);
       renderMonitorHealth(health);
       renderMonitorAgents(agents);
-      renderMonitorTasks(tasks);
       monitorStatus.className = "dot dot-green";
     } catch (err) {
       monitorStatus.className = "dot dot-red";
@@ -433,45 +429,6 @@
       });
 
       monitorAgents.appendChild(item);
-    });
-  }
-
-  function renderMonitorTasks(data) {
-    monitorTasks.textContent = "";
-    const taskList = data.tasks || [];
-    if (taskList.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "monitor-empty";
-      empty.textContent = "No scheduled tasks";
-      monitorTasks.appendChild(empty);
-      return;
-    }
-    taskList.forEach((task) => {
-      const item = document.createElement("div");
-      item.className = "monitor-item";
-
-      const dot = document.createElement("span");
-      dot.className = "dot " + (task.status === "active" ? "dot-green" : "dot-yellow");
-
-      const label = document.createElement("span");
-      label.className = "label";
-      label.textContent = task.id;
-
-      const value = document.createElement("span");
-      value.className = "value";
-      if (task.status === "paused") {
-        value.textContent = "paused";
-      } else if (task.next_run) {
-        const next = new Date(task.next_run);
-        value.textContent = next.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      } else {
-        value.textContent = task.schedule_value;
-      }
-
-      item.appendChild(dot);
-      item.appendChild(label);
-      item.appendChild(value);
-      monitorTasks.appendChild(item);
     });
   }
 
@@ -708,15 +665,7 @@
 
   // -- New Session View --
 
-  function loadRepos() {
-    const repoLabel = repoSelect.previousElementSibling;
-    repoSelect.style.display = "none";
-    if (repoLabel) repoLabel.style.display = "none";
-    initialMsg.focus();
-  }
-
   async function startSession() {
-    const repo = repoSelect.value || "";
     const msg = initialMsg.value.trim();
     if (!msg) return;
 
@@ -730,7 +679,7 @@
     }
 
     try {
-      const data = await Warren.createSession(repo, finalMsg);
+      const data = await Warren.createSession("", finalMsg);
       initialMsg.value = "";
       openSession({ id: data.session_id, name: data.name, repo: data.repo });
     } catch (err) {
@@ -915,15 +864,8 @@
     sessionList.textContent = "";
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "ERR: " + result.reason;
+    empty.textContent = "NOT PAIRED — re-scan the pairing QR code";
     sessionList.appendChild(empty);
-
-    const debug = document.createElement("div");
-    debug.className = "empty-state";
-    debug.style.fontSize = "10px";
-    debug.style.wordBreak = "break-all";
-    debug.textContent = window.location.href;
-    sessionList.appendChild(debug);
   }
 
   initialize();
