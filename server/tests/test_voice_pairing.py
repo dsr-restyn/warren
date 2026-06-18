@@ -5,7 +5,7 @@ import pytest
 import yaml
 from httpx import ASGITransport, AsyncClient
 
-from warren.adapters.nanoclaw import NanoClawAdapter
+from warren.adapters.websocket import AgentWebSocketAdapter
 from warren.app import create_app
 from warren.config import Settings, load_config
 from warren.db import Database
@@ -29,7 +29,7 @@ async def _make_client(tmp_path, voice_enabled: bool):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
+    adapter = AgentWebSocketAdapter()
     await adapter.start()
     app.state.adapter = adapter
 

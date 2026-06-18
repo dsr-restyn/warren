@@ -12,7 +12,7 @@ from warren.config import WorkflowConfig
 @pytest.fixture
 async def client(tmp_path):
     """Test client with in-memory DB and mock config."""
-    from warren.adapters.nanoclaw import NanoClawAdapter
+    from warren.adapters.websocket import AgentWebSocketAdapter
     from warren.app import create_app
     from warren.config import Settings, load_config
     from warren.db import Database
@@ -50,7 +50,7 @@ async def client(tmp_path):
     app.state.db = db
     app.state.config = load_config(str(config_file))
     app.state.settings = settings
-    adapter = NanoClawAdapter(ipc_dir=str(tmp_path / "ipc"))
+    adapter = AgentWebSocketAdapter()
     await adapter.start()
     app.state.adapter = adapter
     app.state.event_queues = {}
@@ -185,7 +185,7 @@ class TestSessions:
         assert resp.json() == []
 
     async def test_create_session_unknown_repo_allowed(self, client):
-        """NanoClaw backend allows unknown repos (managed externally)."""
+        """Backend allows unknown repos (managed externally)."""
         headers = await self._auth_header(client)
         resp = await client.post(
             "/sessions",

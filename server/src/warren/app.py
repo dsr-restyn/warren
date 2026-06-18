@@ -68,13 +68,8 @@ def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
 
 
 def create_adapter(settings: Settings, config):
-    """Create the configured backend adapter (nanoclaw or websocket or orca)."""
-    if settings.backend == "nanoclaw":
-        from warren.adapters.nanoclaw import NanoClawAdapter
-
-        db_path, ipc_dir = _nanoclaw_paths(settings, config)
-        return NanoClawAdapter(ipc_dir=ipc_dir, db_path=db_path)
-    elif settings.backend == "orca":
+    """Create the configured backend adapter (websocket or orca)."""
+    if settings.backend == "orca":
         from warren.adapters.orca import OrcaAdapter
 
         return OrcaAdapter()
@@ -131,17 +126,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config = load_config(settings.config)
         app.state.config = config
         app.state.settings = settings
-
-        if settings.backend == "nanoclaw":
-            import os
-
-            has_api_key = os.environ.get("ANTHROPIC_API_KEY")
-            has_oauth = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
-            if not has_api_key and not has_oauth:
-                logger.warning(
-                    "Neither ANTHROPIC_API_KEY nor CLAUDE_CODE_OAUTH_TOKEN set — "
-                    "Claude Code sessions will fail. Set one of these environment variables."
-                )
 
         adapter = create_adapter(settings, config)
         await adapter.start()
