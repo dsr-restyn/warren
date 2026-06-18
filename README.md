@@ -133,16 +133,6 @@ uv run ruff check src/ tests/   # Lint
 uv run pytest tests/ -v         # Unit tests
 ```
 
-### E2E Tests
-
-Run against a local docker-compose stack with a mock Claude CLI (no API key needed):
-
-```bash
-docker compose -f tests/e2e/docker-compose.test.yml up -d --build
-WARREN_E2E_URL=http://localhost:14030 uv run --directory server pytest tests/e2e/ -v
-docker compose -f tests/e2e/docker-compose.test.yml down -v
-```
-
 ## Architecture
 
 | File | Purpose |

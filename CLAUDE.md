@@ -13,11 +13,6 @@ cd server && uv run ruff check src/ tests/   # Lint
 cd server && uv run pytest tests/ -v         # Unit tests
 cd server && uv run python -m warren         # Run
 
-# E2E tests (requires Docker):
-docker compose -f tests/e2e/docker-compose.test.yml up -d --build
-WARREN_E2E_URL=http://localhost:14030 uv run --directory server pytest tests/e2e/ -v
-docker compose -f tests/e2e/docker-compose.test.yml down -v
-
 ## Architecture
 
 server/src/warren/
