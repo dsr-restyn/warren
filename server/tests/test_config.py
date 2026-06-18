@@ -7,7 +7,7 @@ def test_default_settings():
     """Settings loads with defaults when no env vars set."""
     from warren.config import Settings
 
-    s = Settings(anthropic_api_key="sk-test")
+    s = Settings()
     assert s.host == "0.0.0.0"
     assert s.port == 4030
     assert s.db == "warren.db"

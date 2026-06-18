@@ -6,26 +6,17 @@ services:
     ports:
       - "4030:4030"
     volumes:
-      - /home/deploy/repos:/home/deploy/repos
-      - /home/deploy/.ssh:/home/appuser/.ssh:ro
-      - /home/deploy/.gitconfig:/home/appuser/.gitconfig:ro
-      - /home/deploy/.claude:/home/appuser/.claude
       - warren-data:/data
+      # Optional: mount host SSH/git config if the orca backend needs repo access.
+      # - ${HOME}/.ssh:/home/appuser/.ssh:ro
     environment:
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - WARREN_CONFIG=/data/config.yaml
       - WARREN_DB=/data/warren.db
       - WARREN_ADMIN_TOKEN=${WARREN_ADMIN_TOKEN}
+      - WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}
       - WARREN_VOICE_ENABLED=${WARREN_VOICE_ENABLED:-false}
       - WARREN_VOICE_PORT=${WARREN_VOICE_PORT:-443}
-      - WARREN_INTERNAL_SECRET=${WARREN_INTERNAL_SECRET}
     restart: unless-stopped
-    networks:
-      - dokploy-network
 
 volumes:
   warren-data:
-
-networks:
-  dokploy-network:
-    external: true

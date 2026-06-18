@@ -1,6 +1,5 @@
 .git/
 .venv/
-.entire/
 .claude/
 .secret.*
 *.wormhole
@@ -14,4 +13,4 @@ dist/
 build/
 *.db
 .env
-docs/plans/
+docs/
