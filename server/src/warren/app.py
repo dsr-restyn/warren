@@ -52,21 +52,6 @@ class SendMessageRequest(BaseModel):
     message: str
 
 
-def _nanoclaw_paths(settings: Settings, config) -> tuple[str, str]:
-    """Resolve NanoClaw DB path and IPC dir from env vars or config.yaml."""
-    backend_cfg = config.backend_config.get("nanoclaw", {})
-    data_dir = str(Path(settings.db).parent)
-    db_path = (
-        settings.nanoclaw_db
-        or backend_cfg.get("db_path", "")
-        or f"{data_dir}/nanoclaw/store/messages.db"
-    )
-    ipc_dir = (
-        settings.nanoclaw_ipc_dir or backend_cfg.get("ipc_dir", "") or f"{data_dir}/nanoclaw/ipc"
-    )
-    return db_path, ipc_dir
-
-
 def create_adapter(settings: Settings, config):
     """Create the configured backend adapter (websocket or orca)."""
     if settings.backend == "orca":
@@ -612,17 +597,7 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         settings = request.app.state.settings
         result = {"warren": {"status": "ok"}}
 
-        if settings.backend == "nanoclaw":
-            import os
-            db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
-            if os.path.exists(db_path):
-                result["nanoclaw"] = {"status": "ok"}
-            else:
-                result["nanoclaw"] = {
-                    "status": "unavailable",
-                    "detail": "DB not found",
-                }
-        elif settings.backend == "orca":
+        if settings.backend == "orca":
             adapter = request.app.state.adapter
             from warren.adapters.orca import OrcaAdapter
             if isinstance(adapter, OrcaAdapter):
@@ -657,66 +632,16 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         request: Request,
         _token: str = Depends(require_auth),
     ):
-        settings = request.app.state.settings
-        if settings.backend != "nanoclaw":
-            return {"tasks": []}
-
-        db_path, _ = _nanoclaw_paths(settings, request.app.state.config)
-        from warren.nanoclaw_db import NanoClawDbReader
-
-        reader = NanoClawDbReader(db_path)
-        tasks = await reader.list_tasks()
-        return {"tasks": tasks}
+        # Live task monitoring was nanoclaw-specific; no tasks on websocket/orca.
+        return {"tasks": []}
 
     @app.post("/monitor/tasks/{task_id}/pause")
-    async def pause_task(
-        task_id: str,
-        request: Request,
-        _token: str = Depends(require_auth),
-    ):
-        settings = request.app.state.settings
-        if settings.backend != "nanoclaw":
-            return {"status": "ignored", "reason": "Not supported on websocket backend"}
-
-        _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
-        from warren.ipc import write_ipc_task
-
-        write_ipc_task(
-            ipc_dir=ipc_dir,
-            group="warren",
-            task_id=f"pause-{task_id}",
-            payload={
-                "type": "pause_task",
-                "task_id": task_id,
-                "owner_group": "warren",
-            },
-        )
-        return {"status": "paused", "task_id": task_id}
+    async def pause_task(task_id: str, _token: str = Depends(require_auth)):
+        return {"status": "ignored", "reason": "Task control not supported on this backend"}
 
     @app.post("/monitor/tasks/{task_id}/resume")
-    async def resume_task(
-        task_id: str,
-        request: Request,
-        _token: str = Depends(require_auth),
-    ):
-        settings = request.app.state.settings
-        if settings.backend != "nanoclaw":
-            return {"status": "ignored", "reason": "Not supported on websocket backend"}
-
-        _, ipc_dir = _nanoclaw_paths(settings, request.app.state.config)
-        from warren.ipc import write_ipc_task
-
-        write_ipc_task(
-            ipc_dir=ipc_dir,
-            group="warren",
-            task_id=f"resume-{task_id}",
-            payload={
-                "type": "resume_task",
-                "task_id": task_id,
-                "owner_group": "warren",
-            },
-        )
-        return {"status": "resumed", "task_id": task_id}
+    async def resume_task(task_id: str, _token: str = Depends(require_auth)):
+        return {"status": "ignored", "reason": "Task control not supported on this backend"}
 
     # -- Agent WebSocket --
 
