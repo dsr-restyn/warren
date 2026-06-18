@@ -9,7 +9,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-import yaml
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -735,119 +734,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         )
         return {"status": "resumed", "task_id": task_id}
 
-    # -- NanoClaw internal callbacks (shared secret auth) --
-
-    async def require_internal(request: Request):
-        internal_secret = request.app.state.settings.internal_secret
-        if not internal_secret:
-            raise HTTPException(
-                status_code=503,
-                detail="Internal endpoints not configured (set WARREN_INTERNAL_SECRET)",
-            )
-        provided = request.headers.get("x-internal-secret", "")
-        if not provided or not secrets.compare_digest(provided, internal_secret):
-            raise HTTPException(status_code=403, detail="Invalid internal secret")
-
-    @app.get("/internal/nanoclaw/config", dependencies=[Depends(require_internal)])
-    async def nanoclaw_get_config(request: Request):
-        config = request.app.state.config
-        return config.model_dump()
-
-    @app.put("/internal/nanoclaw/config", dependencies=[Depends(require_internal)])
-    async def nanoclaw_update_config(request: Request):
-        body = await request.json()
-        settings = request.app.state.settings
-        config = request.app.state.config
-
-        if "commands" in body:
-            config.commands = CommandsConfig(**body["commands"])
-        if "max_concurrent_sessions" in body:
-            config.max_concurrent_sessions = body["max_concurrent_sessions"]
-        if "idle_timeout_minutes" in body:
-            config.idle_timeout_minutes = body["idle_timeout_minutes"]
-        if "workflows" in body:
-            from warren.config import WorkflowConfig
-
-            config.workflows = {
-                name: WorkflowConfig(**wf)
-                for name, wf in body["workflows"].items()
-            }
-
-        p = Path(settings.config)
-        data = yaml.safe_load(p.read_text()) if p.exists() else {}
-        data.update(config.model_dump())
-        p.write_text(yaml.dump(data, default_flow_style=False))
-
-        return config.model_dump()
-
-    @app.post("/internal/nanoclaw/callback", dependencies=[Depends(require_internal)])
-    async def nanoclaw_callback(
-        request: Request, db: Database = Depends(get_db)
-    ):
-        body = await request.json()
-        session_id = body.get("session_id")
-        if not session_id:
-            raise HTTPException(status_code=400, detail="Missing session_id")
-        session = await db.get_session(session_id)
-        if not session:
-            raise HTTPException(status_code=404, detail="Unknown session")
-        text = body.get("text", "")
-        event_type = body.get("type", "text")
-
-        bus: SessionBus = request.app.state.bus
-        if event_type == "result":
-            event_data = {
-                "type": "result",
-                "summary": text,
-                "session_id": body.get("nanoclaw_session_id", ""),
-            }
-            await bus.publish(session_id, event_data)
-            if text:
-                await db.save_message(
-                    session_id,
-                    text,
-                    role="assistant",
-                    event_type="result",
-                    event_data=json.dumps(event_data),
-                )
-        elif event_type == "tool":
-            tool_name = body.get("tool", "")
-            summary = body.get("summary", "")
-            event_data = {
-                "type": "tool",
-                "tool": tool_name,
-                "summary": summary,
-            }
-            await bus.publish(session_id, event_data)
-            await db.save_message(
-                session_id,
-                f"{tool_name} {summary}",
-                role="assistant",
-                event_type="tool",
-                event_data=json.dumps(event_data),
-            )
-        else:
-            await bus.publish(session_id, {"type": "text", "content": text})
-            if text:
-                await db.save_message(
-                    session_id,
-                    text,
-                    role="assistant",
-                    event_type="text",
-                    event_data=json.dumps({"type": "text", "content": text}),
-                )
-        return {"status": "ok"}
-
-    @app.post("/internal/nanoclaw/typing", dependencies=[Depends(require_internal)])
-    async def nanoclaw_typing(request: Request):
-        body = await request.json()
-        session_id = body.get("session_id")
-        is_typing = body.get("is_typing", False)
-
-        bus: SessionBus = request.app.state.bus
-        state = "working" if is_typing else "waiting"
-        await bus.publish(session_id, {"type": "status", "state": state})
-        return {"status": "ok"}
     # -- Agent WebSocket --
 
     @app.websocket("/api/agent/ws")
