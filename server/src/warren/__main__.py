@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import secrets
 import socket
 
 import qrcode
@@ -35,9 +36,11 @@ def print_startup_qr_codes(settings: Settings) -> str:
     """Pre-register device token and print ASCII QR codes for the R1."""
     local_ip = get_local_ip()
     server_url = f"http://{local_ip}:{settings.port}"
-    token = "local-r1-token"
+    # Generate a fresh, unguessable pairing token each startup. Set
+    # WARREN_LOCAL_TOKEN to keep a stable token across restarts during dev.
+    token = os.environ.get("WARREN_LOCAL_TOKEN") or secrets.token_urlsafe(24)
 
-    # Pre-register a static token in the database
+    # Register the pairing token in the database
     async def save_token():
         db = Database(settings.db)
         await db.initialize()
@@ -50,10 +53,10 @@ def print_startup_qr_codes(settings: Settings) -> str:
         logger.warning("Database startup token setup failed: %s", e)
 
     print("\n" + "─" * 60)
-    print("🌅 WARREN RUNTIME SERVER STARTED 🌅")
-    print(f"Local Host IP:    {local_ip}")
-    print(f"Backend Adapter:  {settings.backend.upper()}")
-    print(f"Database Path:    {settings.db}")
+    print("Warren server started")
+    print(f"  Local host IP:   {local_ip}")
+    print(f"  Backend adapter: {settings.backend.upper()}")
+    print(f"  Database path:   {settings.db}")
     print("─" * 60)
 
     # 1. R1 Creation / WebView QR Code
@@ -68,7 +71,7 @@ def print_startup_qr_codes(settings: Settings) -> str:
         }
     )
 
-    print("\n📱 SCAN TO PAIR R1 WEBVIEW / CREATION UI 📱")
+    print("\nPair R1 WebView / Creation UI")
     print("Scan this QR code with your Rabbit R1 to open the Warren WebView:")
     qr1 = qrcode.QRCode()
     qr1.add_data(creation_payload)
@@ -87,7 +90,7 @@ def print_startup_qr_codes(settings: Settings) -> str:
                 "protocol": "ws",
             }
         )
-        print("\n🎙️ SCAN TO PAIR R1 VOICE PTT GATEWAY 🎙️")
+        print("\nPair R1 Voice PTT Gateway")
         print("Scan this QR code with your R1 to route native voice prompts:")
         qr2 = qrcode.QRCode()
         qr2.add_data(voice_payload)
