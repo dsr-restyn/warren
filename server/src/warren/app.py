@@ -627,22 +627,6 @@ button { background: #0f0; color: #000; border: none; padding: .5rem 1rem;
         bus: SessionBus = request.app.state.bus
         return {"active_sessions": bus.active_sessions()}
 
-    @app.get("/monitor/tasks")
-    async def monitor_tasks(
-        request: Request,
-        _token: str = Depends(require_auth),
-    ):
-        # Live task monitoring is not supported on the websocket/orca backends.
-        return {"tasks": []}
-
-    @app.post("/monitor/tasks/{task_id}/pause")
-    async def pause_task(task_id: str, _token: str = Depends(require_auth)):
-        return {"status": "ignored", "reason": "Task control not supported on this backend"}
-
-    @app.post("/monitor/tasks/{task_id}/resume")
-    async def resume_task(task_id: str, _token: str = Depends(require_auth)):
-        return {"status": "ignored", "reason": "Task control not supported on this backend"}
-
     # -- Agent WebSocket --
 
     @app.websocket("/api/agent/ws")

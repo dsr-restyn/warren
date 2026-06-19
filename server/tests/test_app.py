@@ -36,7 +36,6 @@ async def client(tmp_path):
     }))
 
     settings = Settings(
-        anthropic_api_key="sk-test",
         db=str(tmp_path / "test.db"),
         config=str(config_file),
         admin_token="test-admin",

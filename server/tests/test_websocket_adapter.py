@@ -49,6 +49,44 @@ def test_websocket_unauthenticated_close():
             websocket.receive_json()
     assert excinfo.value.code == 4001
 
+def test_websocket_no_secret_configured_fails_closed():
+    """With no secret configured the gateway must reject all connections."""
+    from fastapi.websockets import WebSocketDisconnect
+
+    app = FastAPI()
+    adapter = AgentWebSocketAdapter()  # no internal_secret, no admin_token
+
+    @app.websocket("/api/agent/ws")
+    async def ws_endpoint(websocket: WebSocket):
+        await adapter.handle_websocket(websocket)
+
+    client = TestClient(app)
+
+    with pytest.raises(WebSocketDisconnect) as excinfo:
+        with client.websocket_connect("/api/agent/ws?token=anything") as websocket:
+            websocket.receive_json()
+    assert excinfo.value.code == 4001
+    assert len(adapter._active_connections) == 0
+
+
+def test_websocket_wrong_token_rejected():
+    from fastapi.websockets import WebSocketDisconnect
+
+    app = FastAPI()
+    adapter = AgentWebSocketAdapter(internal_secret="super-secret")
+
+    @app.websocket("/api/agent/ws")
+    async def ws_endpoint(websocket: WebSocket):
+        await adapter.handle_websocket(websocket)
+
+    client = TestClient(app)
+
+    with pytest.raises(WebSocketDisconnect) as excinfo:
+        with client.websocket_connect("/api/agent/ws?token=wrong") as websocket:
+            websocket.receive_json()
+    assert excinfo.value.code == 4001
+
+
 def test_websocket_authenticated_integration():
     app = FastAPI()
     adapter = AgentWebSocketAdapter(internal_secret="super-secret")

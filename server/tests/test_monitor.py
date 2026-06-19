@@ -86,27 +86,3 @@ class TestMonitorAgents:
             data = resp.json()
             assert "active_sessions" in data
             assert "session-1" in data["active_sessions"]
-
-
-class TestMonitorTasks:
-    async def test_requires_auth(self, monitor_app):
-        async with AsyncClient(
-            transport=ASGITransport(app=monitor_app),
-            base_url="http://test",
-        ) as client:
-            resp = await client.get("/monitor/tasks")
-            assert resp.status_code == 401
-
-    async def test_returns_empty_tasks(
-        self, monitor_app, auth_headers,
-    ):
-        async with AsyncClient(
-            transport=ASGITransport(app=monitor_app),
-            base_url="http://test",
-        ) as client:
-            resp = await client.get(
-                "/monitor/tasks", headers=auth_headers,
-            )
-            assert resp.status_code == 200
-            data = resp.json()
-            assert data["tasks"] == []

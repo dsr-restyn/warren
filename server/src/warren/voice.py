@@ -8,9 +8,11 @@ back as chat events for TTS.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import secrets
+import time
 import uuid
 
 from fastapi import WebSocket, WebSocketDisconnect
@@ -56,7 +58,7 @@ async def voice_handler(
     try:
         data = await asyncio.wait_for(ws.receive(), timeout=10.0)
     except asyncio.TimeoutError:
-        logger.warning("Voice handshake: timeout waiting for connect")
+        logger.debug("Voice handshake: timeout waiting for connect")
         return
 
     if data.get("type") == "websocket.disconnect":
@@ -68,7 +70,7 @@ async def voice_handler(
     if not raw:
         return
 
-    logger.warning("Voice connect: %s", raw[:300])
+    logger.debug("Voice connect frame received (%d bytes)", len(raw))
 
     try:
         msg = parse_frame(raw)
@@ -86,15 +88,15 @@ async def voice_handler(
     token = auth.get("token", "") or auth.get("deviceToken", "")
 
     if not await db.validate_device_token(token):
-        tok_preview = token[:8] if token else "(empty)"
-        logger.warning("Voice handshake: invalid token: %s", tok_preview)
+        logger.warning("Voice handshake: invalid token")
         await ws.send_text(json.dumps(build_hello_error(request_id, "invalid token")))
         await ws.close()
         return
 
-    device_id = token[:8]
+    # Non-reversible correlation id for logs (never log token material).
+    device_id = hashlib.sha256(token.encode()).hexdigest()[:8] if token else "anon"
     await ws.send_text(json.dumps(build_hello_ok(request_id, token)))
-    logger.warning("Voice authenticated: %s", device_id)
+    logger.info("Voice authenticated: %s", device_id)
 
     # --- Session state ---
     active_session_id: str | None = None
@@ -135,7 +137,7 @@ async def voice_handler(
         if not message:
             return
 
-        logger.warning("Voice chat.send: %s", message[:100])
+        logger.debug("Voice chat.send (%d chars)", len(message))
 
         run_id = uuid.uuid4().hex[:12]
         chat_seq = 0
@@ -185,7 +187,7 @@ async def voice_handler(
             while True:
                 await asyncio.sleep(TICK_INTERVAL)
                 await ws.send_text(json.dumps(build_tick()))
-        except (WebSocketDisconnect, Exception):
+        except Exception:
             pass
 
     async def event_relay():
@@ -206,7 +208,6 @@ async def voice_handler(
                     # If we have accumulated text and no events for a while,
                     # send final so the R1 can do TTS
                     if accumulated_text and idle_since is not None:
-                        import time
                         elapsed = time.monotonic() - idle_since
                         if elapsed >= IDLE_FINAL_TIMEOUT:
                             chat_seq += 1
@@ -216,21 +217,20 @@ async def voice_handler(
                                 "final", accumulated_text,
                                 stop_reason="end_turn",
                             )
-                            logger.warning(
-                                "Voice relay: idle final: %s",
-                                accumulated_text[:80],
+                            logger.debug(
+                                "Voice relay: idle final (%d chars)",
+                                len(accumulated_text),
                             )
                             await ws.send_text(json.dumps(chat_msg))
                             accumulated_text = ""
                             idle_since = None
                     continue
 
-                import time
                 idle_since = time.monotonic()
 
                 session_key = client_session_key
                 event_type = event.get("type")
-                logger.warning("Voice relay event: %s", event_type)
+                logger.debug("Voice relay event: %s", event_type)
 
                 if event_type == "text":
                     content = event.get("content", "")
@@ -249,17 +249,15 @@ async def voice_handler(
                         session_key, run_id, chat_seq, "final", summary,
                         stop_reason="end_turn",
                     )
-                    logger.warning(
-                        "Voice relay final: %s", summary[:80],
-                    )
+                    logger.debug("Voice relay final (%d chars)", len(summary))
                     await ws.send_text(json.dumps(chat_msg))
                     accumulated_text = ""
                     idle_since = None
 
         except WebSocketDisconnect:
-            logger.warning("Voice relay: WS disconnected")
-        except Exception as e:
-            logger.warning("Voice relay error: %s", e)
+            logger.debug("Voice relay: WS disconnected")
+        except Exception:
+            logger.exception("Voice relay error")
 
     # --- Main loop ---
     tick_task = asyncio.create_task(tick_loop())
@@ -268,7 +266,7 @@ async def voice_handler(
     try:
         while True:
             raw = await ws.receive_text()
-            logger.warning("Voice recv: %s", raw[:300])
+            logger.debug("Voice recv (%d bytes)", len(raw))
             try:
                 msg = parse_frame(raw)
             except ValueError:
@@ -278,9 +276,9 @@ async def voice_handler(
             if msg.get("type") == "req" and method == "chat.send":
                 await handle_chat_send(msg)
             elif msg.get("type") == "req":
-                logger.warning("Voice: unhandled method: %s", method)
+                logger.debug("Voice: unhandled method: %s", method)
     except WebSocketDisconnect:
-        logger.warning("Voice client disconnected: %s", device_id)
+        logger.info("Voice client disconnected: %s", device_id)
     finally:
         tick_task.cancel()
         relay_task.cancel()

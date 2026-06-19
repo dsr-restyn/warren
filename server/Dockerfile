@@ -14,16 +14,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends gosu \
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && cp /root/.local/bin/uv /usr/local/bin/uv
 
-# Install Claude Code standalone binary (installs to /root/.local/bin)
-# then copy to /usr/local/bin so non-root appuser can run it
-RUN curl -fsSL https://claude.ai/install.sh | bash \
-    && cp /root/.local/bin/claude /usr/local/bin/claude
-
-# Install Entire CLI (installs to /root/.local/bin)
-# then copy to /usr/local/bin so non-root appuser can run it
-RUN curl -fsSL https://entire.io/install.sh | bash \
-    && cp /root/.local/bin/entire /usr/local/bin/entire
-
 # Add GitHub SSH host key
 RUN mkdir -p /root/.ssh && ssh-keyscan github.com >> /root/.ssh/known_hosts
 
@@ -46,5 +36,8 @@ RUN uv sync --no-dev --frozen \
     && chown -R appuser:appuser /app/.venv
 
 EXPOSE 4030
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4030/health')" || exit 1
 
 ENTRYPOINT ["./entrypoint.sh"]

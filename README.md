@@ -83,7 +83,7 @@ Sessions auto-transition based on inactivity: `active → idle → suspended →
 |---|---|---|
 | `WARREN_ADMIN_TOKEN` | (required) | Token for admin operations (pairing, config) |
 | `WARREN_INTERNAL_SECRET` | (recommended) | Token required of agents connecting to `/api/agent/ws` |
-| `WARREN_BACKEND` | `websocket` | Backend adapter: `websocket` or `orca` |
+| `WARREN_BACKEND` | `websocket` | Backend adapter: `websocket` (default) or `orca` (experimental, single local terminal) |
 | `WARREN_CONFIG` | `config.yaml` | Path to YAML config file |
 | `WARREN_DB` | `warren.db` | Path to SQLite database |
 | `WARREN_HOST` | `0.0.0.0` | Server bind address |
@@ -139,7 +139,7 @@ uv run pytest tests/ -v         # Unit tests
 |---|---|
 | `server/src/warren/app.py` | FastAPI app, endpoints, SSE streaming |
 | `server/src/warren/adapters/websocket.py` | WebSocket agent proxy adapter (default) |
-| `server/src/warren/adapters/orca.py` | Local Orca terminal adapter |
+| `server/src/warren/adapters/orca.py` | Local Orca terminal adapter (experimental, single-session) |
 | `server/src/warren/voice.py` | Voice WebSocket handler (OpenClaw protocol) |
 | `server/src/warren/bus.py` | SessionBus pub/sub (multi-consumer events) |
 | `server/src/warren/lifecycle.py` | Background session lifecycle sweep |

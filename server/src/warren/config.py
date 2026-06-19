@@ -58,7 +58,6 @@ class Settings(BaseSettings):
     port: int = 4030
     db: str = "warren.db"
     config: str = "config.yaml"
-    anthropic_api_key: str = ""
     admin_token: str = ""
     data_dir: str = "data"
     voice_enabled: bool = False
